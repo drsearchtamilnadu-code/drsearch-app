@@ -1,9 +1,9 @@
 {
   "cli": { "appVersionSource": "remote" },
   "build": {
-    "development": { "developmentClient": true, "distribution": "internal" },
-    "preview": { "distribution": "internal", "android": { "buildType": "apk" } },
-    "production": { "android": { "buildType": "app-bundle" } }
+    "development": { "developmentClient": true, "distribution": "internal", "android": { "image": "latest" } },
+    "preview": { "distribution": "internal", "android": { "buildType": "apk", "image": "latest" } },
+    "production": { "android": { "buildType": "app-bundle", "image": "latest" } }
   },
   "submit": { "production": {} }
 }
