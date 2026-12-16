@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert, RefreshControl, ScrollView, Text, View } from "react-native";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
-import { useTheme } from "../../lib/theme";
+import { space, type, useTheme } from "../../lib/theme";
 import { Button, Card, MockBanner, Stat } from "../../components/ui";
 
 export default function Home() {
@@ -35,27 +35,27 @@ export default function Home() {
   }
 
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 12 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}>
+    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, gap: space.md }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} colors={[t.primary]} />}>
       {d?.includes_mock_data || locations.some((l) => l.is_mock) ? <MockBanner /> : null}
       {locations.length === 0 ? (
         <Card>
-          <Text style={{ color: t.text, fontSize: 18, fontWeight: "700" }}>Connect your Google Business Profile</Text>
-          <Text style={{ color: t.muted, marginVertical: 8 }}>You sign in on Google's own page. DR.SEARCH never sees your Google password.</Text>
+          <Text style={[type.title, { color: t.text }]}>Connect your Google Business Profile</Text>
+          <Text style={[type.body, { color: t.muted, marginTop: space.sm, marginBottom: space.lg }]}>You sign in on Google's own page. DR.SEARCH never sees your Google password.</Text>
           <Button title="CONNECT GOOGLE BUSINESS PROFILE" onPress={connect} />
         </Card>
       ) : null}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
         <Stat label="Locations" value={d?.locations ?? "–"} />
-        <Stat label="Average rating" value={d?.average_rating ?? "–"} />
+        <Stat label="Average rating" value={d?.average_rating ?? "–"} tone="rating" />
         <Stat label="Total reviews" value={d?.total_reviews ?? "–"} />
-        <Stat label="New reviews" value={d?.new_reviews ?? "–"} tone="warning" />
+        <Stat label="New reviews" value={d?.new_reviews ?? "–"} />
         <Stat label="Replied" value={d?.replied ?? "–"} tone="success" />
-        <Stat label="Negative" value={d?.negative ?? "–"} tone="danger" />
+        <Stat label="Negative" value={d?.negative ?? "–"} tone="attention" />
       </View>
       {locations.map((l) => (
         <Card key={l.id}>
-          <Text style={{ color: t.text, fontWeight: "600" }}>{l.title}</Text>
-          <Text style={{ color: t.muted, marginTop: 2 }}>{[l.category, l.address].filter(Boolean).join(" · ")}</Text>
+          <Text style={[type.heading, { color: t.text }]}>{l.title}</Text>
+          <Text style={[type.caption, { color: t.muted, marginTop: space.xs }]}>{[l.category, l.address].filter(Boolean).join(" · ")}</Text>
         </Card>
       ))}
     </ScrollView>

@@ -1,8 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, FlatList, RefreshControl, Text, View } from "react-native";
 import { api, type Review } from "../lib/api";
-import { useTheme } from "../lib/theme";
-import { Button, Card, Empty, MockBanner, Stars } from "./ui";
+import { space, type, useTheme } from "../lib/theme";
+import { Badge, Button, Card, Empty, ErrorNotice, MockBanner, Stars } from "./ui";
+
+const STATUS: Record<string, { label: string; tone: "primary" | "attention" | "rating" | "success" }> = {
+  pending: { label: "New", tone: "primary" },
+  draft: { label: "Draft", tone: "primary" },
+  awaiting_approval: { label: "Needs approval", tone: "attention" },
+  published: { label: "Replied", tone: "success" },
+  failed: { label: "Failed", tone: "attention" },
+  skipped: { label: "Skipped", tone: "rating" },
+};
 
 /** Shared by client (read-only) and staff (draft + approve) screens. */
 export function ReviewList({ clientId, canReply }: { clientId: string; canReply: boolean }) {
@@ -28,47 +37,54 @@ export function ReviewList({ clientId, canReply }: { clientId: string; canReply:
   return (
     <FlatList
       style={{ backgroundColor: t.bg }}
-      contentContainerStyle={{ padding: 16, gap: 12 }}
+      contentContainerStyle={{ padding: space.lg, gap: space.md }}
       data={items}
       keyExtractor={(r) => r.id}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} colors={[t.primary]} />}
       ListHeaderComponent={<>
         {items.some((r) => r.is_mock) ? <MockBanner /> : null}
-        {error ? <Text style={{ color: t.danger }}>{error}</Text> : null}
+        {error ? <ErrorNotice text={error} /> : null}
       </>}
       ListEmptyComponent={refreshing ? undefined : <Empty title="No reviews yet" hint="Connect Google and sync a location to see reviews here." />}
-      renderItem={({ item: r }) => (
-        <Card>
-          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <Text style={{ color: t.text, fontWeight: "600" }}>{r.reviewer_name ?? "Customer"}</Text>
-            <Stars n={r.star_rating} />
-          </View>
-          <Text style={{ color: t.muted, fontSize: 12, marginTop: 2 }}>{r.location_title} · {new Date(r.review_time).toLocaleDateString("en-IN")}</Text>
-          {r.comment ? <Text style={{ color: t.text, marginTop: 8 }}>{r.comment}</Text> : null}
-          {r.latest_reply ? (
-            <View style={{ marginTop: 10, padding: 10, borderRadius: 10, backgroundColor: t.bg }}>
-              <Text style={{ color: t.muted, fontSize: 12 }}>
-                Reply · {r.latest_reply.status.replace(/_/g, " ")}{r.latest_reply.needs_review_reason ? ` (${r.latest_reply.needs_review_reason})` : ""}
-              </Text>
-              <Text style={{ color: t.text, marginTop: 4 }}>{r.latest_reply.reply_text}</Text>
+      renderItem={({ item: r }) => {
+        const st = STATUS[r.reply_status] ?? STATUS.pending;
+        return (
+          <Card style={r.star_rating <= 2 ? { borderLeftWidth: 4, borderLeftColor: t.orange } : undefined}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+              <Text style={[type.heading, { color: t.text, flex: 1 }]} numberOfLines={1}>{r.reviewer_name ?? "Customer"}</Text>
+              <Badge label={st.label} tone={st.tone} />
             </View>
-          ) : null}
-          {canReply && r.reply_status !== "published" ? (
-            <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
-              <View style={{ flex: 1 }}>
-                <Button title={r.latest_reply ? "Redraft with AI" : "Draft AI reply"} variant="ghost" disabled={busy === r.id}
-                  onPress={() => act(r.id, () => api(`/reviews/${r.id}/ai-reply`, { method: "POST" }))} />
+            <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: space.sm }}>
+              <Stars n={r.star_rating} />
+              <Text style={[type.caption, { color: t.muted }]}>{new Date(r.review_time).toLocaleDateString("en-IN")}</Text>
+            </View>
+            <Text style={[type.caption, { color: t.muted, marginTop: space.xs }]}>{r.location_title}</Text>
+            {r.comment ? <Text style={[type.body, { color: t.text, marginTop: space.sm }]}>{r.comment}</Text> : null}
+            {r.latest_reply ? (
+              <View style={{ marginTop: space.md, padding: space.md, borderRadius: 10, backgroundColor: t.tint(t.primary) }}>
+                <Text style={[type.caption, { color: t.muted }]}>
+                  Your reply{r.latest_reply.needs_review_reason ? ` · held: ${r.latest_reply.needs_review_reason}` : ""}
+                </Text>
+                <Text style={[type.body, { color: t.text, marginTop: space.xs }]}>{r.latest_reply.reply_text}</Text>
               </View>
-              {r.latest_reply && r.latest_reply.status === "awaiting_approval" ? (
+            ) : null}
+            {canReply && r.reply_status !== "published" ? (
+              <View style={{ flexDirection: "row", gap: space.sm, marginTop: space.md }}>
                 <View style={{ flex: 1 }}>
-                  <Button title="Approve & publish" disabled={busy === r.id}
-                    onPress={() => act(r.id, () => api(`/replies/${r.latest_reply!.id}/publish`, { method: "POST", body: {} }))} />
+                  <Button title={r.latest_reply ? "Redraft" : "AI reply"} variant="secondary" disabled={busy === r.id}
+                    onPress={() => act(r.id, () => api(`/reviews/${r.id}/ai-reply`, { method: "POST" }))} />
                 </View>
-              ) : null}
-            </View>
-          ) : null}
-        </Card>
-      )}
+                {r.latest_reply && r.latest_reply.status === "awaiting_approval" ? (
+                  <View style={{ flex: 1 }}>
+                    <Button title="Approve" disabled={busy === r.id}
+                      onPress={() => act(r.id, () => api(`/replies/${r.latest_reply!.id}/publish`, { method: "POST", body: {} }))} />
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
+          </Card>
+        );
+      }}
     />
   );
 }

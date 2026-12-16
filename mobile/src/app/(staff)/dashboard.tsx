@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
-import { useTheme } from "../../lib/theme";
-import { Card, Stat } from "../../components/ui";
+import { space, type, useTheme } from "../../lib/theme";
+import { Badge, Card, Stat } from "../../components/ui";
 
 const STATUS_LABEL: Record<string, string> = {
   not_configured: "Not configured", approval_pending: "API approval pending", api_approved: "API approved",
@@ -30,22 +30,22 @@ export default function Dashboard() {
   useEffect(() => { load(); }, [load]);
 
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 12 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}>
+    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, gap: space.md }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} colors={[t.primary]} />}>
       {admin && gcfg ? (
         <Card>
-          <Text style={{ color: t.muted, fontSize: 12 }}>Google Business Profile API</Text>
-          <Text style={{ color: t.text, fontSize: 18, fontWeight: "700" }}>{STATUS_LABEL[gcfg.status] ?? gcfg.status}</Text>
-          <Text style={{ color: t.muted, marginTop: 4 }}>Mode: {gcfg.mode === "mock" ? "Mock data (development)" : "Live"}</Text>
+          <Text style={[type.caption, { color: t.muted }]}>Google Business Profile API</Text>
+          <Text style={[type.title, { color: t.text, marginTop: space.xs }]}>{STATUS_LABEL[gcfg.status] ?? gcfg.status}</Text>
+          <View style={{ marginTop: space.sm }}><Badge label={gcfg.mode === "mock" ? "Mock data (development)" : "Live"} tone={gcfg.mode === "mock" ? "rating" : "success"} /></View>
         </Card>
       ) : null}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
         {admin && stats ? (<>
           <Stat label="Total clients" value={stats.total_clients} />
           <Stat label="Active clients" value={stats.active_clients} tone="success" />
           <Stat label="Locations" value={stats.locations} />
           <Stat label="Reviews monitored" value={stats.reviews} />
           <Stat label="Replies published" value={stats.replies_published} tone="success" />
-          <Stat label="Pending approvals" value={stats.pending_approvals} tone="warning" />
+          <Stat label="Pending approvals" value={stats.pending_approvals} tone="attention" />
           <Stat label="AI tokens this month" value={stats.ai_tokens_this_month.toLocaleString("en-IN")} />
         </>) : (
           <Stat label="Assigned clients" value={clients.length} />

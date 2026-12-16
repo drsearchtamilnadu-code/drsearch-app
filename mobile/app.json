@@ -11,13 +11,12 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0B1F3A",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#073B8F"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "in.drsearch.app"
+      "package": "in.drsearch.app",
+      "primaryColor": "#073B8F"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -25,7 +24,20 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/logo.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#073B8F",
+          "dark": {
+            "image": "./assets/logo.png",
+            "backgroundColor": "#071A3D"
+          }
+        }
+      ]
     ],
     "scheme": "drsearch",
     "extra": {
