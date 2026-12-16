@@ -149,3 +149,29 @@ test("admin Google config never exposes secrets", async () => {
   assert.equal(r.body.status, "not_configured");
   assert.ok(!("clientSecret" in r.body));
 });
+
+test("business info can be edited by the client and is validated", async () => {
+  await request(app).put(`/clients/${ids.a}/business`).set(as("a")).send({ business_name: "Clinic A", website: "not a url" }).expect(400);
+  const r = await request(app).put(`/clients/${ids.a}/business`).set(as("a"))
+    .send({ business_name: "Clinic A", business_category: "Dentist", city: "Madurai", phone: "+91 98765 43210", website: "https://clinica.in", description: "Family dental care." }).expect(200);
+  assert.equal(r.body.website, "https://clinica.in");
+  await request(app).get(`/clients/${ids.a}/business`).set(as("b")).expect(401); // b is suspended by now or not allowed
+});
+
+test("plans list and subscription status never claim an active plan without payment", async () => {
+  const p = await request(app).get("/plans").set(as("a")).expect(200);
+  assert.deepEqual(p.body.map((x: any) => x.code), ["starter", "growth", "premium"]);
+  const s = await request(app).get(`/clients/${ids.a}/subscription`).set(as("a")).expect(200);
+  assert.equal(s.body.subscription, null);
+  assert.equal(s.body.paymentsEnabled, false);
+});
+
+test("dashboard supports date and location filters; reviews support filters", async () => {
+  const d = await request(app).get(`/clients/${ids.a}/dashboard?days=7`).set(as("a")).expect(200);
+  assert.equal(d.body.days, 7);
+  assert.ok(d.body.ai_replies >= 1);
+  const neg = await request(app).get(`/clients/${ids.a}/reviews?status=negative`).set(as("a")).expect(200);
+  assert.ok(neg.body.every((r: any) => r.star_rating <= 2));
+  const rep = await request(app).get(`/clients/${ids.a}/reviews?status=replied`).set(as("a")).expect(200);
+  assert.ok(rep.body.length >= 1 && rep.body.every((r: any) => r.reply_status === "published"));
+});

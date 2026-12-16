@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
+import { useState, type ReactNode } from "react";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ViewStyle } from "react-native";
 import { radius, shadow, space, type, useTheme } from "../lib/theme";
 
 export const logo = require("../../assets/logo.png");
@@ -104,4 +104,57 @@ const s = StyleSheet.create({
   badge: { borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 3, alignSelf: "flex-start" },
   notice: { borderRadius: radius.sm, borderLeftWidth: 4, padding: space.md, marginBottom: space.md },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  row: { flexDirection: "row", alignItems: "center", gap: space.md, borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: space.lg, paddingVertical: 15 },
 });
+
+/** Horizontal filter pills (date ranges, review filters, post filters). */
+export function Chips<T extends string>({ options, value, onChange }: { options: readonly (readonly [T, string])[]; value: NoInfer<T>; onChange(v: NoInfer<T>): void }) {
+  const t = useTheme();
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingVertical: space.xs }}>
+      {options.map(([v, label]) => {
+        const on = v === value;
+        return (
+          <Pressable key={v} onPress={() => onChange(v)} accessibilityRole="button" accessibilityState={{ selected: on }}
+            style={{ paddingHorizontal: space.lg, paddingVertical: 9, borderRadius: radius.pill, borderWidth: 1,
+              backgroundColor: on ? t.nav : t.card, borderColor: on ? t.nav : t.border }}>
+            <Text style={[type.label, { color: on ? t.onNav : t.text }]}>{label}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+/** Settings-style row used in the Profile menu. */
+export function MenuRow({ icon, label, onPress, badge }: { icon: ReactNode; label: string; onPress?: () => void; badge?: string }) {
+  const t = useTheme();
+  return (
+    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button"
+      style={({ pressed }) => [s.row, { backgroundColor: t.card, borderColor: t.border, opacity: onPress ? (pressed ? 0.85 : 1) : 0.6 }]}>
+      <View style={{ width: 28, alignItems: "center" }}>{icon}</View>
+      <Text style={[type.body, { color: t.text, flex: 1, fontWeight: "600" }]}>{label}</Text>
+      {badge ? <Badge label={badge} tone="rating" /> : <Text style={{ color: t.muted, fontSize: 18 }}>›</Text>}
+    </Pressable>
+  );
+}
+
+/** Labelled text input with brand focus colour. */
+export function Field({ label, value, onChangeText, multiline, maxLength, keyboardType, placeholder, hint }: {
+  label: string; value: string; onChangeText(v: string): void; multiline?: boolean; maxLength?: number;
+  keyboardType?: "default" | "phone-pad" | "url" | "email-address"; placeholder?: string; hint?: string;
+}) {
+  const t = useTheme();
+  const [focus, setFocus] = useState(false);
+  return (
+    <View style={{ marginBottom: space.lg }}>
+      <Text style={[type.label, { color: t.muted, marginBottom: space.sm }]}>{label}</Text>
+      <TextInput value={value} onChangeText={onChangeText} multiline={multiline} maxLength={maxLength} keyboardType={keyboardType}
+        placeholder={placeholder} placeholderTextColor={t.muted} autoCapitalize={keyboardType === "url" ? "none" : "sentences"}
+        onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
+        style={[type.body, { borderWidth: 1.5, borderColor: focus ? t.primary : t.border, backgroundColor: t.card, color: t.text,
+          borderRadius: radius.md, paddingHorizontal: space.lg, paddingVertical: 12, minHeight: multiline ? 120 : undefined, textAlignVertical: multiline ? "top" : "center" }]} />
+      {hint ? <Text style={[type.caption, { color: t.muted, marginTop: space.xs }]}>{hint}</Text> : null}
+    </View>
+  );
+}

@@ -1,66 +1,29 @@
-import { useCallback, useState } from "react";
-import { Alert, Platform, RefreshControl, ScrollView, Text, View } from "react-native";
-import { router, useFocusEffect } from "expo-router";
-import { api } from "../../lib/api";
+import { ScrollView, Text, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { router } from "expo-router";
 import { useAuth } from "../../lib/auth";
-import { ACCOUNT_STATUS, connectGoogle } from "../../lib/google";
 import { space, type, useTheme } from "../../lib/theme";
-import { Badge, Button, Card } from "../../components/ui";
+import { Badge, Button, Card, MenuRow } from "../../components/ui";
 
 export default function Profile() {
   const t = useTheme();
   const { user, signOut } = useAuth();
-  const [accounts, setAccounts] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try { setAccounts(await api<any[]>(`/clients/${user!.clientId}/google/accounts`)); } finally { setLoading(false); }
-  }, [user]);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
-
-  async function reconnect() {
-    try { if (await connectGoogle()) router.push("/locations"); } catch (e: any) { Alert.alert("Could not connect", e.message); }
-  }
-  function disconnect() {
-    const run = async () => { await api("/google/disconnect", { method: "POST" }); await load(); };
-    if (Platform.OS === "web") return void run(); // browser preview: no native confirm dialog
-    Alert.alert("Disconnect Google?",
-      "DR.SEARCH will revoke its Google access and delete your synced locations, reviews and reply history from DR.SEARCH. Your Google profile itself is not changed.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Disconnect", style: "destructive", onPress: async () => { await api("/google/disconnect", { method: "POST" }); await load(); } },
-    ]);
-  }
-
-  const needsReconnect = accounts.some((a) => a.status !== "connected");
+  const ic = (n: keyof typeof Ionicons.glyphMap) => <Ionicons name={n} size={22} color={t.royal} />;
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, gap: space.md }}
-      refreshControl={<RefreshControl refreshing={loading} onRefresh={load} colors={[t.primary]} />}>
-      <Card>
+    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, gap: space.sm }}>
+      <Card style={{ marginBottom: space.md }}>
         <Text style={[type.title, { color: t.text }]}>{user?.fullName}</Text>
         <Text style={[type.body, { color: t.muted, marginTop: space.xs }]}>{user?.email}</Text>
+        <View style={{ marginTop: space.sm }}><Badge label="Client" tone="success" /></View>
       </Card>
-      <Card>
-        <Text style={[type.heading, { color: t.text, marginBottom: space.sm }]}>Google connection</Text>
-        {accounts.length === 0 ? <Text style={[type.body, { color: t.muted }]}>Not connected.</Text> : null}
-        {accounts.map((a) => {
-          const st = ACCOUNT_STATUS[a.status] ?? ACCOUNT_STATUS.api_error;
-          return (
-            <View key={a.id} style={{ paddingVertical: space.sm, gap: space.xs }}>
-              <Text style={[type.body, { color: t.text }]}>{a.display_name}</Text>
-              <View style={{ flexDirection: "row", gap: space.sm, alignItems: "center" }}>
-                <Badge label={st.label} tone={st.tone} />
-                <Text style={[type.caption, { color: t.muted }]}>{a.managed_locations} location{a.managed_locations === 1 ? "" : "s"} managed</Text>
-              </View>
-            </View>
-          );
-        })}
-        <View style={{ gap: space.sm, marginTop: space.md }}>
-          {accounts.length === 0 || needsReconnect ? <Button title={accounts.length ? "Reconnect Google" : "Connect Google"} onPress={reconnect} /> : null}
-          {accounts.length ? <Button title="Manage locations" variant="secondary" onPress={() => router.push("/locations")} /> : null}
-          {accounts.length ? <Button title="Disconnect Google" variant="secondary" onPress={disconnect} /> : null}
-        </View>
-      </Card>
+      <Text style={[type.heading, { color: t.text, marginTop: space.sm }]}>Business</Text>
+      <MenuRow icon={ic("storefront-outline")} label="Business information" onPress={() => router.push("/business")} />
+      <MenuRow icon={ic("logo-google")} label="Google connection" onPress={() => router.push("/google")} />
+      <MenuRow icon={ic("flash-outline")} label="Reply automation" onPress={() => router.push("/automation")} />
+      <MenuRow icon={ic("card-outline")} label="Subscription & invoices" onPress={() => router.push("/billing")} />
+      <MenuRow icon={ic("document-text-outline")} label="Reports" badge="Coming soon" />
+      <MenuRow icon={ic("notifications-outline")} label="Notifications" badge="Coming soon" />
+      <Text style={[type.heading, { color: t.text, marginTop: space.lg }]}>App</Text>
       <Button title="Sign out" variant="secondary" onPress={async () => { await signOut(); router.replace("/login"); }} />
     </ScrollView>
   );

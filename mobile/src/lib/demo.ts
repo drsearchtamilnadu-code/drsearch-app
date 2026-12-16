@@ -13,8 +13,9 @@ type Loc = { id: string; client_id: string; google_location_name: string; title:
 type Rev = { id: string; location_id: string; reviewer_name: string; star_rating: number; comment: string; review_time: string; reply_status: string; is_mock: true };
 type Reply = { id: string; review_id: string; reply_text: string; status: string; needs_review_reason: string | null };
 
-const clients = [
-  { id: "c-smile", business_name: "Smile Dental Clinic", business_category: "Dentist", city: "Madurai", status: "active" },
+const clients: any[] = [
+  { id: "c-smile", business_name: "Smile Dental Clinic", business_category: "Dentist", city: "Madurai", status: "active",
+    phone: "+91 98765 43210", website: "https://smiledental.example.in", description: "Family dental clinic offering root canal treatment, braces, implants and teeth cleaning." },
   { id: "c-bakery", business_name: "Anna Nagar Bakery", business_category: "Bakery", city: "Chennai", status: "active" },
   { id: "c-auto", business_name: "Sri Murugan Auto Works", business_category: "Car repair", city: "Coimbatore", status: "suspended" },
 ];
@@ -46,6 +47,14 @@ let locations: Loc[] = [];
 let reviews: Rev[] = [];
 let replies: Reply[] = [];
 const connected = new Set<string>(["c-bakery"]);
+const settings: Record<string, any> = {};
+const defaultSettings = { auto_reply: false, reply_positive: true, reply_neutral: true, reply_negative: false, language: "en", tone: "friendly",
+  max_length: 600, business_instructions: "", restricted_phrases: [], approval_for_sensitive: true };
+const plans = [
+  { code: "starter", name: "Starter", monthly_price_inr: 999, annual_price_inr: 9990, location_limit: 1, features: ["1 business location", "Review monitoring", "AI reply generation", "Basic post management"] },
+  { code: "growth", name: "Growth", monthly_price_inr: 2499, annual_price_inr: 24990, location_limit: 3, features: ["Up to 3 locations", "Automatic review replies", "Post scheduling", "AI service assistant", "AI keyword assistant", "Monthly reports"] },
+  { code: "premium", name: "Premium", monthly_price_inr: 4999, annual_price_inr: 49990, location_limit: 10, features: ["Up to 10 locations", "Advanced automation", "AI keyword assistant", "Advanced reporting", "Priority support"] },
+];
 
 function manage(clientId: string, names: string[]) {
   for (const a of available[clientId] ?? []) {
@@ -91,21 +100,43 @@ const visible = () => current?.role === "employee" ? clients.filter((c) => c.id 
 export async function demoApi(method: string, path: string, body: any): Promise<any> {
   await new Promise((r) => setTimeout(r, 250)); // feel like a network call
   const p = path.split("?")[0].split("/").filter(Boolean);
+  path = path.split("?")[0] === "/clients" ? "/clients" : path;
   const cid = current?.clientId ?? "";
   if (path === "/auth/me") return current;
   if (path === "/clients") return current?.role === "client" ? clients.filter((c) => c.id === cid) : visible();
+  const qs = new URLSearchParams(path.split("?")[1] ?? "");
   if (p[0] === "clients" && p[2] === "dashboard") {
-    const locs = locations.filter((l) => l.client_id === p[1] && l.is_managed);
+    const days = Number(qs.get("days") ?? 30), only = qs.get("location");
+    const locs = locations.filter((l) => l.client_id === p[1] && l.is_managed && (!only || l.id === only));
     const rs = reviews.filter((r) => locs.some((l) => l.id === r.location_id));
     const avg = rs.length ? (rs.reduce((s, r) => s + r.star_rating, 0) / rs.length).toFixed(2) : null;
     return { locations: locs.length, total_reviews: rs.length, new_reviews: rs.filter((r) => r.reply_status === "pending").length,
       replied: rs.filter((r) => r.reply_status === "published").length, awaiting_approval: rs.filter((r) => r.reply_status === "awaiting_approval").length,
-      negative: rs.filter((r) => r.star_rating <= 2).length, average_rating: avg, includes_mock_data: rs.length > 0 };
+      negative: rs.filter((r) => r.star_rating <= 2).length, average_rating: avg, includes_mock_data: rs.length > 0,
+      days, reviews_in_period: rs.filter((r) => Date.parse(r.review_time) > now - days * day).length,
+      ai_replies: replies.filter((x) => rs.some((r) => r.id === x.review_id)).length, scheduled_posts: 0, published_posts: 0, subscription: null };
+  }
+  if (p[0] === "clients" && p[2] === "business") {
+    const c = clients.find((x) => x.id === p[1]);
+    if (method === "PUT") {
+      if (!body.business_name || body.business_name.trim().length < 2) throw new Error("Business name is required");
+      if (body.website && !/^https?:\/\/\S+\.\S+/.test(body.website)) throw new Error("Website must start with http:// or https://");
+      Object.assign(c, body);
+    }
+    return c;
+  }
+  if (path === "/plans") return plans;
+  if (p[0] === "clients" && p[2] === "subscription") return { subscription: null, invoices: [], payments: [], paymentsEnabled: false };
+  if (p[0] === "clients" && p[2] === "reply-settings") {
+    if (method === "PUT") settings[p[1]] = body;
+    return settings[p[1]] ?? { ...defaultSettings };
   }
   if (p[0] === "clients" && p[2] === "locations") return locations.filter((l) => l.client_id === p[1]);
   if (p[0] === "clients" && p[2] === "reviews") {
     const c = clients.find((x) => x.id === p[1])!;
+    const st = qs.get("status");
     return reviews.filter((r) => clientOf(r.location_id) === p[1] && locations.find((l) => l.id === r.location_id)?.is_managed)
+      .filter((r) => !st || (st === "negative" ? r.star_rating <= 2 : st === "replied" ? r.reply_status === "published" : st === "pending" ? r.reply_status !== "published" : true))
       .sort((a, b) => b.review_time.localeCompare(a.review_time))
       .map((r) => ({ ...r, location_title: locations.find((l) => l.id === r.location_id)!.title, business: c.business_name,
         latest_reply: [...replies].reverse().find((x) => x.review_id === r.id) ?? null }));

@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert, FlatList, RefreshControl, Text, View } from "react-native";
 import { api, type Review } from "../lib/api";
 import { space, type, useTheme } from "../lib/theme";
-import { Badge, Button, Card, Empty, ErrorNotice, MockBanner, Stars } from "./ui";
+import { Badge, Button, Card, Chips, Empty, ErrorNotice, MockBanner, Stars } from "./ui";
+
+const FILTERS = [["all", "All"], ["pending", "Pending"], ["negative", "Negative"], ["replied", "Replied"]] as const;
 
 const STATUS: Record<string, { label: string; tone: "primary" | "attention" | "rating" | "success" }> = {
   pending: { label: "New", tone: "primary" },
@@ -20,13 +22,14 @@ export function ReviewList({ clientId, canReply }: { clientId: string; canReply:
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>("all");
 
   const load = useCallback(async () => {
     setRefreshing(true);
-    try { setItems(await api<Review[]>(`/clients/${clientId}/reviews`)); setError(null); }
+    try { setItems(await api<Review[]>(`/clients/${clientId}/reviews${filter === "all" ? "" : `?status=${filter}`}`)); setError(null); }
     catch (e: any) { setError(e.message); }
     finally { setRefreshing(false); }
-  }, [clientId]);
+  }, [clientId, filter]);
   useEffect(() => { load(); }, [load]);
 
   async function act(id: string, fn: () => Promise<unknown>) {
@@ -42,10 +45,12 @@ export function ReviewList({ clientId, canReply }: { clientId: string; canReply:
       keyExtractor={(r) => r.id}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} colors={[t.primary]} />}
       ListHeaderComponent={<>
+        <Text style={[type.caption, { color: t.muted, marginBottom: space.xs }]}>AI review management</Text>
+        <View style={{ marginBottom: space.md }}><Chips options={FILTERS} value={filter} onChange={setFilter} /></View>
         {items.some((r) => r.is_mock) ? <MockBanner /> : null}
         {error ? <ErrorNotice text={error} /> : null}
       </>}
-      ListEmptyComponent={refreshing ? undefined : <Empty title="No reviews yet" hint="Connect Google and sync a location to see reviews here." />}
+      ListEmptyComponent={refreshing ? undefined : <Empty title={filter === "all" ? "No reviews yet" : "Nothing here"} hint={filter === "all" ? "Connect Google and sync a location to see reviews here." : "No reviews match this filter."} />}
       renderItem={({ item: r }) => {
         const st = STATUS[r.reply_status] ?? STATUS.pending;
         return (

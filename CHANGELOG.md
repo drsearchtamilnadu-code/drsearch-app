@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 (2026-12-17) Screens from the earlier app design
+- Home: business name, 7/30/90-day and location filters, "reviews in period" card with new-review badge, tiles for AI replies, locations, scheduled and published posts, approvals and negative reviews, subscription card.
+- Reviews: All / Pending / Negative / Replied filters (client and staff).
+- Posts: filters and a New post button (post writer and scheduler come next).
+- Profile menu: Business information (editable, validated), Google connection, Reply automation (all auto-reply settings), Subscription & invoices (Starter ₹999, Growth ₹2,499, Premium ₹4,999; monthly/annual), Reports and Notifications marked coming soon.
+- Backend: business info endpoints, plans and subscription tables (no plan activates without verified payment), dashboard date/location filters, review filters. 26 tests pass.
+
 ## 0.4.0 (2026-12-16) Clickable preview
 - Demo mode: "Explore the demo" on the login screen signs in as a sample client, employee or admin, using an in-app copy of the API with sample data (no server, no Google, no Claude calls; AI replies are canned samples).
 - Web build of the app (react-native-web) and `npm run preview:web`, which produces a single self-contained preview.html.

@@ -24,21 +24,70 @@ export function clientsRouter(ai: AiClient) {
     res.json(rows);
   });
 
+  /** Home dashboard. ?days=7|30|90 and optional ?location=<id>. All numbers are internal statistics. */
   r.get("/clients/:id/dashboard", async (req, res) => {
     const id = req.params.id as string;
     await assertClientAccess(req.user!, id);
+    const q = z.object({ days: z.coerce.number().int().min(1).max(365).default(30), location: z.string().uuid().optional() }).parse(req.query);
     const { rows } = await query(
-      `SELECT
-        (SELECT count(*) FROM business_locations WHERE client_id=$1)::int AS locations,
-        count(r.*)::int AS total_reviews,
-        count(*) FILTER (WHERE r.reply_status='pending')::int AS new_reviews,
-        count(*) FILTER (WHERE r.reply_status='published')::int AS replied,
-        count(*) FILTER (WHERE r.reply_status='awaiting_approval')::int AS awaiting_approval,
-        count(*) FILTER (WHERE r.star_rating<=2)::int AS negative,
-        round(avg(r.star_rating)::numeric, 2) AS average_rating,
-        bool_or(r.is_mock) AS includes_mock_data
-       FROM business_reviews r JOIN business_locations l ON l.id=r.location_id WHERE l.client_id=$1`, [id]);
+      `WITH locs AS (SELECT id FROM business_locations WHERE client_id=$1 AND is_managed AND ($3::uuid IS NULL OR id=$3)),
+            rv AS (SELECT r.* FROM business_reviews r WHERE r.location_id IN (SELECT id FROM locs))
+       SELECT
+        (SELECT count(*) FROM locs)::int AS locations,
+        (SELECT count(*) FROM rv WHERE review_time > now() - make_interval(days => $2))::int AS reviews_in_period,
+        (SELECT count(*) FROM rv)::int AS total_reviews,
+        (SELECT count(*) FROM rv WHERE reply_status='pending')::int AS new_reviews,
+        (SELECT count(*) FROM rv WHERE reply_status='published')::int AS replied,
+        (SELECT count(*) FROM rv WHERE reply_status='awaiting_approval')::int AS awaiting_approval,
+        (SELECT count(*) FROM rv WHERE star_rating<=2)::int AS negative,
+        (SELECT round(avg(star_rating)::numeric, 2) FROM rv) AS average_rating,
+        (SELECT count(*) FROM review_replies rr JOIN rv ON rv.id=rr.review_id WHERE rr.source='ai' AND rr.created_at > now() - make_interval(days => $2))::int AS ai_replies,
+        0 AS scheduled_posts, 0 AS published_posts,
+        (SELECT bool_or(is_mock) FROM rv) AS includes_mock_data`,
+      [id, q.days, q.location ?? null]);
+    const sub = await query(
+      `SELECT s.status, s.billing_cycle, s.current_period_end, p.name AS plan_name FROM subscriptions s JOIN subscription_plans p ON p.code=s.plan_code
+       WHERE s.client_id=$1 ORDER BY s.created_at DESC LIMIT 1`, [id]);
+    res.json({ ...rows[0], days: q.days, subscription: sub.rows[0] ?? null });
+  });
+
+  // ---- Business information ----
+  r.get("/clients/:id/business", async (req, res) => {
+    const id = req.params.id as string;
+    await assertClientAccess(req.user!, id);
+    const { rows } = await query("SELECT id, business_name, business_category, city, phone, website, description FROM clients WHERE id=$1", [id]);
     res.json(rows[0]);
+  });
+
+  r.put("/clients/:id/business", async (req, res) => {
+    const id = req.params.id as string;
+    await assertClientAccess(req.user!, id);
+    const b = z.object({
+      business_name: z.string().trim().min(2).max(120), business_category: z.string().trim().max(80).default(""),
+      city: z.string().trim().max(80).default(""), phone: z.string().trim().max(20).regex(/^[+\d\s-]*$/, "Phone can contain digits, spaces, + and - only").default(""),
+      website: z.string().trim().max(200).refine((v) => v === "" || /^https?:\/\/\S+\.\S+/.test(v), "Website must start with http:// or https://").default(""),
+      description: z.string().trim().max(750).default(""),
+    }).parse(req.body);
+    const { rows } = await query(
+      `UPDATE clients SET business_name=$2, business_category=NULLIF($3,''), city=NULLIF($4,''), phone=NULLIF($5,''), website=NULLIF($6,''), description=NULLIF($7,'')
+       WHERE id=$1 RETURNING id, business_name, business_category, city, phone, website, description`,
+      [id, b.business_name, b.business_category, b.city, b.phone, b.website, b.description]);
+    await audit(req.user!.id, "business_info_updated", "client", id);
+    res.json(rows[0]);
+  });
+
+  // ---- Plans and subscription (payments are not connected yet; nothing activates without verified payment) ----
+  r.get("/plans", async (_req, res) => {
+    const { rows } = await query("SELECT code, name, monthly_price_inr, annual_price_inr, location_limit, features FROM subscription_plans WHERE active ORDER BY sort");
+    res.json(rows);
+  });
+
+  r.get("/clients/:id/subscription", async (req, res) => {
+    const id = req.params.id as string;
+    await assertClientAccess(req.user!, id);
+    const s = await query(
+      `SELECT s.*, p.name AS plan_name FROM subscriptions s JOIN subscription_plans p ON p.code=s.plan_code WHERE s.client_id=$1 ORDER BY s.created_at DESC LIMIT 1`, [id]);
+    res.json({ subscription: s.rows[0] ?? null, invoices: [], payments: [], paymentsEnabled: false });
   });
 
   r.get("/clients/:id/locations", async (req, res) => {
@@ -133,7 +182,9 @@ export function clientsRouter(ai: AiClient) {
         (SELECT row_to_json(x) FROM (SELECT id, reply_text, status, needs_review_reason, published_at FROM review_replies
           WHERE review_id=r.id ORDER BY created_at DESC LIMIT 1) x) AS latest_reply
        FROM business_reviews r JOIN business_locations l ON l.id=r.location_id
-       WHERE l.client_id=$1 AND ($2::text IS NULL OR r.reply_status=$2) ORDER BY r.review_time DESC LIMIT 200`, [id, status]);
+       WHERE l.client_id=$1 AND l.is_managed
+         AND ($2::text IS NULL OR ($2='negative' AND r.star_rating<=2) OR ($2='pending' AND r.reply_status IN ('pending','awaiting_approval','draft')) OR r.reply_status=$2)
+       ORDER BY r.review_time DESC LIMIT 200`, [id, status === "replied" ? "published" : status]);
     res.json(rows);
   });
 
