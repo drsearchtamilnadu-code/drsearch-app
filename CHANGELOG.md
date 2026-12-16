@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0 (2026-12-16) Clickable preview
+- Demo mode: "Explore the demo" on the login screen signs in as a sample client, employee or admin, using an in-app copy of the API with sample data (no server, no Google, no Claude calls; AI replies are canned samples).
+- Web build of the app (react-native-web) and `npm run preview:web`, which produces a single self-contained preview.html.
+- Tab bar icons (Ionicons); home refreshes when you return to it; back button on a client's review list.
+
 ## 0.3.0 (2026-12-16) Phase 3: Google connection
 - Google OAuth 2.0 flow with signed, 10-minute state; consent in a secure browser tab; deep link back to the app.
 - Access-token refresh 2 minutes before expiry; tokens encrypted at rest.

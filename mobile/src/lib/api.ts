@@ -3,12 +3,18 @@ import Constants from "expo-constants";
 // The app only ever talks to the DR.SEARCH backend. No Google or Claude keys live in the app.
 const BASE: string = (Constants.expoConfig?.extra as { apiUrl?: string } | undefined)?.apiUrl ?? "http://10.0.2.2:4000";
 
+import { demoApi } from "./demo";
+
 let token: string | null = null;
+let demo = false;
+export const setDemo = (on: boolean) => { demo = on; };
+export const isDemo = () => demo;
 export const setToken = (t: string | null) => { token = t; };
 
 export class ApiError extends Error { constructor(public status: number, message: string) { super(message); } }
 
 export async function api<T = any>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  if (demo) return demoApi(init.method ?? "GET", path, init.body) as Promise<T>;
   const res = await fetch(`${BASE}${path}`, {
     method: init.method ?? "GET",
     headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },

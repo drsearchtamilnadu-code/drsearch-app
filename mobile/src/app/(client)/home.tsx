@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Alert, RefreshControl, ScrollView, Text, View } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { api } from "../../lib/api";
 import { connectGoogle } from "../../lib/google";
 import { useAuth } from "../../lib/auth";
@@ -22,7 +22,7 @@ export default function Home() {
     } catch (e: any) { Alert.alert("Could not load", e.message); }
     finally { setRefreshing(false); }
   }, [user]);
-  useEffect(() => { load(); }, [load]);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
 
   async function connect() {
     try {

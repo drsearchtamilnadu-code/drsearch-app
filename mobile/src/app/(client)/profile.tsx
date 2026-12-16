@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Alert, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Alert, Platform, RefreshControl, ScrollView, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
@@ -23,6 +23,8 @@ export default function Profile() {
     try { if (await connectGoogle()) router.push("/locations"); } catch (e: any) { Alert.alert("Could not connect", e.message); }
   }
   function disconnect() {
+    const run = async () => { await api("/google/disconnect", { method: "POST" }); await load(); };
+    if (Platform.OS === "web") return void run(); // browser preview: no native confirm dialog
     Alert.alert("Disconnect Google?",
       "DR.SEARCH will revoke its Google access and delete your synced locations, reviews and reply history from DR.SEARCH. Your Google profile itself is not changed.", [
       { text: "Cancel", style: "cancel" },

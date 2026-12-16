@@ -7,7 +7,7 @@ import { Button, Card, ErrorNotice, logo } from "../components/ui";
 
 export default function Login() {
   const t = useTheme();
-  const { signIn } = useAuth();
+  const { signIn, signInDemo } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +52,13 @@ export default function Login() {
           <Text style={[type.caption, { color: t.muted, marginTop: space.lg, textAlign: "center" }]}>
             Accounts are created by DR.SEARCH. Contact support to reset your password.
           </Text>
+          <Text style={[type.heading, { color: t.text, marginTop: space.xl }]}>Explore the demo</Text>
+          <Text style={[type.caption, { color: t.muted, marginTop: space.xs, marginBottom: space.md }]}>Sample data only. No Google account or server needed.</Text>
+          <View style={{ gap: space.sm }}>
+            {([["client", "As a client"], ["employee", "As an employee"], ["super_admin", "As the admin"]] as const).map(([role, label]) => (
+              <Button key={role} title={label} variant="secondary" onPress={() => { signInDemo(role); router.replace("/"); }} />
+            ))}
+          </View>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
