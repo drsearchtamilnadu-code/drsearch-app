@@ -4,7 +4,7 @@
 - Official palette and design tokens (spacing, radius, shadow, type scale) in `mobile/src/lib/theme.ts`; see `docs/BRAND.md`.
 - Deep Royal Blue navigation (headers, tab bar) with logo in the header; Electric Blue primary buttons; Orange highlights for negative reviews, approvals and errors; Gold ratings.
 - New login screen with logo hero; status badges on reviews and clients; tinted notices; KPI tiles with accent bars.
-- App icon, Android adaptive icon and splash screen from the official logo; light and dark themes.
+- App icon, Android adaptive icon and splash screen from the official logo, with the Google "G" removed for Play Store compliance; light and dark themes.
 
 ## 0.1.0 (2026-12-16) Phase 1 and 2 foundation
 - Backend API (Node.js, Express 5, TypeScript, PostgreSQL) with migrations.
