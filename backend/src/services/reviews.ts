@@ -1,0 +1,119 @@
+import { pool, query } from "../db.js";
+import { getProvider } from "../google/index.js";
+import { decrypt } from "../lib/crypto.js";
+import { HttpError } from "../lib/http.js";
+import { audit } from "../lib/audit.js";
+import { qualityCheck, recordUsage, type AiClient, type ReplySettings } from "../ai/reviewReply.js";
+
+const DEFAULT_SETTINGS = {
+  auto_reply: false, reply_positive: true, reply_neutral: true, reply_negative: false,
+  language: "en", tone: "friendly", max_length: 600, business_instructions: "",
+  restricted_phrases: [] as string[], approval_for_sensitive: true,
+};
+
+export async function getSettings(clientId: string) {
+  const { rows } = await query("SELECT * FROM review_reply_settings WHERE client_id=$1", [clientId]);
+  return rows[0] ?? { client_id: clientId, ...DEFAULT_SETTINGS };
+}
+
+async function accessTokenFor(googleAccountId: string | null, isMock: boolean): Promise<string> {
+  if (isMock || !googleAccountId) return "mock-access";
+  const { rows } = await query("SELECT access_token_enc FROM oauth_tokens WHERE google_account_id=$1", [googleAccountId]);
+  if (!rows[0]?.access_token_enc) throw new HttpError(409, "Google authorization missing; reconnect the account");
+  return decrypt(rows[0].access_token_enc); // TODO(phase 3): refresh when expired
+}
+
+/** Pull reviews for a location. Idempotent: existing reviews are not duplicated. */
+export async function syncLocationReviews(locationId: string) {
+  const { rows } = await query(
+    `SELECT l.*, g.google_account_name FROM business_locations l LEFT JOIN google_accounts g ON g.id=l.google_account_id WHERE l.id=$1`, [locationId]);
+  const loc = rows[0];
+  if (!loc) throw new HttpError(404, "Not found");
+  const provider = getProvider();
+  const token = await accessTokenFor(loc.google_account_id, loc.is_mock);
+  const reviews = await provider.listReviews(token, loc.google_account_name ?? "", loc.google_location_name);
+  let added = 0;
+  for (const r of reviews) {
+    const res = await query(
+      `INSERT INTO business_reviews(location_id, google_review_name, reviewer_name, star_rating, comment, review_time, reply_status, is_mock)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (location_id, google_review_name) DO NOTHING`,
+      [locationId, r.name, r.reviewerName ?? null, r.starRating, r.comment ?? null, r.createTime,
+        r.replyComment ? "published" : "pending", loc.is_mock]);
+    added += res.rowCount ?? 0;
+  }
+  return { fetched: reviews.length, added };
+}
+
+async function loadReview(reviewId: string) {
+  const { rows } = await query(
+    `SELECT r.*, l.client_id, l.google_account_id, l.is_mock AS loc_mock, c.business_name, c.business_category, c.city
+     FROM business_reviews r JOIN business_locations l ON l.id=r.location_id JOIN clients c ON c.id=l.client_id WHERE r.id=$1`, [reviewId]);
+  if (!rows[0]) throw new HttpError(404, "Not found");
+  return rows[0];
+}
+
+/** Generate an AI draft; auto-publish only if the client enabled it and every check passes. */
+export async function draftReply(reviewId: string, ai: AiClient, actorId: string | null, allowAutoPublish: boolean) {
+  const review = await loadReview(reviewId);
+  if (review.reply_status === "published") throw new HttpError(409, "Review already has a published reply");
+  const s = await getSettings(review.client_id);
+  const { draft, inputTokens, outputTokens } = await ai.generate(
+    { businessName: review.business_name, category: review.business_category, city: review.city,
+      reviewerName: review.reviewer_name, starRating: review.star_rating, comment: review.comment },
+    s as ReplySettings);
+  await recordUsage(review.client_id, "review_reply", inputTokens, outputTokens);
+
+  const issue = qualityCheck(draft, s as ReplySettings, review.star_rating);
+  const bucket = review.star_rating >= 4 ? "reply_positive" : review.star_rating === 3 ? "reply_neutral" : "reply_negative";
+  const autoOk = allowAutoPublish && s.auto_reply && s[bucket] && !issue;
+
+  const { rows } = await query(
+    `INSERT INTO review_replies(review_id, reply_text, source, status, needs_review_reason, created_by)
+     VALUES ($1,$2,'ai',$3,$4,$5) RETURNING *`,
+    [reviewId, draft.reply, autoOk ? "draft" : "awaiting_approval", issue, actorId]);
+  await query("UPDATE business_reviews SET reply_status=$2 WHERE id=$1", [reviewId, autoOk ? "draft" : "awaiting_approval"]);
+  await audit(actorId, "ai_reply_drafted", "review", reviewId, { issue, autoOk });
+  if (autoOk) return publishReply(rows[0].id, actorId);
+  return rows[0];
+}
+
+/** Publish via the provider. The partial unique index guarantees one published reply per review. */
+export async function publishReply(replyId: string, actorId: string | null, editedText?: string) {
+  const { rows } = await query("SELECT * FROM review_replies WHERE id=$1", [replyId]);
+  const reply = rows[0];
+  if (!reply) throw new HttpError(404, "Not found");
+  if (reply.status === "published") throw new HttpError(409, "Already published");
+  const review = await loadReview(reply.review_id);
+  if (review.reply_status === "published") throw new HttpError(409, "Review already has a published reply");
+  const text = editedText ?? reply.reply_text;
+
+  const db = await pool.connect();
+  try {
+    await db.query("BEGIN");
+    // Lock the review row so two publishers cannot race.
+    await db.query("SELECT id FROM business_reviews WHERE id=$1 FOR UPDATE", [review.id]);
+    const token = await accessTokenFor(review.google_account_id, review.loc_mock);
+    let result;
+    try {
+      result = await getProvider().replyToReview(token, review.google_review_name, text);
+    } catch (e) {
+      await db.query("ROLLBACK");
+      await query("UPDATE review_replies SET status='failed', api_response=$2 WHERE id=$1", [replyId, JSON.stringify({ error: String(e) })]);
+      await query("UPDATE business_reviews SET reply_status='failed' WHERE id=$1", [review.id]);
+      await audit(actorId, "reply_publish_failed", "review", review.id, { error: String(e) });
+      throw new HttpError(502, "Google rejected the reply; see the audit log");
+    }
+    const up = await db.query(
+      "UPDATE review_replies SET status='published', reply_text=$2, published_at=now(), api_response=$3 WHERE id=$1 RETURNING *",
+      [replyId, text, JSON.stringify(result.raw)]);
+    await db.query("UPDATE business_reviews SET reply_status='published' WHERE id=$1", [review.id]);
+    await db.query("COMMIT");
+    await audit(actorId, "reply_published", "review", review.id, { replyId });
+    return up.rows[0];
+  } catch (e) {
+    await db.query("ROLLBACK").catch(() => {});
+    throw e;
+  } finally {
+    db.release();
+  }
+}

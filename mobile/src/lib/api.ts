@@ -1,0 +1,28 @@
+import Constants from "expo-constants";
+
+// The app only ever talks to the DR.SEARCH backend. No Google or Claude keys live in the app.
+const BASE: string = (Constants.expoConfig?.extra as { apiUrl?: string } | undefined)?.apiUrl ?? "http://10.0.2.2:4000";
+
+let token: string | null = null;
+export const setToken = (t: string | null) => { token = t; };
+
+export class ApiError extends Error { constructor(public status: number, message: string) { super(message); } }
+
+export async function api<T = any>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    method: init.method ?? "GET",
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, data.error ?? "Something went wrong");
+  return data as T;
+}
+
+export type Role = "super_admin" | "employee" | "client";
+export interface User { id: string; email: string; fullName: string; role: Role; clientId: string | null }
+export interface Review {
+  id: string; reviewer_name: string | null; star_rating: number; comment: string | null; review_time: string;
+  reply_status: string; location_title: string; is_mock: boolean;
+  latest_reply: { id: string; reply_text: string; status: string; needs_review_reason: string | null } | null;
+}

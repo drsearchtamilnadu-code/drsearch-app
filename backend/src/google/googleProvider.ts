@@ -1,0 +1,69 @@
+import { config } from "../config.js";
+import { GBP_SCOPE, type GbpProvider, type GbpReview } from "./provider.js";
+
+// Official endpoints. Re-check against https://developers.google.com/my-business before going live.
+const ACCOUNTS = "https://mybusinessaccountmanagement.googleapis.com/v1/accounts";
+const INFO = "https://mybusinessbusinessinformation.googleapis.com/v1";
+const V4 = "https://mybusiness.googleapis.com/v4";
+
+export class GoogleApiError extends Error {
+  constructor(public status: number, public body: string) { super(`Google API ${status}`); }
+  get isAuthError() { return this.status === 401 || this.status === 403; }
+}
+
+async function call(url: string, token: string, init: RequestInit = {}) {
+  const r = await fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}`, "Content-Type": "application/json" } });
+  if (!r.ok) throw new GoogleApiError(r.status, await r.text());
+  return r.json();
+}
+
+const STARS: Record<string, 1 | 2 | 3 | 4 | 5> = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 };
+
+export class GoogleProvider implements GbpProvider {
+  readonly mode = "live" as const;
+
+  authUrl(state: string) {
+    const p = new URLSearchParams({
+      client_id: config.google.clientId, redirect_uri: config.google.redirectUrl, response_type: "code",
+      scope: GBP_SCOPE, access_type: "offline", prompt: "consent", include_granted_scopes: "true", state,
+    });
+    return `https://accounts.google.com/o/oauth2/v2/auth?${p}`;
+  }
+
+  async exchangeCode(code: string) {
+    const r = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ code, client_id: config.google.clientId, client_secret: config.google.clientSecret,
+        redirect_uri: config.google.redirectUrl, grant_type: "authorization_code" }),
+    });
+    if (!r.ok) throw new GoogleApiError(r.status, await r.text());
+    const j = await r.json();
+    return { accessToken: j.access_token, refreshToken: j.refresh_token, expiresAt: new Date(Date.now() + j.expires_in * 1000) };
+  }
+
+  async listAccounts(token: string) {
+    const j = await call(ACCOUNTS, token);
+    return (j.accounts ?? []).map((a: any) => ({ name: a.name, displayName: a.accountName }));
+  }
+
+  async listLocations(token: string, accountName: string) {
+    const j = await call(`${INFO}/${accountName}/locations?readMask=name,title,categories,storefrontAddress&pageSize=100`, token);
+    return (j.locations ?? []).map((l: any) => ({
+      name: l.name, title: l.title, category: l.categories?.primaryCategory?.displayName,
+      address: l.storefrontAddress?.addressLines?.join(", "),
+    }));
+  }
+
+  async listReviews(token: string, accountName: string, locationName: string): Promise<GbpReview[]> {
+    const j = await call(`${V4}/${accountName}/${locationName}/reviews?pageSize=50`, token);
+    return (j.reviews ?? []).map((r: any) => ({
+      name: r.name, reviewerName: r.reviewer?.displayName, starRating: STARS[r.starRating] ?? 3,
+      comment: r.comment, createTime: r.createTime, replyComment: r.reviewReply?.comment,
+    }));
+  }
+
+  async replyToReview(token: string, reviewName: string, comment: string) {
+    const raw = await call(`${V4}/${reviewName}/reply`, token, { method: "PUT", body: JSON.stringify({ comment }) });
+    return { ok: true as const, raw };
+  }
+}

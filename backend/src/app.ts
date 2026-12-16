@@ -1,0 +1,23 @@
+import express from "express";
+import helmet from "helmet";
+import cors from "cors";
+import { authRouter } from "./routes/auth.js";
+import { adminRouter } from "./routes/admin.js";
+import { clientsRouter, oauthCallbackRouter } from "./routes/clients.js";
+import { errorHandler } from "./lib/http.js";
+import { ClaudeClient, type AiClient } from "./ai/reviewReply.js";
+import { config } from "./config.js";
+
+export function createApp(ai: AiClient = new ClaudeClient()) {
+  const app = express();
+  app.use(helmet());
+  app.use(cors());
+  app.use(express.json({ limit: "200kb" }));
+  app.get("/health", (_req, res) => res.json({ ok: true, gbpMode: config.gbpMode }));
+  app.use("/auth", authRouter);
+  app.use("/admin", adminRouter);
+  app.use(oauthCallbackRouter());
+  app.use(clientsRouter(ai));
+  app.use(errorHandler);
+  return app;
+}
