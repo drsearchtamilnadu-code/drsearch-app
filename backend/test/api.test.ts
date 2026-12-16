@@ -71,6 +71,11 @@ test("non-admins cannot use admin routes", async () => {
 test("mock Google connect imports labelled sample locations and reviews", async () => {
   const c = await request(app).post("/google/connect").set(as("a")).expect(200);
   assert.equal(c.body.mode, "mock");
+  const avail = await request(app).get("/google/available-locations").set(as("a")).expect(200);
+  const names = avail.body[0].locations.map((l: any) => l.name);
+  assert.equal(names.length, 2);
+  await request(app).put("/google/locations").set(as("a")).send({ selected: ["locations/someone-else"] }).expect(400);
+  await request(app).put("/google/locations").set(as("a")).send({ selected: names }).expect(200);
   const locs = await request(app).get(`/clients/${ids.a}/locations`).set(as("a"));
   assert.equal(locs.body.length, 2);
   assert.ok(locs.body.every((l: any) => l.is_mock && l.title.startsWith("[MOCK]")));

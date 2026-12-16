@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 (2026-12-16) Phase 3: Google connection
+- Google OAuth 2.0 flow with signed, 10-minute state; consent in a secure browser tab; deep link back to the app.
+- Access-token refresh 2 minutes before expiry; tokens encrypted at rest.
+- Failure handling: 401 forces one refresh then marks "authorization expired"; 403 marks "permission revoked"; invalid refresh token marks "authorization expired"; none of these are retried automatically. 429/5xx retry with exponential backoff (3 tries), then "API error".
+- Location picker: clients choose which locations DR.SEARCH manages; selections are re-checked against Google.
+- Disconnect revokes the grant at Google and deletes the client's synced Google data.
+- Admin: Google API approval readiness checklist (10 computed items) and recent account errors; API config adds consent-screen status and public policy URLs.
+- Reviews stay on Business Profile API v4.9 (Google: no deprecation announced); v1alpha Reviews noted for later migration.
+- 11 new tests (23 total).
+
 ## 0.2.0 (2026-12-16) DR.SEARCH brand system
 - Official palette and design tokens (spacing, radius, shadow, type scale) in `mobile/src/lib/theme.ts`; see `docs/BRAND.md`.
 - Deep Royal Blue navigation (headers, tab bar) with logo in the header; Electric Blue primary buttons; Orange highlights for negative reviews, approvals and errors; Gold ratings.

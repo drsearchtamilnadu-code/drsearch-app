@@ -1,15 +1,13 @@
 import { config } from "../config.js";
-import { GBP_SCOPE, type GbpProvider, type GbpReview } from "./provider.js";
+import { GBP_SCOPE, GoogleApiError, type GbpProvider, type GbpReview } from "./provider.js";
 
-// Official endpoints. Re-check against https://developers.google.com/my-business before going live.
+// Official endpoints (checked 2026-12-16). Reviews use v4.9, which Google says remains available with no
+// deprecation announced; a v1alpha Reviews API exists (PATCH locations/*/reviews/*/reply) for a later migration.
 const ACCOUNTS = "https://mybusinessaccountmanagement.googleapis.com/v1/accounts";
 const INFO = "https://mybusinessbusinessinformation.googleapis.com/v1";
 const V4 = "https://mybusiness.googleapis.com/v4";
 
-export class GoogleApiError extends Error {
-  constructor(public status: number, public body: string) { super(`Google API ${status}`); }
-  get isAuthError() { return this.status === 401 || this.status === 403; }
-}
+export { GoogleApiError };
 
 async function call(url: string, token: string, init: RequestInit = {}) {
   const r = await fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}`, "Content-Type": "application/json" } });
@@ -39,6 +37,23 @@ export class GoogleProvider implements GbpProvider {
     if (!r.ok) throw new GoogleApiError(r.status, await r.text());
     const j = await r.json();
     return { accessToken: j.access_token, refreshToken: j.refresh_token, expiresAt: new Date(Date.now() + j.expires_in * 1000) };
+  }
+
+  async refreshAccessToken(refreshToken: string) {
+    const r = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ client_id: config.google.clientId, client_secret: config.google.clientSecret,
+        refresh_token: refreshToken, grant_type: "refresh_token" }),
+    });
+    if (!r.ok) throw new GoogleApiError(r.status, await r.text());
+    const j = await r.json();
+    return { accessToken: j.access_token, expiresAt: new Date(Date.now() + j.expires_in * 1000) };
+  }
+
+  async revoke(token: string) {
+    await fetch("https://oauth2.googleapis.com/revoke", {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token }),
+    });
   }
 
   async listAccounts(token: string) {

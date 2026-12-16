@@ -1,6 +1,6 @@
 import { pool, query } from "../db.js";
 import { getProvider } from "../google/index.js";
-import { decrypt } from "../lib/crypto.js";
+import { withGoogle } from "./googleAuth.js";
 import { HttpError } from "../lib/http.js";
 import { audit } from "../lib/audit.js";
 import { qualityCheck, recordUsage, type AiClient, type ReplySettings } from "../ai/reviewReply.js";
@@ -16,11 +16,9 @@ export async function getSettings(clientId: string) {
   return rows[0] ?? { client_id: clientId, ...DEFAULT_SETTINGS };
 }
 
-async function accessTokenFor(googleAccountId: string | null, isMock: boolean): Promise<string> {
-  if (isMock || !googleAccountId) return "mock-access";
-  const { rows } = await query("SELECT access_token_enc FROM oauth_tokens WHERE google_account_id=$1", [googleAccountId]);
-  if (!rows[0]?.access_token_enc) throw new HttpError(409, "Google authorization missing; reconnect the account");
-  return decrypt(rows[0].access_token_enc); // TODO(phase 3): refresh when expired
+function requireAccount(id: string | null): string {
+  if (!id) throw new HttpError(409, "This location is not connected to Google. Please reconnect Google.");
+  return id;
 }
 
 /** Pull reviews for a location. Idempotent: existing reviews are not duplicated. */
@@ -29,9 +27,9 @@ export async function syncLocationReviews(locationId: string) {
     `SELECT l.*, g.google_account_name FROM business_locations l LEFT JOIN google_accounts g ON g.id=l.google_account_id WHERE l.id=$1`, [locationId]);
   const loc = rows[0];
   if (!loc) throw new HttpError(404, "Not found");
-  const provider = getProvider();
-  const token = await accessTokenFor(loc.google_account_id, loc.is_mock);
-  const reviews = await provider.listReviews(token, loc.google_account_name ?? "", loc.google_location_name);
+  if (!loc.is_managed) throw new HttpError(409, "This location is not selected for management");
+  const reviews = await withGoogle(requireAccount(loc.google_account_id),
+    (token) => getProvider().listReviews(token, loc.google_account_name ?? "", loc.google_location_name));
   let added = 0;
   for (const r of reviews) {
     const res = await query(
@@ -92,16 +90,16 @@ export async function publishReply(replyId: string, actorId: string | null, edit
     await db.query("BEGIN");
     // Lock the review row so two publishers cannot race.
     await db.query("SELECT id FROM business_reviews WHERE id=$1 FOR UPDATE", [review.id]);
-    const token = await accessTokenFor(review.google_account_id, review.loc_mock);
     let result;
     try {
-      result = await getProvider().replyToReview(token, review.google_review_name, text);
+      result = await withGoogle(requireAccount(review.google_account_id),
+        (token) => getProvider().replyToReview(token, review.google_review_name, text));
     } catch (e) {
       await db.query("ROLLBACK");
       await query("UPDATE review_replies SET status='failed', api_response=$2 WHERE id=$1", [replyId, JSON.stringify({ error: String(e) })]);
       await query("UPDATE business_reviews SET reply_status='failed' WHERE id=$1", [review.id]);
       await audit(actorId, "reply_publish_failed", "review", review.id, { error: String(e) });
-      throw new HttpError(502, "Google rejected the reply; see the audit log");
+      throw e instanceof HttpError ? e : new HttpError(502, "Google rejected the reply; see the audit log");
     }
     const up = await db.query(
       "UPDATE review_replies SET status='published', reply_text=$2, published_at=now(), api_response=$3 WHERE id=$1 RETURNING *",

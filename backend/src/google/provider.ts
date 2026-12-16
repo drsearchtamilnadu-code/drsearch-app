@@ -15,6 +15,8 @@ export interface GbpProvider {
   readonly mode: "mock" | "live";
   authUrl(state: string): string;
   exchangeCode(code: string): Promise<GbpTokens>;
+  refreshAccessToken(refreshToken: string): Promise<GbpTokens>;
+  revoke(token: string): Promise<void>;
   listAccounts(accessToken: string): Promise<GbpAccount[]>;
   listLocations(accessToken: string, accountName: string): Promise<GbpLocation[]>;
   listReviews(accessToken: string, accountName: string, locationName: string): Promise<GbpReview[]>;
@@ -27,3 +29,13 @@ export const GBP_SCOPE = "https://www.googleapis.com/auth/business.manage";
 export type ApiStatus =
   | "not_configured" | "approval_pending" | "api_approved" | "oauth_configured"
   | "connected" | "authorization_expired" | "permission_revoked" | "api_error";
+
+/** Raised for Google API failures. Auth failures are never retried automatically. */
+export class GoogleApiError extends Error {
+  constructor(public status: number, public body: string) { super(`Google API ${status}`); }
+  /** Refresh token no longer valid: user must reconnect. */
+  get isExpiredGrant() { return this.status === 400 && this.body.includes("invalid_grant"); }
+  get isUnauthorized() { return this.status === 401; }
+  get isPermissionDenied() { return this.status === 403; }
+  get isRetryable() { return this.status === 429 || this.status >= 500; }
+}

@@ -1,0 +1,137 @@
+import { test, before, after, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import request from "supertest";
+
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL ?? "postgres://drsearch:drsearch@localhost:5432/drsearch_test";
+process.env.GBP_MODE = "live";
+process.env.GOOGLE_OAUTH_CLIENT_ID = "cid"; process.env.GOOGLE_OAUTH_CLIENT_SECRET = "secret";
+process.env.GOOGLE_OAUTH_REDIRECT_URL = "https://api.example.in/google/oauth/callback";
+process.env.TOKEN_ENCRYPTION_KEY = Buffer.alloc(32, 9).toString("base64");
+
+const { pool, query } = await import("../src/db.js");
+const { migrate } = await import("../src/migrate.js");
+const { hashPassword, signToken } = await import("../src/auth/auth.js");
+const { createApp } = await import("../src/app.js");
+const { setProviderForTests } = await import("../src/google/index.js");
+const { GoogleApiError } = await import("../src/google/provider.js");
+const { withGoogle, getAccessToken } = await import("../src/services/googleAuth.js");
+const jwt = (await import("jsonwebtoken")).default;
+
+/** Fake live Google: every behaviour is controlled per test. */
+const g = {
+  refreshCalls: 0, revoked: [] as string[], refreshFails: null as null | GoogleApiError,
+  listFails: [] as GoogleApiError[], locations: [{ name: "locations/1", title: "Real Clinic" }, { name: "locations/2", title: "Branch" }],
+};
+setProviderForTests({
+  mode: "live",
+  authUrl: (state: string) => `https://accounts.google.com/o/oauth2/v2/auth?state=${state}`,
+  exchangeCode: async () => ({ accessToken: "at-1", refreshToken: "rt-1", expiresAt: new Date(Date.now() + 3600_000) }),
+  refreshAccessToken: async () => { g.refreshCalls++; if (g.refreshFails) throw g.refreshFails; return { accessToken: `at-r${g.refreshCalls}`, expiresAt: new Date(Date.now() + 3600_000) }; },
+  revoke: async (t: string) => { g.revoked.push(t); },
+  listAccounts: async () => [{ name: "accounts/9", displayName: "Real Group" }],
+  listLocations: async () => { const f = g.listFails.shift(); if (f) throw f; return g.locations; },
+  listReviews: async () => [],
+  replyToReview: async () => ({ ok: true as const, raw: {} }),
+} as any);
+
+const app = createApp({ generate: async () => ({ draft: { reply: "x", sensitive: false, sensitive_reason: "" }, inputTokens: 1, outputTokens: 1 }) });
+let clientId = "", userId = "", token = "", accountId = "";
+const noSleep = async () => {};
+
+before(async () => {
+  await query("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
+  await migrate();
+  const org = (await query("INSERT INTO organizations(name) VALUES ('DR.SEARCH') RETURNING id")).rows[0].id;
+  clientId = (await query("INSERT INTO clients(organization_id, business_name) VALUES ($1,'Real Clinic') RETURNING id", [org])).rows[0].id;
+  userId = (await query("INSERT INTO users(organization_id,email,password_hash,full_name,role,client_id) VALUES ($1,'c@x.in',$2,'C','client',$3) RETURNING id",
+    [org, await hashPassword("password-123"), clientId])).rows[0].id;
+  token = signToken({ id: userId, role: "client", organizationId: org, clientId });
+});
+after(async () => { setProviderForTests(null); await pool.end(); });
+beforeEach(() => { g.refreshCalls = 0; g.refreshFails = null; g.listFails = []; });
+
+test("live connect returns Google's consent URL with a signed state", async () => {
+  const r = await request(app).post("/google/connect").set({ Authorization: `Bearer ${token}` }).expect(200);
+  assert.equal(r.body.mode, "live");
+  assert.match(r.body.authUrl, /^https:\/\/accounts\.google\.com\//);
+});
+
+test("OAuth callback rejects a forged state", async () => {
+  const bad = jwt.sign({ uid: userId, cid: clientId, purpose: "gbp_oauth" }, "wrong-secret");
+  await request(app).get(`/google/oauth/callback?code=c&state=${bad}`).expect(400);
+});
+
+test("OAuth callback stores encrypted tokens and redirects to the app", async () => {
+  const state = jwt.sign({ uid: userId, cid: clientId, purpose: "gbp_oauth" }, process.env.JWT_SECRET ?? "dev-only-secret");
+  const r = await request(app).get(`/google/oauth/callback?code=c&state=${state}`).expect(302);
+  assert.equal(r.headers.location, "drsearch://google-connected");
+  const t = (await query("SELECT t.*, g.id gid FROM oauth_tokens t JOIN google_accounts g ON g.id=t.google_account_id")).rows[0];
+  accountId = t.gid;
+  assert.ok(t.refresh_token_enc && !t.refresh_token_enc.includes("rt-1"), "refresh token stored encrypted");
+});
+
+test("access token is reused until near expiry, then refreshed", async () => {
+  assert.equal(await getAccessToken(accountId), "at-1");
+  assert.equal(g.refreshCalls, 0);
+  await query("UPDATE oauth_tokens SET expires_at=now() + interval '30 seconds'");
+  assert.equal(await getAccessToken(accountId), "at-r1");
+  assert.equal(g.refreshCalls, 1);
+});
+
+test("a 401 forces one refresh and retries once", async () => {
+  g.listFails = [new GoogleApiError(401, "unauth")];
+  const r = await request(app).get("/google/available-locations").set({ Authorization: `Bearer ${token}` }).expect(200);
+  assert.equal(r.body[0].locations.length, 2);
+  assert.equal(g.refreshCalls, 1);
+});
+
+test("temporary Google errors retry with backoff, then succeed", async () => {
+  const fails = [new GoogleApiError(503, "busy"), new GoogleApiError(429, "quota")];
+  let calls = 0;
+  const out = await withGoogle(accountId, async () => { calls++; const f = fails.shift(); if (f) throw f; return "ok"; }, noSleep);
+  assert.equal(out, "ok");
+  assert.equal(calls, 3);
+});
+
+test("client can only select locations Google lists for them", async () => {
+  const h = { Authorization: `Bearer ${token}` };
+  await request(app).put("/google/locations").set(h).send({ selected: ["locations/999"] }).expect(400);
+  const r = await request(app).put("/google/locations").set(h).send({ selected: ["locations/1"] }).expect(200);
+  assert.equal(r.body.managed, 1);
+  const rows = (await query("SELECT google_location_name, is_managed FROM business_locations ORDER BY 1")).rows;
+  assert.deepEqual(rows, [{ google_location_name: "locations/1", is_managed: true }, { google_location_name: "locations/2", is_managed: false }]);
+});
+
+test("403 marks permission revoked and stops calling Google", async () => {
+  g.listFails = [new GoogleApiError(403, "PERMISSION_DENIED")];
+  const r = await request(app).get("/google/available-locations").set({ Authorization: `Bearer ${token}` }).expect(409);
+  assert.match(r.body.error, /reconnect/);
+  const st = (await query("SELECT status FROM google_accounts WHERE id=$1", [accountId])).rows[0].status;
+  assert.equal(st, "permission_revoked");
+  const calls = g.refreshCalls;
+  await assert.rejects(getAccessToken(accountId), /reconnect/);
+  assert.equal(g.refreshCalls, calls, "no refresh attempted after revocation");
+});
+
+test("expired refresh token marks the account and is not retried", async () => {
+  await query("UPDATE google_accounts SET status='connected'");
+  await query("UPDATE oauth_tokens SET expires_at=now()");
+  g.refreshFails = new GoogleApiError(400, '{"error":"invalid_grant"}');
+  await assert.rejects(getAccessToken(accountId), /expired/);
+  const st = (await query("SELECT status FROM google_accounts WHERE id=$1", [accountId])).rows[0].status;
+  assert.equal(st, "authorization_expired");
+  await assert.rejects(getAccessToken(accountId), /reconnect/);
+  assert.equal(g.refreshCalls, 1, "second call does not hit Google again");
+});
+
+test("client sees account status in their connection list", async () => {
+  const r = await request(app).get(`/clients/${clientId}/google/accounts`).set({ Authorization: `Bearer ${token}` }).expect(200);
+  assert.equal(r.body[0].status, "authorization_expired");
+});
+
+test("disconnect revokes the grant at Google and deletes Google data", async () => {
+  await request(app).post("/google/disconnect").set({ Authorization: `Bearer ${token}` }).expect(200);
+  assert.deepEqual(g.revoked, ["rt-1"]);
+  const n = (await query("SELECT (SELECT count(*) FROM google_accounts)::int a, (SELECT count(*) FROM oauth_tokens)::int t, (SELECT count(*) FROM business_locations)::int l")).rows[0];
+  assert.deepEqual(n, { a: 0, t: 0, l: 0 });
+});

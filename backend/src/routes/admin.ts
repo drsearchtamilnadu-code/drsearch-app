@@ -100,26 +100,59 @@ adminRouter.get("/stats", async (req, res) => {
   res.json(rows[0]);
 });
 
+const GoogleConfig = z.object({
+  cloudProjectId: z.string().max(100).default(""),
+  approvalStatus: z.enum(["not_applied", "pending", "approved", "rejected"]).default("not_applied"),
+  consentScreenStatus: z.enum(["not_configured", "testing", "in_verification", "verified"]).default("not_configured"),
+  privacyPolicyUrl: z.string().url().or(z.literal("")).default(""),
+  termsUrl: z.string().url().or(z.literal("")).default(""),
+  deletionInstructionsUrl: z.string().url().or(z.literal("")).default(""),
+});
+
+async function loadGoogleConfig() {
+  const { rows } = await query("SELECT value FROM app_settings WHERE key='google_api'");
+  return GoogleConfig.parse(rows[0]?.value ?? {});
+}
+
 /** API configuration page data. Secrets are never returned, only whether they are set. */
 adminRouter.get("/google-config", async (_req, res) => {
-  const { rows } = await query("SELECT value FROM app_settings WHERE key='google_api'");
-  const saved = rows[0]?.value ?? {};
+  const saved = await loadGoogleConfig();
+  const errors = await query(
+    `SELECT g.display_name, g.status, g.last_error, g.status_changed_at FROM google_accounts g
+     WHERE g.status <> 'connected' ORDER BY g.status_changed_at DESC NULLS LAST LIMIT 20`);
   res.json({
+    ...saved,
     mode: config.gbpMode,
     status: platformApiStatus(saved.approvalStatus === "approved"),
-    cloudProjectId: saved.cloudProjectId ?? "",
-    approvalStatus: saved.approvalStatus ?? "not_applied",
     clientIdSet: !!config.google.clientId, clientSecretSet: !!config.google.clientSecret,
     redirectUrl: config.google.redirectUrl,
+    recentAccountErrors: errors.rows,
   });
 });
 
 adminRouter.put("/google-config", async (req, res) => {
-  const b = z.object({
-    cloudProjectId: z.string().max(100), approvalStatus: z.enum(["not_applied", "pending", "approved", "rejected"]),
-  }).parse(req.body);
+  const b = GoogleConfig.parse(req.body);
   await query(`INSERT INTO app_settings(key, value) VALUES ('google_api',$1)
     ON CONFLICT (key) DO UPDATE SET value=$1, updated_at=now()`, [JSON.stringify(b)]);
   await audit(req.user!.id, "google_config_updated", "app_settings", "google_api", b);
   res.json({ ok: true });
+});
+
+/** Google API approval readiness checklist. Each item is computed; nothing is marked done by assumption. */
+adminRouter.get("/google-readiness", async (_req, res) => {
+  const c = await loadGoogleConfig();
+  const live = await query("SELECT count(*)::int n FROM google_accounts WHERE NOT is_mock AND status='connected'");
+  const items = [
+    { key: "cloud_project", label: "Google Cloud project ID recorded", done: !!c.cloudProjectId },
+    { key: "oauth_client", label: "OAuth client ID and secret set on the server", done: !!config.google.clientId && !!config.google.clientSecret },
+    { key: "redirect_url", label: "Authorized redirect URL uses HTTPS", done: config.google.redirectUrl.startsWith("https://") },
+    { key: "privacy_policy", label: "Public privacy policy URL", done: !!c.privacyPolicyUrl },
+    { key: "terms", label: "Public terms of service URL", done: !!c.termsUrl },
+    { key: "deletion", label: "Account deletion instructions URL", done: !!c.deletionInstructionsUrl },
+    { key: "consent_screen", label: "OAuth consent screen verified (business.manage scope)", done: c.consentScreenStatus === "verified", detail: c.consentScreenStatus },
+    { key: "api_access", label: "Business Profile API access approved by Google", done: c.approvalStatus === "approved", detail: c.approvalStatus },
+    { key: "live_mode", label: "Server switched to live mode (GBP_MODE=live)", done: config.gbpMode === "live" },
+    { key: "connection_test", label: "At least one real Google account connected successfully", done: live.rows[0].n > 0 },
+  ];
+  res.json({ ready: items.every((i) => i.done), items });
 });

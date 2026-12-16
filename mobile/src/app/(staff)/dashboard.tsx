@@ -17,6 +17,7 @@ export default function Dashboard() {
   const admin = user?.role === "super_admin";
   const [stats, setStats] = useState<any>(null);
   const [gcfg, setGcfg] = useState<any>(null);
+  const [ready, setReady] = useState<{ ready: boolean; items: { key: string; label: string; done: boolean; detail?: string }[] } | null>(null);
   const [clients, setClients] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -24,7 +25,7 @@ export default function Dashboard() {
     setRefreshing(true);
     try {
       setClients(await api<any[]>("/clients"));
-      if (admin) { setStats(await api("/admin/stats")); setGcfg(await api("/admin/google-config")); }
+      if (admin) { setStats(await api("/admin/stats")); setGcfg(await api("/admin/google-config")); setReady(await api("/admin/google-readiness")); }
     } finally { setRefreshing(false); }
   }, [admin]);
   useEffect(() => { load(); }, [load]);
@@ -36,6 +37,20 @@ export default function Dashboard() {
           <Text style={[type.caption, { color: t.muted }]}>Google Business Profile API</Text>
           <Text style={[type.title, { color: t.text, marginTop: space.xs }]}>{STATUS_LABEL[gcfg.status] ?? gcfg.status}</Text>
           <View style={{ marginTop: space.sm }}><Badge label={gcfg.mode === "mock" ? "Mock data (development)" : "Live"} tone={gcfg.mode === "mock" ? "rating" : "success"} /></View>
+        </Card>
+      ) : null}
+      {admin && ready ? (
+        <Card>
+          <Text style={[type.heading, { color: t.text }]}>Google API approval readiness</Text>
+          <Text style={[type.caption, { color: t.muted, marginTop: space.xs, marginBottom: space.sm }]}>
+            {ready.items.filter((i) => i.done).length} of {ready.items.length} done
+          </Text>
+          {ready.items.map((i) => (
+            <View key={i.key} style={{ flexDirection: "row", gap: space.sm, paddingVertical: 6 }}>
+              <Text style={{ color: i.done ? t.success : t.muted, fontSize: 16, width: 20 }} accessibilityLabel={i.done ? "Done" : "Not done"}>{i.done ? "✓" : "○"}</Text>
+              <Text style={[type.body, { color: t.text, flex: 1 }]}>{i.label}{i.detail && !i.done ? ` (${i.detail.replace(/_/g, " ")})` : ""}</Text>
+            </View>
+          ))}
         </Card>
       ) : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>

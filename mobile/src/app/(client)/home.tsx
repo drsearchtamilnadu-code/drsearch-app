@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, RefreshControl, ScrollView, Text, View } from "react-native";
+import { router } from "expo-router";
 import { api } from "../../lib/api";
+import { connectGoogle } from "../../lib/google";
 import { useAuth } from "../../lib/auth";
 import { space, type, useTheme } from "../../lib/theme";
 import { Button, Card, MockBanner, Stat } from "../../components/ui";
@@ -24,20 +26,14 @@ export default function Home() {
 
   async function connect() {
     try {
-      const r = await api("/google/connect", { method: "POST" });
-      if (r.mode === "live") {
-        const WebBrowser = await import("expo-web-browser");
-        await WebBrowser.openAuthSessionAsync(r.authUrl, "drsearch://google-connected");
-      }
-      for (const l of await api<any[]>(`/clients/${user!.clientId}/locations`)) await api(`/locations/${l.id}/sync-reviews`, { method: "POST" });
-      await load();
+      if (await connectGoogle()) router.push("/locations");
     } catch (e: any) { Alert.alert("Could not connect", e.message); }
   }
 
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, gap: space.md }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} colors={[t.primary]} />}>
       {d?.includes_mock_data || locations.some((l) => l.is_mock) ? <MockBanner /> : null}
-      {locations.length === 0 ? (
+      {locations.filter((l) => l.is_managed).length === 0 ? (
         <Card>
           <Text style={[type.title, { color: t.text }]}>Connect your Google Business Profile</Text>
           <Text style={[type.body, { color: t.muted, marginTop: space.sm, marginBottom: space.lg }]}>You sign in on Google's own page. DR.SEARCH never sees your Google password.</Text>
@@ -52,7 +48,7 @@ export default function Home() {
         <Stat label="Replied" value={d?.replied ?? "–"} tone="success" />
         <Stat label="Negative" value={d?.negative ?? "–"} tone="attention" />
       </View>
-      {locations.map((l) => (
+      {locations.filter((l) => l.is_managed).map((l) => (
         <Card key={l.id}>
           <Text style={[type.heading, { color: t.text }]}>{l.title}</Text>
           <Text style={[type.caption, { color: t.muted, marginTop: space.xs }]}>{[l.category, l.address].filter(Boolean).join(" · ")}</Text>

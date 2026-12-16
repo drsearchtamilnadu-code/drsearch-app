@@ -16,6 +16,7 @@ export default function ClientTabs() {
       <Tabs.Screen name="posts" options={{ title: "Posts" }} />
       <Tabs.Screen name="services" options={{ title: "Services" }} />
       <Tabs.Screen name="profile" options={{ title: "Profile" }} />
+      <Tabs.Screen name="locations" options={{ href: null, title: "Locations" }} />
     </Tabs>
   );
 }

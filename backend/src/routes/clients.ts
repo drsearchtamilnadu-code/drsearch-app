@@ -6,7 +6,9 @@ import { requireAuth, requireRole } from "../auth/auth.js";
 import { accessibleClientIds, assertClientAccess, clientIdForLocation, clientIdForReview } from "../auth/access.js";
 import { getProvider } from "../google/index.js";
 import { config } from "../config.js";
-import { encrypt } from "../lib/crypto.js";
+import { decrypt } from "../lib/crypto.js";
+import { saveTokens, withGoogle } from "../services/googleAuth.js";
+import type { GbpTokens } from "../google/provider.js";
 import { audit } from "../lib/audit.js";
 import { HttpError } from "../lib/http.js";
 import { draftReply, getSettings, publishReply, syncLocationReviews } from "../services/reviews.js";
@@ -48,32 +50,76 @@ export function clientsRouter(ai: AiClient) {
 
   // ---- Google connection (client connects their own account) ----
   r.post("/google/connect", requireRole("client"), async (req, res) => {
-    const state = jwt.sign({ uid: req.user!.id, cid: req.user!.clientId }, config.jwtSecret, { expiresIn: "10m" });
     const provider = getProvider();
     if (provider.mode === "mock") {
-      // Mock mode: simulate consent and import sample, clearly-labelled locations.
-      const accounts = await provider.listAccounts("mock");
-      for (const a of accounts) {
-        const g = await query(
-          `INSERT INTO google_accounts(client_id, google_account_name, display_name, is_mock) VALUES ($1,$2,$3,true)
-           ON CONFLICT (client_id, google_account_name) DO UPDATE SET status='connected' RETURNING id`,
-          [req.user!.clientId, a.name, a.displayName]);
-        for (const l of await provider.listLocations("mock", a.name)) {
-          await query(
-            `INSERT INTO business_locations(client_id, google_account_id, google_location_name, title, category, address, is_mock)
-             VALUES ($1,$2,$3,$4,$5,$6,true) ON CONFLICT (client_id, google_location_name) DO NOTHING`,
-            [req.user!.clientId, g.rows[0].id, l.name, l.title, l.category ?? null, l.address ?? null]);
-        }
-      }
-      await audit(req.user!.id, "google_connected_mock", "client", req.user!.clientId!);
+      // Mock mode: simulate consent. Locations are then picked exactly as in live mode.
+      await importAccounts(req.user!.clientId!, req.user!.id, "mock", null);
       return res.json({ mode: "mock", connected: true });
     }
+    const state = jwt.sign({ uid: req.user!.id, cid: req.user!.clientId, purpose: "gbp_oauth" }, config.jwtSecret, { expiresIn: "10m" });
     res.json({ mode: "live", authUrl: provider.authUrl(state) });
   });
 
+  r.get("/clients/:id/google/accounts", async (req, res) => {
+    const id = req.params.id as string;
+    await assertClientAccess(req.user!, id);
+    const { rows } = await query(
+      `SELECT g.id, g.display_name, g.status, g.is_mock, g.status_changed_at,
+        (SELECT count(*) FROM business_locations l WHERE l.google_account_id=g.id AND l.is_managed)::int AS managed_locations
+       FROM google_accounts g WHERE g.client_id=$1 ORDER BY g.created_at`, [id]);
+    res.json(rows);
+  });
+
+  /** Locations Google says this client can manage, with which ones are already selected. */
+  r.get("/google/available-locations", requireRole("client"), async (req, res) => {
+    const cid = req.user!.clientId!;
+    const accounts = (await query("SELECT * FROM google_accounts WHERE client_id=$1 AND status='connected'", [cid])).rows;
+    const managed = new Set((await query("SELECT google_location_name FROM business_locations WHERE client_id=$1 AND is_managed", [cid])).rows.map((x) => x.google_location_name));
+    const out = [];
+    for (const a of accounts) {
+      const locs = await withGoogle(a.id, (t) => getProvider().listLocations(t, a.google_account_name));
+      out.push({ accountId: a.id, accountName: a.display_name, isMock: a.is_mock,
+        locations: locs.map((l) => ({ ...l, selected: managed.has(l.name) })) });
+    }
+    res.json(out);
+  });
+
+  /** Save the client's choice. Names are re-checked against Google so a client cannot claim someone else's location. */
+  r.put("/google/locations", requireRole("client"), async (req, res) => {
+    const { selected } = z.object({ selected: z.array(z.string().max(200)).max(200) }).parse(req.body);
+    const cid = req.user!.clientId!;
+    const want = new Set(selected);
+    const accounts = (await query("SELECT * FROM google_accounts WHERE client_id=$1 AND status='connected'", [cid])).rows;
+    let count = 0;
+    const allowed = new Set<string>();
+    for (const a of accounts) {
+      for (const l of await withGoogle(a.id, (t) => getProvider().listLocations(t, a.google_account_name))) {
+        allowed.add(l.name);
+        const on = want.has(l.name);
+        await query(
+          `INSERT INTO business_locations(client_id, google_account_id, google_location_name, title, category, address, is_mock, is_managed)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+           ON CONFLICT (client_id, google_location_name) DO UPDATE SET google_account_id=$2, title=$4, category=$5, address=$6, is_managed=$8`,
+          [cid, a.id, l.name, l.title, l.category ?? null, l.address ?? null, a.is_mock, on]);
+        if (on) count++;
+      }
+    }
+    const unknown = selected.filter((n) => !allowed.has(n));
+    if (unknown.length) throw new HttpError(400, "Some locations are not available on your connected Google accounts");
+    // TODO(billing phase): enforce the plan's location limit here.
+    await audit(req.user!.id, "locations_selected", "client", cid, { count });
+    res.json({ managed: count });
+  });
+
+  /** Disconnect: revoke Google's grant, then delete tokens, accounts, locations and their synced Google data. */
   r.post("/google/disconnect", requireRole("client"), async (req, res) => {
-    await query("DELETE FROM google_accounts WHERE client_id=$1", [req.user!.clientId]); // cascades tokens
-    await audit(req.user!.id, "google_disconnected", "client", req.user!.clientId!);
+    const cid = req.user!.clientId!;
+    const { rows } = await query(
+      "SELECT t.refresh_token_enc FROM oauth_tokens t JOIN google_accounts g ON g.id=t.google_account_id WHERE g.client_id=$1", [cid]);
+    for (const t of rows) if (t.refresh_token_enc) await getProvider().revoke(decrypt(t.refresh_token_enc)).catch(() => {});
+    await query("DELETE FROM business_locations WHERE client_id=$1", [cid]);
+    await query("DELETE FROM google_accounts WHERE client_id=$1", [cid]);
+    await audit(req.user!.id, "google_disconnected", "client", cid);
     res.json({ ok: true });
   });
 
@@ -146,28 +192,35 @@ export function clientsRouter(ai: AiClient) {
   return r;
 }
 
-/** Google OAuth callback (live mode). Public route; trust comes from the signed state. */
+/** Upsert the Google accounts visible to a token. Locations are chosen separately by the client. */
+export async function importAccounts(clientId: string, actorId: string, accessToken: string, tokens: GbpTokens | null) {
+  const provider = getProvider();
+  const accounts = await provider.listAccounts(accessToken);
+  for (const a of accounts) {
+    const g = await query(
+      `INSERT INTO google_accounts(client_id, google_account_name, display_name, is_mock) VALUES ($1,$2,$3,$4)
+       ON CONFLICT (client_id, google_account_name) DO UPDATE SET status='connected', display_name=$3, last_error=NULL, status_changed_at=now()
+       RETURNING id`,
+      [clientId, a.name, a.displayName, provider.mode === "mock"]);
+    if (tokens) await saveTokens(g.rows[0].id, tokens);
+  }
+  await audit(actorId, "google_connected", "client", clientId, { accounts: accounts.length, mode: provider.mode });
+  return accounts.length;
+}
+
+/** Google OAuth callback (live mode). Public route; trust comes from the signed, short-lived state. */
 export function oauthCallbackRouter() {
   const r = Router();
   r.get("/google/oauth/callback", async (req, res) => {
+    if (typeof req.query.error === "string") return res.redirect(`drsearch://google-connected?error=${encodeURIComponent(req.query.error)}`);
     const { code, state } = z.object({ code: z.string(), state: z.string() }).parse(req.query);
-    let st: { uid: string; cid: string };
+    let st: { uid: string; cid: string; purpose: string };
     try { st = jwt.verify(state, config.jwtSecret) as any; } catch { throw new HttpError(400, "Link expired, please try again"); }
-    const provider = getProvider();
-    const tokens = await provider.exchangeCode(code);
-    if (!tokens.refreshToken) throw new HttpError(400, "Google did not return offline access; please reconnect");
-    for (const a of await provider.listAccounts(tokens.accessToken)) {
-      const g = await query(
-        `INSERT INTO google_accounts(client_id, google_account_name, display_name) VALUES ($1,$2,$3)
-         ON CONFLICT (client_id, google_account_name) DO UPDATE SET status='connected', display_name=$3 RETURNING id`,
-        [st.cid, a.name, a.displayName]);
-      await query(
-        `INSERT INTO oauth_tokens(google_account_id, refresh_token_enc, access_token_enc, expires_at) VALUES ($1,$2,$3,$4)
-         ON CONFLICT (google_account_id) DO UPDATE SET refresh_token_enc=$2, access_token_enc=$3, expires_at=$4, updated_at=now()`,
-        [g.rows[0].id, encrypt(tokens.refreshToken), encrypt(tokens.accessToken), tokens.expiresAt]);
-    }
-    await audit(st.uid, "google_connected", "client", st.cid);
-    res.redirect("drsearch://google-connected"); // deep link back into the Android app; location picking happens in-app
+    if (st.purpose !== "gbp_oauth") throw new HttpError(400, "Invalid link");
+    const tokens = await getProvider().exchangeCode(code);
+    if (!tokens.refreshToken) return res.redirect("drsearch://google-connected?error=no_offline_access");
+    await importAccounts(st.cid, st.uid, tokens.accessToken, tokens);
+    res.redirect("drsearch://google-connected"); // back into the Android app, which opens the location picker
   });
   return r;
 }

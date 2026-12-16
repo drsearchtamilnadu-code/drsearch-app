@@ -9,8 +9,10 @@ const reviews: GbpReview[] = [
 
 export class MockProvider implements GbpProvider {
   readonly mode = "mock" as const;
-  authUrl(state: string) { return `/google/oauth/mock-consent?state=${encodeURIComponent(state)}`; }
+  authUrl(state: string) { return `mock://consent?state=${encodeURIComponent(state)}`; }
   async exchangeCode() { return { accessToken: "mock-access", refreshToken: "mock-refresh", expiresAt: new Date(Date.now() + 3600_000) }; }
+  async refreshAccessToken() { return { accessToken: "mock-access", expiresAt: new Date(Date.now() + 3600_000) }; }
+  async revoke() {}
   async listAccounts() { return [{ name: "accounts/mock-100", displayName: "[MOCK] Sample Dental Group" }]; }
   async listLocations() {
     return [
