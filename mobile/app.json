@@ -48,7 +48,10 @@
     ],
     "scheme": "drsearch",
     "extra": {
-      "apiUrl": "http://10.0.2.2:4000"
+      "apiUrl": "http://10.0.2.2:4000",
+      "eas": {
+        "projectId": "d54b7bb5-b768-4ab8-94a5-20edf4cbd908"
+      }
     }
   }
 }
