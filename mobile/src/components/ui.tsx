@@ -237,7 +237,7 @@ export function Field({ label, value, onChangeText, multiline, maxLength, keyboa
           secureTextEntry={secure} placeholder={placeholder} placeholderTextColor={t.muted}
           autoCapitalize={keyboardType === "url" || keyboardType === "email-address" ? "none" : "sentences"}
           onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
-          style={[type.body, { flex: 1, color: t.text, paddingVertical: 13, minHeight: multiline ? 120 : undefined,
+          style={[type.body, { flex: 1, minWidth: 0, width: "100%", color: t.text, paddingVertical: 13, minHeight: multiline ? 120 : undefined,
             textAlignVertical: multiline ? "top" : "center", outlineStyle: "none" } as any]} />
       </View>
       {hint ? <Text style={[type.caption, { color: t.muted, marginTop: space.xs }]}>{hint}</Text> : null}

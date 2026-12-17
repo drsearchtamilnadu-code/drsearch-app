@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0 (2026-12-17) AI posts, keywords and services
+- Backend: posts table, Claude post writer (Update, Offer, Event), safety checks (contact details, guarantees, invented prices, banned phrases),
+  publish now or schedule; a scheduler publishes due posts every minute through Google's localPosts API.
+- Backend: keyword assistant (category, city, services and review words in; cleaned list out). Only keywords the client ticks feed the AI.
+- Backend: Services section editor. Reads categories and services from the Business Information API, Claude suggests missing services,
+  saving replaces the section on Google (serviceItems) and reads it back. Every change is audit-logged; AI usage is recorded per feature.
+- App: New post flow (brief, AI draft, edit, button, dates, schedule), Posts list with filters, Services screen with keyword picker and services editor.
+- Demo mode covers all of the above. 36 backend tests pass.
+
 ## 0.7.0 (2026-12-17) Modern UI redesign
 - Light, flat headers and a white tab bar with filled icons on the active tab (Deep Royal Blue marks navigation).
 - Brand gradient hero cards (Deep Royal Blue to Electric Blue) on Home, Admin and Login.

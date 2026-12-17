@@ -97,6 +97,32 @@ export const demoSignIn = (role: Role) => { current = users[role]; return curren
 const clientOf = (locId: string) => locations.find((l) => l.id === locId)?.client_id;
 const visible = () => current?.role === "employee" ? clients.filter((c) => c.id !== "c-auto") : clients;
 
+// ---------- Posts, keywords and services (sample data, canned AI) ----------
+type Post = Record<string, any> & { id: string; client_id: string; location_id: string; status: string };
+let posts: Post[] = [];
+const keywords: Record<string, any[]> = {};
+const servicesByLoc: Record<string, { displayName: string; description?: string; category?: string }[]> = {};
+const KW: Record<string, [string, string, string][]> = {
+  Dentist: [["root canal treatment", "service", "service"], ["teeth cleaning", "service", "service"], ["dental implants", "service", "service"],
+    ["braces for teenagers", "audience", "post"], ["tooth pain relief", "problem", "post"], ["bleeding gums treatment", "problem", "post"],
+    ["dentist in anna nagar madurai", "local", "description"], ["kids dentist madurai", "local", "description"], ["family dental clinic", "audience", "description"]],
+  Bakery: [["birthday cakes", "service", "service"], ["eggless cakes", "service", "service"], ["fresh bread", "service", "service"],
+    ["custom cake order", "problem", "post"], ["bakery in anna nagar chennai", "local", "description"], ["cakes for kids parties", "audience", "post"]],
+};
+const SVC: Record<string, { name: string; description: string; reason: string }[]> = {
+  Dentist: [{ name: "Dental implants", description: "Fixed replacement for missing teeth, planned after a full check-up.", reason: "Common search for dentists" },
+    { name: "Teeth whitening", description: "In-clinic whitening to lighten stains from tea, coffee and age.", reason: "Popular cosmetic service" },
+    { name: "Kids dental check-up", description: "Gentle check-ups and cleaning for children.", reason: "Matches your family audience" }],
+  Bakery: [{ name: "Custom birthday cakes", description: "Cakes made to order with your theme and message.", reason: "Most searched bakery service" },
+    { name: "Eggless cakes", description: "Fresh eggless cakes in all our regular flavours.", reason: "Popular request in Chennai" }],
+};
+const catOf = (cidOrLoc: string) => (locations.find((l) => l.id === cidOrLoc)?.category ?? clients.find((c) => c.id === cidOrLoc)?.business_category) === "Bakery" ? "Bakery" : "Dentist";
+function aiPost(c: any, topic: string, brief: string) {
+  const b = brief.trim().replace(/\.$/, "");
+  const intro = topic === "OFFER" ? `Special offer at ${c.business_name}!` : topic === "EVENT" ? `Join us at ${c.business_name}.` : `News from ${c.business_name}.`;
+  return `${intro} ${b.charAt(0).toUpperCase() + b.slice(1)}. Our team in ${c.city ?? "your area"} is here to help, with friendly care and clear advice at every step. Tap the button below to get in touch, and we look forward to welcoming you.`;
+}
+
 export async function demoApi(method: string, path: string, body: any): Promise<any> {
   await new Promise((r) => setTimeout(r, 250)); // feel like a network call
   const p = path.split("?")[0].split("/").filter(Boolean);
@@ -114,7 +140,9 @@ export async function demoApi(method: string, path: string, body: any): Promise<
       replied: rs.filter((r) => r.reply_status === "published").length, awaiting_approval: rs.filter((r) => r.reply_status === "awaiting_approval").length,
       negative: rs.filter((r) => r.star_rating <= 2).length, average_rating: avg, includes_mock_data: rs.length > 0,
       days, reviews_in_period: rs.filter((r) => Date.parse(r.review_time) > now - days * day).length,
-      ai_replies: replies.filter((x) => rs.some((r) => r.id === x.review_id)).length, scheduled_posts: 0, published_posts: 0, subscription: null };
+      ai_replies: replies.filter((x) => rs.some((r) => r.id === x.review_id)).length,
+      scheduled_posts: posts.filter((x) => locs.some((l) => l.id === x.location_id) && x.status === "scheduled").length,
+      published_posts: posts.filter((x) => locs.some((l) => l.id === x.location_id) && x.status === "published").length, subscription: null };
   }
   if (p[0] === "clients" && p[2] === "business") {
     const c = clients.find((x) => x.id === p[1]);
@@ -169,6 +197,72 @@ export async function demoApi(method: string, path: string, body: any): Promise<
   if (p[0] === "replies" && p[2] === "publish") {
     const d = replies.find((x) => x.id === p[1])!; d.status = "published"; d.needs_review_reason = null;
     reviews.find((x) => x.id === d.review_id)!.reply_status = "published"; return d;
+  }
+  // ---- posts ----
+  if (p[0] === "clients" && p[2] === "posts" && p[3] === "ai-draft") {
+    const c = clients.find((x) => x.id === p[1])!;
+    if (!body.locationId) throw new Error("Choose a location first");
+    if (!body.brief || body.brief.trim().length < 5) throw new Error("Tell the AI what the post is about (at least a few words)");
+    const post: Post = { id: id(), client_id: p[1], location_id: body.locationId, topic_type: body.topicType ?? "STANDARD", summary: aiPost(c, body.topicType, body.brief),
+      cta_type: "CALL", cta_url: null, event_title: body.topicType === "STANDARD" ? null : (body.topicType === "OFFER" ? "Special offer" : "Open day"),
+      event_start: null, event_end: null, offer_coupon: null, offer_terms: body.topicType === "OFFER" ? "Valid at the clinic only. One per customer." : null,
+      media_url: null, brief: body.brief, status: "draft", needs_review_reason: null,
+      source: "ai", is_mock: true, created_at: new Date().toISOString(), image_idea: "A bright photo of your team or your shop front." };
+    posts.unshift(post);
+    return { ...post, location_title: locations.find((l) => l.id === post.location_id)?.title };
+  }
+  if (p[0] === "clients" && p[2] === "posts") {
+    if (method === "POST") {
+      const post: Post = { id: id(), client_id: p[1], location_id: body.locationId, topic_type: body.topic_type ?? "STANDARD", summary: body.summary, status: "draft",
+        source: "manual", is_mock: true, created_at: new Date().toISOString(), ...body };
+      posts.unshift(post); return post;
+    }
+    const st = qs.get("status") ?? "all";
+    return posts.filter((x) => x.client_id === p[1] && (st === "all" || x.status === st || (st === "approval" && x.status === "draft" && x.needs_review_reason)))
+      .map((x) => ({ ...x, location_title: locations.find((l) => l.id === x.location_id)?.title }));
+  }
+  if (p[0] === "posts") {
+    const post = posts.find((x) => x.id === p[1]);
+    if (!post) throw new Error("Post not found");
+    if (method === "DELETE") { posts = posts.filter((x) => x !== post); return { ok: true }; }
+    if (method === "PUT") {
+      if (body.cta_url && !/^https:\/\/\S+\.\S+/.test(body.cta_url)) throw new Error("Button link must start with https://");
+      Object.assign(post, body, { needs_review_reason: null }); return post;
+    }
+    if (p[2] === "unschedule") { post.status = "draft"; post.scheduled_at = null; return post; }
+    if (p[2] === "publish") {
+      if (post.topic_type !== "STANDARD" && (!post.event_start || !post.event_end)) throw new Error("Add a start and end date");
+      if (post.cta_type && post.cta_type !== "CALL" && !post.cta_url) throw new Error("Add a link for the button, or remove the button");
+      if (body?.scheduledAt && Date.parse(body.scheduledAt) > Date.now() + 60_000) { post.status = "scheduled"; post.scheduled_at = body.scheduledAt; return post; }
+      post.status = "published"; post.published_at = new Date().toISOString(); return post;
+    }
+  }
+  // ---- keywords ----
+  if (p[0] === "clients" && p[2] === "keywords") {
+    const list = (keywords[p[1]] ??= []);
+    if (p[3] === "suggest") {
+      for (const [keyword, kind, placement] of KW[catOf(p[1])])
+        if (!list.some((k) => k.keyword === keyword)) list.push({ id: id(), keyword, kind, placement, reason: "Suggested by AI (sample)", selected: false });
+    } else if (method === "PUT") {
+      for (const k of list) k.selected = body.selected.includes(k.id);
+      for (const a of body.add ?? []) if (!list.some((k) => k.keyword === a.toLowerCase())) list.push({ id: id(), keyword: a.toLowerCase(), kind: "service", placement: "description", reason: "Added by you", selected: true });
+    }
+    return [...list].sort((a, b) => Number(b.selected) - Number(a.selected) || a.kind.localeCompare(b.kind) || a.keyword.localeCompare(b.keyword));
+  }
+  // ---- services ----
+  if (p[0] === "locations" && p[2] === "services") {
+    const cat = catOf(p[1]);
+    const list = (servicesByLoc[p[1]] ??= cat === "Bakery"
+      ? [{ displayName: "Fresh bread", description: "Baked every morning." }, { displayName: "Puffs and snacks", description: "Veg and egg puffs, samosas." }]
+      : [{ displayName: "Teeth cleaning", description: "Scaling and polishing." }, { displayName: "Root canal treatment", description: "Treatment to save an infected tooth." }]);
+    if (p[3] === "suggest") return { suggestions: SVC[cat].filter((s) => !list.some((x) => x.displayName.toLowerCase() === s.name.toLowerCase())) };
+    if (method === "PUT") {
+      const names = body.services.map((x: any) => x.displayName.trim().toLowerCase());
+      if (names.some((n: string) => n.length < 2)) throw new Error("Each service needs a name");
+      if (new Set(names).size !== names.length) throw new Error("Each service can only be listed once");
+      servicesByLoc[p[1]] = body.services.map((x: any) => ({ displayName: x.displayName.trim(), description: x.description?.trim() }));
+    }
+    return { location_id: p[1], is_mock: true, primaryCategory: { name: "categories/sample", displayName: cat }, additionalCategories: [], services: servicesByLoc[p[1]] };
   }
   if (path === "/admin/stats") {
     return { total_clients: clients.length, active_clients: clients.filter((c) => c.status === "active").length, locations: locations.filter((l) => l.is_managed).length,

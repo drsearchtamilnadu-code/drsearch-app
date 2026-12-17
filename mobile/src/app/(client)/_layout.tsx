@@ -27,6 +27,7 @@ export default function ClientTabs() {
       <Tabs.Screen name="google" options={hidden("Google connection")} />
       <Tabs.Screen name="automation" options={hidden("Reply automation")} />
       <Tabs.Screen name="billing" options={hidden("Subscription & invoices")} />
+      <Tabs.Screen name="post-editor" options={{ ...hidden("Post"), headerLeft: () => <BackButton to="/posts" /> }} />
     </Tabs>
   );
 }
