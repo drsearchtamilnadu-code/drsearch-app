@@ -42,7 +42,8 @@ export function clientsRouter(ai: AiClient) {
         (SELECT count(*) FROM rv WHERE star_rating<=2)::int AS negative,
         (SELECT round(avg(star_rating)::numeric, 2) FROM rv) AS average_rating,
         (SELECT count(*) FROM review_replies rr JOIN rv ON rv.id=rr.review_id WHERE rr.source='ai' AND rr.created_at > now() - make_interval(days => $2))::int AS ai_replies,
-        0 AS scheduled_posts, 0 AS published_posts,
+        (SELECT count(*) FROM posts p WHERE p.location_id IN (SELECT id FROM locs) AND p.status='scheduled')::int AS scheduled_posts,
+        (SELECT count(*) FROM posts p WHERE p.location_id IN (SELECT id FROM locs) AND p.status='published' AND p.published_at > now() - make_interval(days => $2))::int AS published_posts,
         (SELECT bool_or(is_mock) FROM rv) AS includes_mock_data`,
       [id, q.days, q.location ?? null]);
     const sub = await query(

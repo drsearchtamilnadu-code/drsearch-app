@@ -1,4 +1,4 @@
-import type { GbpProvider, GbpReview } from "./provider.js";
+import type { GbpPostInput, GbpProvider, GbpReview, GbpService } from "./provider.js";
 
 /** Clearly-labelled sample data for development. Never shown as real Google data. */
 const reviews: GbpReview[] = [
@@ -6,6 +6,14 @@ const reviews: GbpReview[] = [
   { name: "reviews/mock-2", reviewerName: "Karthik S.", starRating: 2, comment: "Waited almost an hour past my appointment time.", createTime: "2026-12-12T08:30:00Z" },
   { name: "reviews/mock-3", reviewerName: "Meena", starRating: 4, comment: "மிகவும் நல்ல சேவை. சுத்தமான கிளினிக்.", createTime: "2026-12-14T15:20:00Z" },
 ];
+
+/** Sample Services sections, kept in memory per location so edits can be seen during development. */
+const services = new Map<string, GbpService[]>();
+const defaultServices = (): GbpService[] => [
+  { displayName: "Teeth cleaning", description: "Scaling and polishing to remove plaque and stains.", category: "categories/gcid:dentist" },
+  { displayName: "Root canal treatment", description: "Treatment to save an infected tooth.", category: "categories/gcid:dentist" },
+];
+let postSeq = 0;
 
 export class MockProvider implements GbpProvider {
   readonly mode = "mock" as const;
@@ -25,5 +33,19 @@ export class MockProvider implements GbpProvider {
   }
   async replyToReview(_t: string, reviewName: string, comment: string) {
     return { ok: true as const, raw: { mock: true, reviewName, comment } };
+  }
+  async createPost(_t: string, _a: string, locationName: string, _p: GbpPostInput) {
+    return { name: `${locationName}/localPosts/mock-${++postSeq}`, searchUrl: undefined };
+  }
+  async getServices(_t: string, locationName: string) {
+    if (!services.has(locationName)) services.set(locationName, defaultServices());
+    return {
+      primaryCategory: { name: "categories/gcid:dentist", displayName: "Dentist" },
+      additionalCategories: [{ name: "categories/gcid:cosmetic_dentist", displayName: "Cosmetic dentist" }],
+      services: services.get(locationName)!.map((s) => ({ ...s })),
+    };
+  }
+  async updateServices(_t: string, locationName: string, list: GbpService[]) {
+    services.set(locationName, list.map((s) => ({ ...s })));
   }
 }

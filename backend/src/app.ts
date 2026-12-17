@@ -6,9 +6,11 @@ import { adminRouter } from "./routes/admin.js";
 import { clientsRouter, oauthCallbackRouter } from "./routes/clients.js";
 import { errorHandler } from "./lib/http.js";
 import { ClaudeClient, type AiClient } from "./ai/reviewReply.js";
+import { ClaudeContent, type ContentAi } from "./ai/content.js";
+import { contentRouter } from "./routes/content.js";
 import { config } from "./config.js";
 
-export function createApp(ai: AiClient = new ClaudeClient()) {
+export function createApp(ai: AiClient = new ClaudeClient(), content: ContentAi = new ClaudeContent()) {
   const app = express();
   app.set("trust proxy", 1); // behind the host's load balancer, so rate limits see real client IPs
   app.use(helmet());
@@ -19,6 +21,7 @@ export function createApp(ai: AiClient = new ClaudeClient()) {
   app.use("/admin", adminRouter);
   app.use(oauthCallbackRouter());
   app.use(clientsRouter(ai));
+  app.use(contentRouter(content));
   app.use(errorHandler);
   return app;
 }

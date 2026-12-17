@@ -1,5 +1,5 @@
 import { config } from "../config.js";
-import { GBP_SCOPE, GoogleApiError, type GbpProvider, type GbpReview } from "./provider.js";
+import { GBP_SCOPE, GoogleApiError, type GbpPostInput, type GbpProvider, type GbpReview, type GbpService, type GbpServiceSection } from "./provider.js";
 
 // Official endpoints (checked 2026-12-16). Reviews use v4.9, which Google says remains available with no
 // deprecation announced; a v1alpha Reviews API exists (PATCH locations/*/reviews/*/reply) for a later migration.
@@ -81,4 +81,43 @@ export class GoogleProvider implements GbpProvider {
     const raw = await call(`${V4}/${reviewName}/reply`, token, { method: "PUT", body: JSON.stringify({ comment }) });
     return { ok: true as const, raw };
   }
+
+  /** v4 localPosts.create. CALL buttons use the profile's phone number, so they carry no URL. */
+  async createPost(token: string, accountName: string, locationName: string, p: GbpPostInput) {
+    const body: any = { languageCode: p.languageCode, summary: p.summary, topicType: p.topicType };
+    if (p.cta) body.callToAction = p.cta.type === "CALL" ? { actionType: "CALL" } : { actionType: p.cta.type, url: p.cta.url };
+    if (p.event) body.event = { title: p.event.title, schedule: { ...dateTime("start", p.event.start), ...dateTime("end", p.event.end) } };
+    if (p.offer) body.offer = { couponCode: p.offer.couponCode || undefined, termsConditions: p.offer.terms || undefined };
+    if (p.mediaUrl) body.media = [{ mediaFormat: "PHOTO", sourceUrl: p.mediaUrl }];
+    const j = await call(`${V4}/${accountName}/${locationName}/localPosts`, token, { method: "POST", body: JSON.stringify(body) });
+    return { name: j.name, searchUrl: j.searchUrl };
+  }
+
+  /** Business Information API: categories + serviceItems of one location. */
+  async getServices(token: string, locationName: string): Promise<GbpServiceSection> {
+    const l = await call(`${INFO}/${locationName}?readMask=categories,serviceItems`, token);
+    const cat = (c: any) => ({ name: c.name, displayName: c.displayName });
+    return {
+      primaryCategory: l.categories?.primaryCategory ? cat(l.categories.primaryCategory) : undefined,
+      additionalCategories: (l.categories?.additionalCategories ?? []).map(cat),
+      services: (l.serviceItems ?? []).map((s: any): GbpService => s.structuredServiceItem
+        ? { displayName: s.structuredServiceItem.serviceTypeId, serviceTypeId: s.structuredServiceItem.serviceTypeId, description: s.structuredServiceItem.description }
+        : { displayName: s.freeFormServiceItem?.label?.displayName ?? "", description: s.freeFormServiceItem?.label?.description, category: s.freeFormServiceItem?.category }),
+    };
+  }
+
+  async updateServices(token: string, locationName: string, services: GbpService[]) {
+    const serviceItems = services.map((s) => s.serviceTypeId
+      ? { structuredServiceItem: { serviceTypeId: s.serviceTypeId, description: s.description || undefined } }
+      : { freeFormServiceItem: { category: s.category, label: { displayName: s.displayName, description: s.description || undefined, languageCode: "en" } } });
+    await call(`${INFO}/${locationName}?updateMask=serviceItems`, token, { method: "PATCH", body: JSON.stringify({ serviceItems }) });
+  }
+}
+
+/** "2026-12-24T18:30" -> Google Date + TimeOfDay fields. */
+function dateTime(prefix: "start" | "end", iso: string) {
+  const [d, t = "00:00"] = iso.split("T");
+  const [year, month, day] = d.split("-").map(Number);
+  const [hours, minutes] = t.split(":").map(Number);
+  return { [`${prefix}Date`]: { year, month, day }, [`${prefix}Time`]: { hours, minutes } };
 }

@@ -11,6 +11,24 @@ export interface GbpReview {
 }
 export interface GbpTokens { accessToken: string; refreshToken?: string; expiresAt: Date }
 
+export type PostTopic = "STANDARD" | "EVENT" | "OFFER";
+export type CtaType = "BOOK" | "ORDER" | "SHOP" | "LEARN_MORE" | "SIGN_UP" | "CALL";
+/** A Google post to create (v4 localPosts). Dates are ISO strings in the business's local time. */
+export interface GbpPostInput {
+  topicType: PostTopic; summary: string; languageCode: string;
+  cta?: { type: CtaType; url?: string };
+  event?: { title: string; start: string; end: string };
+  offer?: { couponCode?: string; terms?: string };
+  mediaUrl?: string;
+}
+/** One entry of a location's Services section. Structured = one of Google's predefined services. */
+export interface GbpService { displayName: string; description?: string; serviceTypeId?: string; category?: string }
+export interface GbpServiceSection {
+  primaryCategory?: { name: string; displayName: string };
+  additionalCategories: { name: string; displayName: string }[];
+  services: GbpService[];
+}
+
 export interface GbpProvider {
   readonly mode: "mock" | "live";
   authUrl(state: string): string;
@@ -21,6 +39,10 @@ export interface GbpProvider {
   listLocations(accessToken: string, accountName: string): Promise<GbpLocation[]>;
   listReviews(accessToken: string, accountName: string, locationName: string): Promise<GbpReview[]>;
   replyToReview(accessToken: string, reviewName: string, comment: string): Promise<{ ok: true; raw: unknown }>;
+  createPost(accessToken: string, accountName: string, locationName: string, post: GbpPostInput): Promise<{ name: string; searchUrl?: string }>;
+  getServices(accessToken: string, locationName: string): Promise<GbpServiceSection>;
+  /** Replaces the whole Services section. Google may hold the edit for review before it shows publicly. */
+  updateServices(accessToken: string, locationName: string, services: GbpService[]): Promise<void>;
 }
 
 export const GBP_SCOPE = "https://www.googleapis.com/auth/business.manage";
