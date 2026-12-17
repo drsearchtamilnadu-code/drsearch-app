@@ -48,7 +48,7 @@
     ],
     "scheme": "drsearch",
     "extra": {
-      "apiUrl": "http://10.0.2.2:4000",
+      "apiUrl": "https://drsearch-app.onrender.com",
       "eas": {
         "projectId": "d54b7bb5-b768-4ab8-94a5-20edf4cbd908"
       }
