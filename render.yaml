@@ -1,0 +1,41 @@
+# Render Blueprint: deploys the DR.SEARCH API and its Postgres database.
+# Render dashboard > New > Blueprint > pick this repo. You'll be asked for the values marked sync: false.
+services:
+  - type: web
+    name: drsearch-api
+    runtime: node
+    region: singapore
+    plan: 0.5c-512mb
+    rootDir: backend
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: drsearch-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TOKEN_ENCRYPTION_KEY
+        generateValue: true
+      - key: GBP_MODE
+        value: mock
+      - key: CLAUDE_MODEL
+        value: claude-opus-5-5
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+
+databases:
+  - name: drsearch-db
+    region: singapore
+    plan: 0.1c-256mb
+    postgresMajorVersion: "16"

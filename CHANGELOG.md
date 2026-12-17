@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 (2026-12-17) Ready to put online
+- `render.yaml` Blueprint: API web service and Postgres database (Singapore).
+- First start creates the super admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` when no users exist.
+- `TOKEN_ENCRYPTION_KEY` also accepts a host-generated random string of 32+ characters.
+- Trust the host's proxy so login rate limits see real client IPs.
+- First Android preview APK built on Expo (EAS).
+
 ## 0.5.0 (2026-12-17) Screens from the earlier app design
 - Home: business name, 7/30/90-day and location filters, "reviews in period" card with new-review badge, tiles for AI replies, locations, scheduled and published posts, approvals and negative reviews, subscription card.
 - Reviews: All / Pending / Negative / Replied filters (client and staff).

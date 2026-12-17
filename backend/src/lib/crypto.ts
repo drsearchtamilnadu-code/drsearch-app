@@ -1,10 +1,13 @@
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { config } from "../config.js";
 
 function key(): Buffer {
-  const k = Buffer.from(config.tokenEncryptionKey, "base64");
-  if (k.length !== 32) throw new Error("TOKEN_ENCRYPTION_KEY must be 32 bytes, base64-encoded");
-  return k;
+  const raw = config.tokenEncryptionKey;
+  const k = Buffer.from(raw, "base64");
+  if (k.length === 32) return k;
+  // Accept any long random secret (e.g. a host-generated value) by hashing it to 32 bytes.
+  if (raw.length >= 32) return createHash("sha256").update(raw).digest();
+  throw new Error("TOKEN_ENCRYPTION_KEY must be 32 bytes base64, or a random string of 32+ characters");
 }
 
 /** AES-256-GCM. Output: base64(iv | tag | ciphertext). Used for Google OAuth tokens. */

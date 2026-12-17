@@ -15,6 +15,15 @@ mobile/    Expo (React Native) Android app, talks only to backend/
 
 `GBP_MODE=mock` (default) uses clearly labelled sample data. Switch to `live` only after Google approves Business Profile API access and the OAuth client is configured.
 
+## Put the backend online (Render)
+
+`render.yaml` sets up the API and its Postgres database in Render's Singapore region.
+
+1. On render.com, sign in with GitHub and choose **New > Blueprint**, then pick this repository.
+2. Fill in `ANTHROPIC_API_KEY`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` (10+ characters) when asked.
+3. Deploy. On first start the server creates the database tables and the first super admin.
+4. Put the service URL (for example `https://drsearch-api.onrender.com`) in `mobile/app.json` under `extra.apiUrl` and build the app again.
+
 ## Run the Android app
 1. `cd mobile && npm install`.
 2. Set `expo.extra.apiUrl` in `app.json` to your backend URL (`http://10.0.2.2:4000` reaches a local backend from the Android emulator).
