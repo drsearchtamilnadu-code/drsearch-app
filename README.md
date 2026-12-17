@@ -15,14 +15,19 @@ mobile/    Expo (React Native) Android app, talks only to backend/
 
 `GBP_MODE=mock` (default) uses clearly labelled sample data. Switch to `live` only after Google approves Business Profile API access and the OAuth client is configured.
 
-## Put the backend online (Render)
+## Put the backend online (free: Render + Neon)
 
-`render.yaml` sets up the API and its Postgres database in Render's Singapore region.
+1. **Database (Neon, free, no card):** sign in at neon.tech with GitHub, create a project in the Singapore region,
+   and copy the connection string (`postgresql://…?sslmode=require`).
+2. **Server (Render, free plan):** New > Web Service > this repository. Root directory `backend`, build command
+   `npm ci --include=dev && npm run build`, start command `npm start`, instance type Free, region Singapore.
+3. **Environment variables:** `DATABASE_URL` (from Neon), `NODE_ENV=production`, `GBP_MODE=mock`, `JWT_SECRET` and
+   `TOKEN_ENCRYPTION_KEY` (use Render's Generate button), `ANTHROPIC_API_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (10+ characters).
+4. On first start the server creates the tables and the first super admin.
+5. In GitHub, add the repository variable `API_URL` with the Render address so the keep-awake workflow pings it.
+6. Put the same address in `mobile/app.json` under `extra.apiUrl` and build the app again.
 
-1. On render.com, sign in with GitHub and choose **New > Blueprint**, then pick this repository.
-2. Fill in `ANTHROPIC_API_KEY`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` (10+ characters) when asked.
-3. Deploy. On first start the server creates the database tables and the first super admin.
-4. Put the service URL (for example `https://drsearch-api.onrender.com`) in `mobile/app.json` under `extra.apiUrl` and build the app again.
+The free server sleeps when idle (first request takes about a minute). For always-on hosting, change the plan to `0.5c-512mb` (about $7 a month).
 
 ## Run the Android app
 1. `cd mobile && npm install`.
