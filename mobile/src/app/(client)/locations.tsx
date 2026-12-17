@@ -45,7 +45,7 @@ export default function PickLocations() {
   }
 
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, gap: space.md }}
+    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, paddingTop: space.xs, gap: space.md }}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} colors={[t.primary]} />}>
       {groups.some((g) => g.isMock) ? <MockBanner /> : null}
       {error ? <ErrorNotice text={error} /> : null}

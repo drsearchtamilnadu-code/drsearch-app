@@ -34,6 +34,10 @@ const light = {
   primary: palette.electric,
   onPrimary: palette.white,       // 4.15:1, used at 18px bold (large text)
   tint: (hex: string) => hex + "1F", // 12% fill for badges
+  subtle: "#E9EFF9",              // quiet fills: inputs, segmented controls, icon wells
+  hero: [palette.royal, palette.electric] as [string, string], // brand gradient for hero areas
+  onHeroMuted: "#D6E4FB",
+  navActive: palette.royal,
 };
 
 const dark: typeof light = {
@@ -44,37 +48,44 @@ const dark: typeof light = {
   muted: "#A9B6CC",               // 7.3:1 on card
   border: "#1B3567",
   tint: (hex: string) => hex + "33",
+  subtle: "#13305F",
+  navActive: palette.white,
 };
 
 export type Theme = typeof light;
 export const useTheme = (): Theme => (useColorScheme() === "dark" ? dark : light);
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
-export const radius = { sm: 8, md: 12, lg: 16, xl: 24, pill: 999 } as const;
+export const radius = { sm: 10, md: 14, lg: 20, xl: 28, pill: 999 } as const;
 
 const family = Platform.select({ android: "sans-serif", default: undefined });
 export const type: Record<"display" | "title" | "heading" | "body" | "label" | "caption", TextStyle> = {
-  display: { fontFamily: family, fontSize: 28, fontWeight: "800", letterSpacing: 0.3 },
-  title: { fontFamily: family, fontSize: 20, fontWeight: "700" },
-  heading: { fontFamily: family, fontSize: 16, fontWeight: "700" },
+  display: { fontFamily: family, fontSize: 30, fontWeight: "800", letterSpacing: -0.6 },
+  title: { fontFamily: family, fontSize: 22, fontWeight: "800", letterSpacing: -0.3 },
+  heading: { fontFamily: family, fontSize: 16, fontWeight: "700", letterSpacing: -0.1 },
   body: { fontFamily: family, fontSize: 15, fontWeight: "400", lineHeight: 22 },
   label: { fontFamily: family, fontSize: 13, fontWeight: "600" },
   caption: { fontFamily: family, fontSize: 12, fontWeight: "500" },
 };
 
 export const shadow: ViewStyle = {
-  shadowColor: palette.navy, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2,
+  shadowColor: palette.royal, shadowOpacity: 0.07, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 2,
 };
 
-/** Shared navigator styling: Deep Royal Blue navigation. */
+/**
+ * Shared navigator styling. Light, flat headers that blend into the page; a white tab bar where
+ * Deep Royal Blue marks the active tab (navigation colour), so the brand reads without heavy bars.
+ */
 export function navOptions(t: Theme) {
   return {
-    headerStyle: { backgroundColor: t.nav },
-    headerTintColor: t.onNav,
-    headerTitleStyle: { fontWeight: "700" as const },
-    tabBarStyle: { backgroundColor: t.nav, borderTopWidth: 0, height: 64, paddingBottom: 8, paddingTop: 6 },
-    tabBarActiveTintColor: t.onNav,
-    tabBarInactiveTintColor: t.onNavMuted,
-    tabBarLabelStyle: { fontSize: 12, fontWeight: "600" as const },
+    headerStyle: { backgroundColor: t.bg },
+    headerShadowVisible: false,
+    headerTintColor: t.text,
+    headerTitleStyle: { fontWeight: "800" as const, fontSize: 20, color: t.text },
+    headerTitleAlign: "left" as const,
+    tabBarStyle: { backgroundColor: t.card, borderTopWidth: 0, height: 68, paddingBottom: 10, paddingTop: 8, ...shadow, shadowOffset: { width: 0, height: -4 } },
+    tabBarActiveTintColor: t.navActive,
+    tabBarInactiveTintColor: t.muted,
+    tabBarLabelStyle: { fontSize: 11, fontWeight: "700" as const },
   };
 }

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0 (2026-12-17) Modern UI redesign
+- Light, flat headers and a white tab bar with filled icons on the active tab (Deep Royal Blue marks navigation).
+- Brand gradient hero cards (Deep Royal Blue to Electric Blue) on Home, Admin and Login.
+- Home: greeting, rating hero, quick actions, "needs your attention" card, icon stat tiles, plan card.
+- Reviews: avatar initials, relative dates, star icons, AI draft panel, compact action buttons.
+- Grouped settings menus, soft filled inputs with icons, pill buttons, dot badges, icon empty states.
+- Admin: hero summary, approval progress bar, pending approvals card.
+- Added expo-linear-gradient. Palette unchanged.
+
 ## 0.6.0 (2026-12-17) Ready to put online
 - `render.yaml` Blueprint: API web service and Postgres database (Singapore).
 - First start creates the super admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` when no users exist.

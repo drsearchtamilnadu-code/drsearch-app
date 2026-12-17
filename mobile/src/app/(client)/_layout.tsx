@@ -3,11 +3,11 @@ import { Redirect } from "expo-router";
 import { Tabs } from "expo-router/tabs";
 import { useAuth } from "../../lib/auth";
 import { navOptions, useTheme } from "../../lib/theme";
-import { BrandTitle } from "../../components/ui";
 import { BackButton } from "../../components/BackButton";
 
-const icon = (name: keyof typeof Ionicons.glyphMap) => ({ color, size }: { color: unknown; size: number }) =>
-  <Ionicons name={name} color={color as string} size={size} />;
+/** Filled icon on the active tab, outline otherwise. */
+const icon = (name: string) => ({ color, size, focused }: { color: unknown; size: number; focused: boolean }) =>
+  <Ionicons name={(focused ? name : `${name}-outline`) as keyof typeof Ionicons.glyphMap} color={color as string} size={size} />;
 const hidden = (title: string) => ({ href: null, title, headerLeft: () => <BackButton to="/profile" /> });
 
 export default function ClientTabs() {
@@ -17,11 +17,11 @@ export default function ClientTabs() {
   if (user.role !== "client") return <Redirect href="/dashboard" />;
   return (
     <Tabs screenOptions={{ ...navOptions(t), sceneStyle: { backgroundColor: t.bg } }}>
-      <Tabs.Screen name="home" options={{ title: "Home", headerTitle: () => <BrandTitle />, tabBarIcon: icon("home-outline") }} />
-      <Tabs.Screen name="reviews" options={{ title: "Reviews", tabBarIcon: icon("star-outline") }} />
-      <Tabs.Screen name="posts" options={{ title: "Posts", tabBarIcon: icon("megaphone-outline") }} />
-      <Tabs.Screen name="services" options={{ title: "Services", tabBarIcon: icon("pricetags-outline") }} />
-      <Tabs.Screen name="profile" options={{ title: "Profile", tabBarIcon: icon("person-circle-outline") }} />
+      <Tabs.Screen name="home" options={{ title: "Home", headerShown: false, tabBarIcon: icon("home") }} />
+      <Tabs.Screen name="reviews" options={{ title: "Reviews", tabBarIcon: icon("star") }} />
+      <Tabs.Screen name="posts" options={{ title: "Posts", tabBarIcon: icon("megaphone") }} />
+      <Tabs.Screen name="services" options={{ title: "Services", tabBarIcon: icon("pricetags") }} />
+      <Tabs.Screen name="profile" options={{ title: "Profile", tabBarIcon: icon("person-circle") }} />
       <Tabs.Screen name="locations" options={{ ...hidden("Choose locations"), headerLeft: () => <BackButton to="/google" /> }} />
       <Tabs.Screen name="business" options={hidden("Business information")} />
       <Tabs.Screen name="google" options={hidden("Google connection")} />

@@ -38,7 +38,7 @@ export default function Automation() {
   }
 
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, gap: space.md }} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, paddingTop: space.xs, gap: space.md }} keyboardShouldPersistTaps="handled">
       <Card>
         <Text style={[type.heading, { color: t.text, marginBottom: space.sm }]}>Automatic replies</Text>
         {toggle("auto_reply", "Publish AI replies automatically", "Only when every safety check passes")}
@@ -59,7 +59,7 @@ export default function Automation() {
         <Field label="Phrases never to use" value={phrases} onChangeText={setPhrases} placeholder="Separate with commas" />
       </Card>
       {msg ? (msg.ok ? <Notice tone="success" text={msg.text} /> : <ErrorNotice text={msg.text} />) : null}
-      <View style={{ marginBottom: space.xxl }}><Button title="Save settings" onPress={save} /></View>
+      <View style={{ marginBottom: space.xxl }}><Button icon="checkmark" title="Save settings" onPress={save} /></View>
     </ScrollView>
   );
 }

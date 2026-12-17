@@ -26,7 +26,7 @@ export default function BusinessInfo() {
   }
 
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg }} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, paddingTop: space.xs }} keyboardShouldPersistTaps="handled">
       <Text style={[type.body, { color: t.muted, marginBottom: space.lg }]}>
         Used by the AI for replies, posts and keyword suggestions. Google profile fields sync only where the official API supports it.
       </Text>

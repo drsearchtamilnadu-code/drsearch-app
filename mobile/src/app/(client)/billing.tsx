@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "expo-router";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
@@ -21,7 +22,7 @@ export default function Billing() {
   const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, gap: space.md }}>
+    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, paddingTop: space.xs, gap: space.md }}>
       {info && !info.paymentsEnabled ? (
         <Notice tone="attention" text="Online payments are not switched on yet. Razorpay (web) and Google Play Billing (in-app) will be added after account approval. No money moves and no plan activates until a payment is verified by our server." />
       ) : null}
@@ -34,7 +35,7 @@ export default function Billing() {
       </Card>
       <Chips options={[["monthly", "Monthly"], ["annual", "Annual (2 months free)"]] as const} value={cycle} onChange={setCycle} />
       {plans.map((p) => (
-        <Card key={p.code} style={p.code === "growth" ? { borderColor: t.primary, borderWidth: 2 } : undefined}>
+        <Card key={p.code} style={p.code === "growth" ? { borderColor: t.primary, borderWidth: 2 } : {}}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
             <View style={{ flexDirection: "row", gap: space.sm, alignItems: "center" }}>
               <Text style={[type.title, { color: t.text }]}>{p.name}</Text>
@@ -46,7 +47,12 @@ export default function Billing() {
             </Text>
           </View>
           <View style={{ marginVertical: space.md, gap: 6 }}>
-            {p.features.map((f: string) => <Text key={f} style={[type.body, { color: t.text }]}>✓  {f}</Text>)}
+            {p.features.map((f: string) => (
+              <View key={f} style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+                <Ionicons name="checkmark-circle" size={18} color={t.success} />
+                <Text style={[type.body, { color: t.text, flex: 1 }]}>{f}</Text>
+              </View>
+            ))}
           </View>
           <Button title="Choose plan" variant={p.code === "growth" ? "primary" : "secondary"} onPress={() => setPicked(p.code)} />
           {picked === p.code ? <View style={{ marginTop: space.md }}><Notice tone="rating" text={`Thanks. DR.SEARCH will contact you to activate ${p.name} until online payments are switched on.`} /></View> : null}

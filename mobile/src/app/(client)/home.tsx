@@ -1,17 +1,20 @@
 import { useCallback, useState } from "react";
-import { Alert, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Alert, Image, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router, useFocusEffect } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { router, useFocusEffect, type Href } from "expo-router";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { connectGoogle } from "../../lib/google";
-import { space, type, useTheme } from "../../lib/theme";
-import { Badge, Button, Card, Chips, MockBanner } from "../../components/ui";
+import { radius, shadow, space, type, useTheme } from "../../lib/theme";
+import { Badge, Button, Card, Chips, Hero, IconWell, MockBanner, SectionHeader, Stars, Stat, logo, type IconName } from "../../components/ui";
 
 const RANGES = [["7", "7 days"], ["30", "30 days"], ["90", "90 days"]] as const;
+const greeting = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
 
 export default function Home() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const cid = user!.clientId!;
   const [days, setDays] = useState<"7" | "30" | "90">("30");
@@ -36,56 +39,105 @@ export default function Home() {
     try { if (await connectGoogle()) router.push("/locations"); } catch (e: any) { Alert.alert("Could not connect", e.message); }
   }
 
-  const tile = (icon: keyof typeof Ionicons.glyphMap, value: any, label: string, accent: string) => (
-    <Card style={{ flex: 1, minWidth: "45%" }}>
-      <Ionicons name={icon} size={20} color={accent} />
-      <Text style={[type.display, { color: t.text, marginTop: space.sm }]}>{value ?? "–"}</Text>
-      <Text style={[type.label, { color: t.muted, marginTop: space.xs }]}>{label}</Text>
-    </Card>
+  const avg = d?.average_rating ? Number(d.average_rating) : 0;
+  const attention = (d?.awaiting_approval ?? 0) + (d?.negative ?? 0);
+  const action = (icon: IconName, label: string, to: Href) => (
+    <Pressable key={label} onPress={() => router.push(to)} accessibilityRole="button" style={{ alignItems: "center", flex: 1, gap: space.xs }}>
+      <View style={[shadow, { width: 56, height: 56, borderRadius: 18, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }]}>
+        <Ionicons name={icon} size={24} color={t.navActive} />
+      </View>
+      <Text style={[type.caption, { color: t.text, fontWeight: "700" }]}>{label}</Text>
+    </Pressable>
   );
 
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, gap: space.md }}
+    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, paddingTop: insets.top + space.lg, gap: space.lg, paddingBottom: space.xxl }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} colors={[t.primary]} />}>
-      <Text style={[type.title, { color: t.text, fontSize: 24 }]} numberOfLines={1}>{biz?.business_name ?? " "}</Text>
-      {d?.includes_mock_data || locations.some((l) => l.is_mock) ? <MockBanner /> : null}
-      {locations.length === 0 ? (
-        <View style={{ backgroundColor: t.nav, borderRadius: 20, padding: space.xl }}>
-          <Ionicons name="logo-google" size={28} color={t.white} />
-          <Text style={[type.title, { color: t.onNav, marginTop: space.md }]}>Connect your Google Business Profile</Text>
-          <Text style={[type.body, { color: t.onNavMuted, marginTop: space.sm, marginBottom: space.lg }]}>
-            Authorise access with Google to see reviews, publish replies and schedule posts. You sign in on Google's own page.
-          </Text>
-          <Button title="Connect Google Business Profile" onPress={connect} />
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+        <View style={{ flex: 1 }}>
+          <Text style={[type.label, { color: t.muted }]}>{greeting()} 👋</Text>
+          <Text style={[type.title, { color: t.text, marginTop: 2 }]} numberOfLines={1}>{biz?.business_name ?? " "}</Text>
         </View>
+        <Pressable onPress={() => router.push("/profile")} accessibilityRole="button" accessibilityLabel="Profile">
+          <Image source={logo} style={{ width: 44, height: 44, borderRadius: 14 }} />
+        </Pressable>
+      </View>
+
+      {locations.length === 0 ? (
+        <Hero>
+          <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: "#FFFFFF26", alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name="link-outline" size={26} color={t.white} />
+          </View>
+          <Text style={[type.title, { color: t.white, marginTop: space.lg }]}>Connect your Business Profile</Text>
+          <Text style={[type.body, { color: t.onHeroMuted, marginTop: space.xs, marginBottom: space.xl }]}>
+            See reviews, publish replies and schedule posts. You sign in on Google's own page.
+          </Text>
+          <Pressable onPress={connect} accessibilityRole="button" style={({ pressed }) => ({ backgroundColor: t.white, borderRadius: radius.pill, paddingVertical: 14,
+            alignItems: "center", flexDirection: "row", justifyContent: "center", gap: space.sm, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+            <Text style={{ color: t.royal, fontSize: 17, fontWeight: "800" }}>Connect now</Text>
+            <Ionicons name="arrow-forward" size={18} color={t.royal} />
+          </Pressable>
+        </Hero>
+      ) : (
+        <Hero>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
+            <Text style={[type.label, { color: t.onHeroMuted }]}>Average rating</Text>
+            <View style={{ backgroundColor: "#FFFFFF26", borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 }}>
+              <Text style={[type.caption, { color: t.white, fontWeight: "700" }]}>Last {days} days</Text>
+            </View>
+          </View>
+          <View style={{ flexDirection: "row", alignItems: "flex-end", gap: space.md, marginTop: space.xs }}>
+            <Text style={{ color: t.white, fontSize: 52, fontWeight: "800", letterSpacing: -1.5 }}>{avg ? avg.toFixed(1) : "–"}</Text>
+            <View style={{ paddingBottom: 12 }}><Stars n={Math.round(avg)} size={18} showNumber={false} /></View>
+          </View>
+          <View style={{ flexDirection: "row", gap: space.xl, marginTop: space.md }}>
+            <View><Text style={[type.title, { color: t.white }]}>{d?.reviews_in_period ?? "–"}</Text><Text style={[type.caption, { color: t.onHeroMuted }]}>Reviews</Text></View>
+            <View><Text style={[type.title, { color: t.white }]}>{d?.new_reviews ?? "–"}</Text><Text style={[type.caption, { color: t.onHeroMuted }]}>Unanswered</Text></View>
+            <View><Text style={[type.title, { color: t.white }]}>{d?.locations ?? "–"}</Text><Text style={[type.caption, { color: t.onHeroMuted }]}>Locations</Text></View>
+          </View>
+        </Hero>
+      )}
+
+      {d?.includes_mock_data || locations.some((l) => l.is_mock) ? <MockBanner /> : null}
+
+      <View style={{ flexDirection: "row" }}>
+        {action("chatbubbles-outline", "Reviews", "/reviews")}
+        {action("create-outline", "New post", "/posts")}
+        {action("pricetags-outline", "Services", "/services")}
+        {action("flash-outline", "Automation", "/automation")}
+      </View>
+
+      {attention > 0 ? (
+        <Card onPress={() => router.push("/reviews")} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+          <IconWell name="alert-circle-outline" tone="attention" size={44} />
+          <View style={{ flex: 1 }}>
+            <Text style={[type.heading, { color: t.text }]}>Needs your attention</Text>
+            <Text style={[type.caption, { color: t.muted, marginTop: 2 }]}>
+              {d?.negative ?? 0} negative review{d?.negative === 1 ? "" : "s"} · {d?.awaiting_approval ?? 0} repl{d?.awaiting_approval === 1 ? "y" : "ies"} awaiting approval
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={t.muted} />
+        </Card>
       ) : null}
+
+      <SectionHeader title="Performance" />
       <Chips options={RANGES} value={days} onChange={setDays} />
       {locations.length > 1 ? <Chips options={[["all", "All locations"], ...locations.map((l) => [l.id, l.title] as const)]} value={loc} onChange={setLoc} /> : null}
-      <Card>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <Text style={[type.label, { color: t.muted }]}>Reviews in last {days} days</Text>
-          <Badge label={`${d?.new_reviews ?? 0} new`} tone={d?.new_reviews ? "attention" : "primary"} />
-        </View>
-        <Text style={[type.display, { color: t.text, fontSize: 40, marginTop: space.sm }]}>{d?.reviews_in_period ?? "–"}</Text>
-        <Text style={[type.caption, { color: t.muted }]}>
-          {d?.locations ?? 0} connected location{d?.locations === 1 ? "" : "s"} · average {d?.average_rating ?? "–"}★ · internal statistics
-        </Text>
-      </Card>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
-        {tile("sparkles-outline", d?.ai_replies, "AI replies", t.primary)}
-        {tile("location-outline", d?.locations, "Locations", t.royal)}
-        {tile("time-outline", d?.scheduled_posts, "Scheduled posts", t.gold)}
-        {tile("checkmark-done-outline", d?.published_posts, "Published posts", t.success)}
-        {tile("alert-circle-outline", d?.awaiting_approval, "Awaiting approval", t.orange)}
-        {tile("thumbs-down-outline", d?.negative, "Negative reviews", t.orange)}
+        <Stat icon="sparkles-outline" label="AI replies" value={d?.ai_replies} />
+        <Stat icon="thumbs-down-outline" label="Negative reviews" value={d?.negative} tone="attention" />
+        <Stat icon="time-outline" label="Scheduled posts" value={d?.scheduled_posts} tone="rating" />
+        <Stat icon="checkmark-done-outline" label="Published posts" value={d?.published_posts} tone="success" />
       </View>
-      <Card>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <Text style={[type.heading, { color: t.text }]}>Subscription</Text>
-          <Badge label={d?.subscription?.status === "active" ? "Active" : "Not subscribed"} tone={d?.subscription?.status === "active" ? "success" : "rating"} />
+
+      <SectionHeader title="Your plan" action="See plans" onAction={() => router.push("/billing")} />
+      <Card style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+        <IconWell name="diamond-outline" tone="brand" size={44} />
+        <View style={{ flex: 1 }}>
+          <Text style={[type.heading, { color: t.text }]}>{d?.subscription?.plan_name ?? "No plan yet"}</Text>
+          <Text style={[type.caption, { color: t.muted, marginTop: 2 }]}>Internal statistics · not Google data</Text>
         </View>
-        <Text style={[type.body, { color: t.muted, marginTop: space.xs }]}>Plan: {d?.subscription?.plan_name ?? "None yet"}</Text>
-        <View style={{ marginTop: space.md }}><Button title="View plans" variant="secondary" onPress={() => router.push("/billing")} /></View>
+        <Badge label={d?.subscription?.status === "active" ? "Active" : "Not subscribed"} tone={d?.subscription?.status === "active" ? "success" : "rating"} />
       </Card>
     </ScrollView>
   );

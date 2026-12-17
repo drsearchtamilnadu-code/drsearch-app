@@ -1,30 +1,37 @@
 import { ScrollView, Text, View } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useAuth } from "../../lib/auth";
 import { space, type, useTheme } from "../../lib/theme";
-import { Badge, Button, Card, MenuRow } from "../../components/ui";
+import { Avatar, Badge, Button, Card, MenuGroup, MenuRow, SectionHeader } from "../../components/ui";
 
 export default function Profile() {
   const t = useTheme();
   const { user, signOut } = useAuth();
-  const ic = (n: keyof typeof Ionicons.glyphMap) => <Ionicons name={n} size={22} color={t.royal} />;
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, gap: space.sm }}>
-      <Card style={{ marginBottom: space.md }}>
-        <Text style={[type.title, { color: t.text }]}>{user?.fullName}</Text>
-        <Text style={[type.body, { color: t.muted, marginTop: space.xs }]}>{user?.email}</Text>
-        <View style={{ marginTop: space.sm }}><Badge label="Client" tone="success" /></View>
+    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, paddingTop: space.xs, gap: space.md, paddingBottom: space.xxl }}>
+      <Card style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+        <Avatar name={user?.fullName} size={56} />
+        <View style={{ flex: 1 }}>
+          <Text style={[type.title, { color: t.text, fontSize: 19 }]} numberOfLines={1}>{user?.fullName}</Text>
+          <Text style={[type.caption, { color: t.muted, marginTop: 2 }]} numberOfLines={1}>{user?.email}</Text>
+        </View>
+        <Badge label="Client" tone="success" />
       </Card>
-      <Text style={[type.heading, { color: t.text, marginTop: space.sm }]}>Business</Text>
-      <MenuRow icon={ic("storefront-outline")} label="Business information" onPress={() => router.push("/business")} />
-      <MenuRow icon={ic("logo-google")} label="Google connection" onPress={() => router.push("/google")} />
-      <MenuRow icon={ic("flash-outline")} label="Reply automation" onPress={() => router.push("/automation")} />
-      <MenuRow icon={ic("card-outline")} label="Subscription & invoices" onPress={() => router.push("/billing")} />
-      <MenuRow icon={ic("document-text-outline")} label="Reports" badge="Coming soon" />
-      <MenuRow icon={ic("notifications-outline")} label="Notifications" badge="Coming soon" />
-      <Text style={[type.heading, { color: t.text, marginTop: space.lg }]}>App</Text>
-      <Button title="Sign out" variant="secondary" onPress={async () => { await signOut(); router.replace("/login"); }} />
+      <SectionHeader title="Business" />
+      <MenuGroup>
+        <MenuRow icon="storefront-outline" label="Business information" onPress={() => router.push("/business")} />
+        <MenuRow icon="link-outline" label="Google connection" onPress={() => router.push("/google")} />
+        <MenuRow icon="flash-outline" label="Reply automation" onPress={() => router.push("/automation")} />
+        <MenuRow icon="card-outline" label="Subscription & invoices" onPress={() => router.push("/billing")} last />
+      </MenuGroup>
+      <SectionHeader title="More" />
+      <MenuGroup>
+        <MenuRow icon="document-text-outline" label="Reports" badge="Soon" />
+        <MenuRow icon="notifications-outline" label="Notifications" badge="Soon" last />
+      </MenuGroup>
+      <View style={{ marginTop: space.md }}>
+        <Button title="Sign out" icon="log-out-outline" variant="secondary" onPress={async () => { await signOut(); router.replace("/login"); }} />
+      </View>
     </ScrollView>
   );
 }

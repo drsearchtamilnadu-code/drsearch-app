@@ -7,7 +7,7 @@ export function BackButton({ to }: { to: Href }) {
   const t = useTheme();
   return (
     <Pressable onPress={() => router.navigate(to)} accessibilityRole="button" accessibilityLabel="Back" style={{ paddingHorizontal: 16 }}>
-      <Ionicons name="arrow-back" size={24} color={t.onNav} />
+      <Ionicons name="arrow-back" size={24} color={t.text} />
     </Pressable>
   );
 }

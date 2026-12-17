@@ -5,7 +5,7 @@ import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { ACCOUNT_STATUS, connectGoogle } from "../../lib/google";
 import { space, type, useTheme } from "../../lib/theme";
-import { Badge, Button, Card } from "../../components/ui";
+import { Badge, Button, Card, IconWell } from "../../components/ui";
 
 export default function GoogleConnection() {
   const t = useTheme();
@@ -34,11 +34,16 @@ export default function GoogleConnection() {
 
   const needsReconnect = accounts.some((a) => a.status !== "connected");
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, gap: space.md }}
+    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, paddingTop: space.xs, gap: space.md }}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} colors={[t.primary]} />}>
       <Card>
-        <Text style={[type.heading, { color: t.text, marginBottom: space.sm }]}>Google connection</Text>
-        {accounts.length === 0 ? <Text style={[type.body, { color: t.muted }]}>Not connected.</Text> : null}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, marginBottom: space.sm }}>
+          <IconWell name="link-outline" tone="brand" size={44} />
+          <View style={{ flex: 1 }}>
+            <Text style={[type.heading, { color: t.text }]}>Google Business Profile</Text>
+            <Text style={[type.caption, { color: t.muted, marginTop: 2 }]}>{accounts.length ? "Connected accounts" : "Not connected yet"}</Text>
+          </View>
+        </View>
         {accounts.map((a) => {
           const st = ACCOUNT_STATUS[a.status] ?? ACCOUNT_STATUS.api_error;
           return (
@@ -52,9 +57,9 @@ export default function GoogleConnection() {
           );
         })}
         <View style={{ gap: space.sm, marginTop: space.md }}>
-          {accounts.length === 0 || needsReconnect ? <Button title={accounts.length ? "Reconnect Google" : "Connect Google"} onPress={reconnect} /> : null}
-          {accounts.length ? <Button title="Manage locations" variant="secondary" onPress={() => router.push("/locations")} /> : null}
-          {accounts.length ? <Button title="Disconnect Google" variant="secondary" onPress={disconnect} /> : null}
+          {accounts.length === 0 || needsReconnect ? <Button icon="link-outline" title={accounts.length ? "Reconnect Google" : "Connect Google"} onPress={reconnect} /> : null}
+          {accounts.length ? <Button icon="location-outline" title="Manage locations" variant="secondary" onPress={() => router.push("/locations")} /> : null}
+          {accounts.length ? <Button icon="unlink-outline" variant="ghost" title="Disconnect Google" onPress={disconnect} /> : null}
         </View>
       </Card>
       <Text style={[type.caption, { color: t.muted }]}>DR.SEARCH uses Google's official sign-in and only the Business Profile permission. We never see your Google password.</Text>

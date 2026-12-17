@@ -1,19 +1,21 @@
-import { ScrollView, Text } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useAuth } from "../../lib/auth";
 import { space, type, useTheme } from "../../lib/theme";
-import { Button, Card } from "../../components/ui";
+import { Avatar, Badge, Button, Card } from "../../components/ui";
 
 export default function Account() {
   const t = useTheme();
   const { user, signOut } = useAuth();
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, gap: space.md }}>
-      <Card>
-        <Text style={[type.title, { color: t.text }]}>{user?.fullName}</Text>
-        <Text style={[type.body, { color: t.muted, marginTop: space.xs }]}>{user?.email} · {user?.role === "super_admin" ? "Super admin" : "Employee"}</Text>
+    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, paddingTop: space.xs, gap: space.lg }}>
+      <Card style={{ alignItems: "center", paddingVertical: space.xl }}>
+        <Avatar name={user?.fullName} size={72} />
+        <Text style={[type.title, { color: t.text, marginTop: space.md }]}>{user?.fullName}</Text>
+        <Text style={[type.caption, { color: t.muted, marginTop: 2 }]}>{user?.email}</Text>
+        <View style={{ marginTop: space.md }}><Badge label={user?.role === "super_admin" ? "Super admin" : "Employee"} tone="brand" /></View>
       </Card>
-      <Button title="Sign out" onPress={async () => { await signOut(); router.replace("/login"); }} />
+      <Button title="Sign out" icon="log-out-outline" variant="secondary" onPress={async () => { await signOut(); router.replace("/login"); }} />
     </ScrollView>
   );
 }
