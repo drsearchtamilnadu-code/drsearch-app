@@ -6,6 +6,8 @@ import { router } from "expo-router";
 import { useAuth } from "../lib/auth";
 import { radius, shadow, space, type, useTheme } from "../lib/theme";
 import { Button, ErrorNotice, Field, IconWell, logo, type IconName } from "../components/ui";
+import { FadeIn, SpringPressable, stagger, useLoop } from "../lib/motion";
+import { Animated } from "react-native";
 
 const DEMOS: readonly (readonly ["client" | "employee" | "super_admin", string, string, IconName])[] = [
   ["client", "Business owner", "See reviews, posts and insights", "storefront-outline"],
@@ -20,6 +22,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const a = useLoop(8000), b = useLoop(10000, 800);
 
   async function submit() {
     setBusy(true); setError(null);
@@ -32,14 +35,16 @@ export default function Login() {
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         <LinearGradient colors={t.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: 64, paddingBottom: 72, paddingHorizontal: space.xl, overflow: "hidden" }}>
-          <View style={{ position: "absolute", width: 260, height: 260, borderRadius: 130, backgroundColor: "#FFFFFF12", right: -90, top: -80 }} />
-          <View style={{ position: "absolute", width: 160, height: 160, borderRadius: 80, backgroundColor: "#FFFFFF0D", left: -60, bottom: -40 }} />
-          <Image source={logo} style={{ width: 76, height: 76, borderRadius: 22 }} accessibilityLabel="DR.SEARCH Business Profile Manager logo" />
-          <Text style={[type.display, { color: t.white, marginTop: space.xl, fontSize: 32 }]}>Grow your business{"\n"}on Google</Text>
-          <Text style={[type.body, { color: t.onHeroMuted, marginTop: space.sm }]}>Reviews, AI replies and posts for your Business Profile, in one place.</Text>
+          <Animated.View style={{ position: "absolute", width: 260, height: 260, borderRadius: 130, backgroundColor: "#FFFFFF12", right: -90, top: -80,
+            transform: [{ translateX: a.interpolate({ inputRange: [0, 1], outputRange: [0, -24] }) }, { translateY: a.interpolate({ inputRange: [0, 1], outputRange: [0, 18] }) }] }} />
+          <Animated.View style={{ position: "absolute", width: 160, height: 160, borderRadius: 80, backgroundColor: "#FFFFFF0D", left: -60, bottom: -40,
+            transform: [{ translateX: b.interpolate({ inputRange: [0, 1], outputRange: [0, 20] }) }, { scale: b.interpolate({ inputRange: [0, 1], outputRange: [1, 1.15] }) }] }} />
+          <FadeIn from="scale" distance={0}><Image source={logo} style={{ width: 76, height: 76, borderRadius: 22 }} accessibilityLabel="DR.SEARCH Business Profile Manager logo" /></FadeIn>
+          <FadeIn delay={120}><Text style={[type.display, { color: t.white, marginTop: space.xl, fontSize: 32 }]}>Grow your business{"\n"}on Google</Text></FadeIn>
+          <FadeIn delay={220}><Text style={[type.body, { color: t.onHeroMuted, marginTop: space.sm }]}>Reviews, AI replies and posts for your Business Profile, in one place.</Text></FadeIn>
         </LinearGradient>
 
-        <View style={{ flex: 1, marginTop: -40, backgroundColor: t.bg, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space.xl }}>
+        <FadeIn delay={260} distance={40} style={{ flex: 1, marginTop: -40, backgroundColor: t.bg, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space.xl }}>
           <Text style={[type.title, { color: t.text }]}>Welcome back</Text>
           <Text style={[type.body, { color: t.muted, marginTop: 2, marginBottom: space.xl }]}>Sign in to your DR.SEARCH account</Text>
           <Field label="Email" icon="mail-outline" value={email} onChangeText={setEmail} keyboardType="email-address" placeholder="you@business.in" />
@@ -56,21 +61,22 @@ export default function Login() {
             <View style={{ flex: 1, height: 1, backgroundColor: t.border }} />
           </View>
           <View style={{ gap: space.sm }}>
-            {DEMOS.map(([role, title, sub, icon]) => (
-              <Pressable key={role} onPress={() => { signInDemo(role); router.replace("/"); }} accessibilityRole="button" accessibilityLabel={`Demo: ${title}`}
-                style={({ pressed }) => [shadow, { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.lg,
-                  backgroundColor: t.card, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
+            {DEMOS.map(([role, title, sub, icon], i) => (
+              <FadeIn key={role} delay={stagger(i, 90, 420)} from="left">
+              <SpringPressable onPress={() => { signInDemo(role); router.replace("/"); }} accessibilityRole="button" accessibilityLabel={`Demo: ${title}`}
+                style={[shadow, { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.lg, backgroundColor: t.card }]}>
                 <IconWell name={icon} tone="brand" size={44} />
                 <View style={{ flex: 1 }}>
                   <Text style={[type.heading, { color: t.text }]}>{title}</Text>
                   <Text style={[type.caption, { color: t.muted, marginTop: 2 }]}>{sub}</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={t.muted} />
-              </Pressable>
+              </SpringPressable>
+              </FadeIn>
             ))}
           </View>
           <Text style={[type.caption, { color: t.muted, marginTop: space.md, textAlign: "center" }]}>Sample data only. No Google account or server needed.</Text>
-        </View>
+        </FadeIn>
       </ScrollView>
     </KeyboardAvoidingView>
   );

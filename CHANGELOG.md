@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0 (2026-12-24)
+
+- App: smooth animations throughout. Screens and list items fade and slide in one after another, buttons and cards spring when tapped, numbers count up, progress bars fill, hero backgrounds drift, tab icons pop when selected, the New post button glows, and loading shows a breathing logo.
+- Animations turn off automatically when the phone's "Reduce motion" setting is on.
+
 ## 0.8.0 (2026-12-17) AI posts, keywords and services
 - Backend: posts table, Claude post writer (Update, Offer, Event), safety checks (contact details, guarantees, invented prices, banned phrases),
   publish now or schedule; a scheduler publishes due posts every minute through Google's localPosts API.

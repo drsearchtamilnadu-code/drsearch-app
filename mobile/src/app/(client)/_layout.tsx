@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { PopIcon } from "../../lib/motion";
 import { Redirect } from "expo-router";
 import { Tabs } from "expo-router/tabs";
 import { useAuth } from "../../lib/auth";
@@ -7,7 +8,7 @@ import { BackButton } from "../../components/BackButton";
 
 /** Filled icon on the active tab, outline otherwise. */
 const icon = (name: string) => ({ color, size, focused }: { color: unknown; size: number; focused: boolean }) =>
-  <Ionicons name={(focused ? name : `${name}-outline`) as keyof typeof Ionicons.glyphMap} color={color as string} size={size} />;
+  <PopIcon focused={focused}><Ionicons name={(focused ? name : `${name}-outline`) as keyof typeof Ionicons.glyphMap} color={color as string} size={size} /></PopIcon>;
 const hidden = (title: string) => ({ href: null, title, headerLeft: () => <BackButton to="/profile" /> });
 
 export default function ClientTabs() {

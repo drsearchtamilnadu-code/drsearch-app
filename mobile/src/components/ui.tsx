@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ViewStyle } from "react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ViewStyle } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import { radius, shadow, space, type, useTheme, type Theme } from "../lib/theme";
+import { SpringPressable, useCountUp, useLoop } from "../lib/motion";
 
 export const logo = require("../../assets/logo.png");
 export type IconName = keyof typeof Ionicons.glyphMap;
@@ -15,20 +16,21 @@ export function Card({ children, style, onPress }: { children: ReactNode; style?
   const t = useTheme();
   const base = [s.card, shadow, { backgroundColor: t.card }, style];
   if (!onPress) return <View style={base}>{children}</View>;
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [...base, { transform: [{ scale: pressed ? 0.985 : 1 }] }]}>
-      {children}
-    </Pressable>
-  );
+  return <SpringPressable onPress={onPress} accessibilityRole="button" scaleTo={0.97} style={base}>{children}</SpringPressable>;
 }
 
 /** Brand gradient surface (Deep Royal Blue to Electric Blue) for hero areas. */
 export function Hero({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   const t = useTheme();
+  const a = useLoop(7000), b = useLoop(9000, 600);
+  const drift = (v: Animated.Value, x: number, y: number) => ({ transform: [
+    { translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, x] }) },
+    { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, y] }) },
+    { scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) }] });
   return (
     <LinearGradient colors={t.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[s.hero, style]}>
-      <View style={[s.orb, { width: 220, height: 220, right: -70, top: -90 }]} />
-      <View style={[s.orb, { width: 140, height: 140, left: -50, bottom: -70 }]} />
+      <Animated.View style={[s.orb, { width: 220, height: 220, right: -70, top: -90 }, drift(a, -18, 14)]} />
+      <Animated.View style={[s.orb, { width: 140, height: 140, left: -50, bottom: -70 }, drift(b, 16, -12)]} />
       {children}
     </LinearGradient>
   );
@@ -51,7 +53,7 @@ export function Stat({ label, value, tone, icon }: { label: string; value: strin
   return (
     <Card style={{ flex: 1, minWidth: "45%", padding: space.lg }}>
       <IconWell name={icon ?? "stats-chart-outline"} tone={tone} size={36} />
-      <Text style={[type.display, { color: t.text, marginTop: space.md, fontSize: 26 }]}>{value ?? "–"}</Text>
+      <Text style={[type.display, { color: t.text, marginTop: space.md, fontSize: 26 }]}>{useCountUp(value)}</Text>
       <Text style={[type.label, { color: t.muted, marginTop: 2 }]}>{label}</Text>
     </Card>
   );
@@ -75,13 +77,12 @@ export function Button({ title, onPress, variant = "primary", disabled, icon, co
   const bg = variant === "primary" ? t.primary : variant === "secondary" ? t.subtle : "transparent";
   const fg = variant === "primary" ? t.onPrimary : t.navActive;
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityState={{ disabled }}
-      style={({ pressed }) => [s.btn, compact && { minHeight: 44, paddingVertical: 10 }, {
-        backgroundColor: bg, opacity: disabled ? 0.45 : 1, transform: [{ scale: pressed ? 0.97 : 1 }],
-      }, variant === "primary" && !disabled ? { ...shadow, shadowColor: t.primary, shadowOpacity: 0.25 } : null]}>
+    <SpringPressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityState={{ disabled }} scaleTo={0.95}
+      style={[s.btn, compact ? { minHeight: 44, paddingVertical: 10 } : null, { backgroundColor: bg, opacity: disabled ? 0.45 : 1 },
+        variant === "primary" && !disabled ? { ...shadow, shadowColor: t.primary, shadowOpacity: 0.25 } : null]}>
       {icon ? <Ionicons name={icon} size={compact ? 18 : 20} color={fg} /> : null}
       <Text style={{ color: fg, fontSize: compact ? 15 : 17, fontWeight: "700" }}>{title}</Text>
-    </Pressable>
+    </SpringPressable>
   );
 }
 
@@ -119,16 +120,24 @@ export function BrandTitle({ subtitle }: { subtitle?: string }) {
   );
 }
 
+/** Loading state: the logo breathes instead of a spinner. */
 export function Loading() {
   const t = useTheme();
-  return <View style={[s.center, { backgroundColor: t.bg }]}><ActivityIndicator color={t.primary} size="large" /></View>;
+  const v = useLoop(1400);
+  return (
+    <View style={[s.center, { backgroundColor: t.bg }]} accessibilityLabel="Loading">
+      <Animated.Image source={logo} style={{ width: 64, height: 64, borderRadius: 18,
+        opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }),
+        transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1.04] }) }] }} />
+    </View>
+  );
 }
 
 export function Empty({ title, hint, icon = "file-tray-outline" }: { title: string; hint?: string; icon?: IconName }) {
   const t = useTheme();
   return (
     <View style={{ padding: space.xxl, alignItems: "center" }}>
-      <IconWell name={icon} size={64} tone="brand" />
+      <Bob><IconWell name={icon} size={64} tone="brand" /></Bob>
       <Text style={[type.heading, { color: t.text, marginTop: space.lg }]}>{title}</Text>
       {hint ? <Text style={[type.body, { color: t.muted, marginTop: space.xs, textAlign: "center", maxWidth: 300 }]}>{hint}</Text> : null}
     </View>
@@ -161,11 +170,22 @@ export function Avatar({ name, size = 40 }: { name?: string | null; size?: numbe
   );
 }
 
+/** Gently floats its child up and down (empty states). */
+function Bob({ children }: { children: ReactNode }) {
+  const v = useLoop(2600);
+  return <Animated.View style={{ transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }) }] }}>{children}</Animated.View>;
+}
+
+/** Fills from empty to its value when it appears or changes. */
 export function ProgressBar({ value, tone = "success" }: { value: number; tone?: Tone }) {
   const t = useTheme();
+  const w = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(w, { toValue: Math.max(0, Math.min(1, value)), duration: 900, delay: 200, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [value, w]);
   return (
     <View style={{ height: 8, borderRadius: 4, backgroundColor: t.subtle, overflow: "hidden" }}>
-      <View style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%`, height: "100%", borderRadius: 4, backgroundColor: toneColor(t, tone) }} />
+      <Animated.View style={{ width: w.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }), height: "100%", borderRadius: 4, backgroundColor: toneColor(t, tone) }} />
     </View>
   );
 }

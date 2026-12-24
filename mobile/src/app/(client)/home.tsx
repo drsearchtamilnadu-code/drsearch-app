@@ -7,7 +7,8 @@ import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { connectGoogle } from "../../lib/google";
 import { radius, shadow, space, type, useTheme } from "../../lib/theme";
-import { Badge, Button, Card, Chips, Hero, IconWell, MockBanner, SectionHeader, Stars, Stat, logo, type IconName } from "../../components/ui";
+import { Badge, Card, Chips, Hero, IconWell, MockBanner, SectionHeader, Stars, Stat, logo, type IconName } from "../../components/ui";
+import { FadeIn, SpringPressable, useCountUp } from "../../lib/motion";
 
 const RANGES = [["7", "7 days"], ["30", "30 days"], ["90", "90 days"]] as const;
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
@@ -40,20 +41,24 @@ export default function Home() {
   }
 
   const avg = d?.average_rating ? Number(d.average_rating) : 0;
+  const avgShown = useCountUp(avg ? avg.toFixed(1) : null, 1100);
+  const reviewsShown = useCountUp(d?.reviews_in_period), newShown = useCountUp(d?.new_reviews), locShown = useCountUp(d?.locations);
   const attention = (d?.awaiting_approval ?? 0) + (d?.negative ?? 0);
-  const action = (icon: IconName, label: string, to: Href) => (
-    <Pressable key={label} onPress={() => router.push(to)} accessibilityRole="button" style={{ alignItems: "center", flex: 1, gap: space.xs }}>
-      <View style={[shadow, { width: 56, height: 56, borderRadius: 18, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }]}>
-        <Ionicons name={icon} size={24} color={t.navActive} />
-      </View>
-      <Text style={[type.caption, { color: t.text, fontWeight: "700" }]}>{label}</Text>
-    </Pressable>
+  const action = (icon: IconName, label: string, to: Href, i: number) => (
+    <FadeIn key={label} from="scale" delay={180 + i * 70} style={{ flex: 1 }}>
+      <SpringPressable onPress={() => router.push(to)} accessibilityRole="button" scaleTo={0.88} style={{ alignItems: "center", gap: space.xs }}>
+        <View style={[shadow, { width: 56, height: 56, borderRadius: 18, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }]}>
+          <Ionicons name={icon} size={24} color={t.navActive} />
+        </View>
+        <Text style={[type.caption, { color: t.text, fontWeight: "700" }]}>{label}</Text>
+      </SpringPressable>
+    </FadeIn>
   );
 
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, paddingTop: insets.top + space.lg, gap: space.lg, paddingBottom: space.xxl }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} colors={[t.primary]} />}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+      <FadeIn from="down" style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
         <View style={{ flex: 1 }}>
           <Text style={[type.label, { color: t.muted }]}>{greeting()} 👋</Text>
           <Text style={[type.title, { color: t.text, marginTop: 2 }]} numberOfLines={1}>{biz?.business_name ?? " "}</Text>
@@ -61,7 +66,8 @@ export default function Home() {
         <Pressable onPress={() => router.push("/profile")} accessibilityRole="button" accessibilityLabel="Profile">
           <Image source={logo} style={{ width: 44, height: 44, borderRadius: 14 }} />
         </Pressable>
-      </View>
+      </FadeIn>
+      <FadeIn delay={90} from="scale">
 
       {locations.length === 0 ? (
         <Hero>
@@ -87,28 +93,29 @@ export default function Home() {
             </View>
           </View>
           <View style={{ flexDirection: "row", alignItems: "flex-end", gap: space.md, marginTop: space.xs }}>
-            <Text style={{ color: t.white, fontSize: 52, fontWeight: "800", letterSpacing: -1.5 }}>{avg ? avg.toFixed(1) : "–"}</Text>
+            <Text style={{ color: t.white, fontSize: 52, fontWeight: "800", letterSpacing: -1.5 }}>{avgShown}</Text>
             <View style={{ paddingBottom: 12 }}><Stars n={Math.round(avg)} size={18} showNumber={false} /></View>
           </View>
           <View style={{ flexDirection: "row", gap: space.xl, marginTop: space.md }}>
-            <View><Text style={[type.title, { color: t.white }]}>{d?.reviews_in_period ?? "–"}</Text><Text style={[type.caption, { color: t.onHeroMuted }]}>Reviews</Text></View>
-            <View><Text style={[type.title, { color: t.white }]}>{d?.new_reviews ?? "–"}</Text><Text style={[type.caption, { color: t.onHeroMuted }]}>Unanswered</Text></View>
-            <View><Text style={[type.title, { color: t.white }]}>{d?.locations ?? "–"}</Text><Text style={[type.caption, { color: t.onHeroMuted }]}>Locations</Text></View>
+            <View><Text style={[type.title, { color: t.white }]}>{reviewsShown}</Text><Text style={[type.caption, { color: t.onHeroMuted }]}>Reviews</Text></View>
+            <View><Text style={[type.title, { color: t.white }]}>{newShown}</Text><Text style={[type.caption, { color: t.onHeroMuted }]}>Unanswered</Text></View>
+            <View><Text style={[type.title, { color: t.white }]}>{locShown}</Text><Text style={[type.caption, { color: t.onHeroMuted }]}>Locations</Text></View>
           </View>
         </Hero>
       )}
+      </FadeIn>
 
       {d?.includes_mock_data || locations.some((l) => l.is_mock) ? <MockBanner /> : null}
 
       <View style={{ flexDirection: "row" }}>
-        {action("chatbubbles-outline", "Reviews", "/reviews")}
-        {action("create-outline", "New post", "/posts")}
-        {action("pricetags-outline", "Services", "/services")}
-        {action("flash-outline", "Automation", "/automation")}
+        {action("chatbubbles-outline", "Reviews", "/reviews", 0)}
+        {action("create-outline", "New post", "/post-editor", 1)}
+        {action("pricetags-outline", "Services", "/services", 2)}
+        {action("flash-outline", "Automation", "/automation", 3)}
       </View>
 
       {attention > 0 ? (
-        <Card onPress={() => router.push("/reviews")} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+        <FadeIn delay={420} from="left"><Card onPress={() => router.push("/reviews")} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
           <IconWell name="alert-circle-outline" tone="attention" size={44} />
           <View style={{ flex: 1 }}>
             <Text style={[type.heading, { color: t.text }]}>Needs your attention</Text>
@@ -117,9 +124,10 @@ export default function Home() {
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={t.muted} />
-        </Card>
+        </Card></FadeIn>
       ) : null}
 
+      <FadeIn delay={480} style={{ gap: space.lg }}>
       <SectionHeader title="Performance" />
       <Chips options={RANGES} value={days} onChange={setDays} />
       {locations.length > 1 ? <Chips options={[["all", "All locations"], ...locations.map((l) => [l.id, l.title] as const)]} value={loc} onChange={setLoc} /> : null}
@@ -129,7 +137,9 @@ export default function Home() {
         <Stat icon="time-outline" label="Scheduled posts" value={d?.scheduled_posts} tone="rating" />
         <Stat icon="checkmark-done-outline" label="Published posts" value={d?.published_posts} tone="success" />
       </View>
+      </FadeIn>
 
+      <FadeIn delay={560} style={{ gap: space.lg }}>
       <SectionHeader title="Your plan" action="See plans" onAction={() => router.push("/billing")} />
       <Card style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
         <IconWell name="diamond-outline" tone="brand" size={44} />
@@ -139,6 +149,7 @@ export default function Home() {
         </View>
         <Badge label={d?.subscription?.status === "active" ? "Active" : "Not subscribed"} tone={d?.subscription?.status === "active" ? "success" : "rating"} />
       </Card>
+      </FadeIn>
     </ScrollView>
   );
 }

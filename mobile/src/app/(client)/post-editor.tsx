@@ -6,6 +6,7 @@ import { useAuth } from "../../lib/auth";
 import { space, type, useTheme } from "../../lib/theme";
 import { Badge, Button, Card, Chips, ErrorNotice, Field, Hero, Loading, Notice, SectionHeader } from "../../components/ui";
 import { TOPIC_LABEL, when } from "../../lib/posts";
+import { FadeIn } from "../../lib/motion";
 
 const TOPICS = [["STANDARD", "Update"], ["OFFER", "Offer"], ["EVENT", "Event"]] as const;
 const CTAS = [["NONE", "No button"], ["CALL", "Call"], ["BOOK", "Book"], ["LEARN_MORE", "Learn more"], ["ORDER", "Order"], ["SHOP", "Shop"], ["SIGN_UP", "Sign up"]] as const;
@@ -97,10 +98,10 @@ export default function PostEditor() {
   if (!post && !manual) {
     return (
       <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, paddingTop: space.xs, gap: space.md, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
-        <Hero>
+        <FadeIn from="scale"><Hero>
           <Text style={[type.title, { color: t.white }]}>Write a post with AI</Text>
           <Text style={[type.body, { color: t.onHeroMuted, marginTop: space.xs }]}>Say what it's about in a few words. Claude writes a draft using your business details and keywords. You check it before anything goes to Google.</Text>
-        </Hero>
+        </Hero></FadeIn>
         {locations.length > 1 ? (<><SectionHeader title="Location" /><Chips options={locations.map((l) => [l.id, l.title] as const)} value={loc} onChange={setLoc} /></>) : null}
         <SectionHeader title="Type of post" />
         <Chips options={TOPICS} value={topic} onChange={setTopic} />

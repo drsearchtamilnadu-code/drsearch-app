@@ -5,6 +5,8 @@ import { router, useFocusEffect } from "expo-router";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { TOPIC_LABEL, when } from "../../lib/posts";
+import { FadeIn, SpringPressable, stagger, useLoop } from "../../lib/motion";
+import { Animated } from "react-native";
 import { radius, shadow, space, type, useTheme } from "../../lib/theme";
 import { Badge, Card, Chips, Empty, ErrorNotice, Notice } from "../../components/ui";
 
@@ -21,6 +23,7 @@ export default function Posts() {
   const [items, setItems] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const glow = useLoop(2400);
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -41,9 +44,10 @@ export default function Posts() {
         </View>}
         ListEmptyComponent={refreshing ? undefined : <Empty icon="megaphone-outline" title={f === "all" ? "No posts yet" : "Nothing here"}
           hint="Tap New post and tell the AI what to say. You can edit, schedule or publish every draft." />}
-        renderItem={({ item: p }) => {
+        renderItem={({ item: p, index }) => {
           const st = STATUS[p.status] ?? STATUS.draft;
           return (
+            <FadeIn key={`${p.id}-${f}`} delay={stagger(index)}>
             <Card onPress={() => router.push({ pathname: "/post-editor", params: { id: p.id } })}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
                 <Badge label={TOPIC_LABEL[p.topic_type] ?? "Update"} tone="brand" />
@@ -59,14 +63,19 @@ export default function Posts() {
               <Text style={[type.caption, { color: t.muted, marginTop: space.sm }]} numberOfLines={1}>{p.location_title}</Text>
               {p.status === "failed" && p.error ? <View style={{ marginTop: space.sm }}><ErrorNotice text={p.error} /></View> : null}
             </Card>
+            </FadeIn>
           );
         }} />
-      <Pressable onPress={() => router.push("/post-editor")} accessibilityRole="button" accessibilityLabel="New post"
-        style={[shadow, { shadowColor: t.primary, shadowOpacity: 0.3, position: "absolute", right: space.lg, bottom: space.lg, flexDirection: "row", alignItems: "center", gap: space.sm,
-          backgroundColor: t.primary, borderRadius: radius.pill, paddingHorizontal: space.xl, paddingVertical: 14 }]}>
-        <Ionicons name="sparkles" size={20} color={t.onPrimary} />
-        <Text style={{ color: t.onPrimary, fontSize: 17, fontWeight: "700" }}>New post</Text>
-      </Pressable>
+      <View style={{ position: "absolute", right: space.lg, bottom: space.lg }}>
+        <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: radius.pill, backgroundColor: t.primary,
+          opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0] }), transform: [{ scaleX: glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.18] }) }, { scaleY: glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.5] }) }] }} />
+        <SpringPressable onPress={() => router.push("/post-editor")} accessibilityRole="button" accessibilityLabel="New post" scaleTo={0.92}
+          style={[shadow, { shadowColor: t.primary, shadowOpacity: 0.3, flexDirection: "row", alignItems: "center", gap: space.sm,
+            backgroundColor: t.primary, borderRadius: radius.pill, paddingHorizontal: space.xl, paddingVertical: 14 }]}>
+          <Ionicons name="sparkles" size={20} color={t.onPrimary} />
+          <Text style={{ color: t.onPrimary, fontSize: 17, fontWeight: "700" }}>New post</Text>
+        </SpringPressable>
+      </View>
     </View>
   );
 }

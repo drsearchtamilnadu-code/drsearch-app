@@ -5,6 +5,7 @@ import { api } from "../../lib/api";
 import { space, type, useTheme } from "../../lib/theme";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Avatar, Badge, Card, Empty } from "../../components/ui";
+import { FadeIn, stagger } from "../../lib/motion";
 
 export default function Clients() {
   const t = useTheme();
@@ -19,7 +20,8 @@ export default function Clients() {
     <FlatList style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, paddingTop: space.xs, gap: space.md }} data={items} keyExtractor={(c) => c.id}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} colors={[t.primary]} />}
       ListEmptyComponent={refreshing ? undefined : <Empty icon="business-outline" title="No clients" hint="Clients assigned to you will appear here." />}
-      renderItem={({ item: c }) => (
+      renderItem={({ item: c, index }) => (
+        <FadeIn delay={stagger(index)}>
         <Card onPress={() => router.push({ pathname: "/client/[id]", params: { id: c.id } })} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
           <Avatar name={c.business_name} size={46} />
           <View style={{ flex: 1 }}>
@@ -29,6 +31,7 @@ export default function Clients() {
           </View>
           <Ionicons name="chevron-forward" size={18} color={t.muted} />
         </Card>
+        </FadeIn>
       )} />
   );
 }

@@ -7,6 +7,7 @@ import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { radius, space, type, useTheme } from "../../lib/theme";
 import { Badge, Card, Hero, IconWell, ProgressBar, SectionHeader, Stat, logo } from "../../components/ui";
+import { FadeIn, useCountUp } from "../../lib/motion";
 
 const STATUS_LABEL: Record<string, string> = {
   not_configured: "Not configured", approval_pending: "API approval pending", api_approved: "API approved",
@@ -36,26 +37,28 @@ export default function Dashboard() {
 
   const done = ready?.items.filter((i) => i.done).length ?? 0;
   const pending = stats?.pending_approvals ?? 0;
+  const big = useCountUp(admin ? stats?.active_clients : clients.length, 1000);
+  const rv = useCountUp(stats?.reviews), rp = useCountUp(stats?.replies_published), lc = useCountUp(stats?.locations);
 
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, paddingTop: insets.top + space.lg, gap: space.lg, paddingBottom: space.xxl }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} colors={[t.primary]} />}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+      <FadeIn from="down" style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
         <Image source={logo} style={{ width: 44, height: 44, borderRadius: 14 }} />
         <View style={{ flex: 1 }}>
           <Text style={[type.label, { color: t.muted }]}>{admin ? "DR.SEARCH Admin" : "DR.SEARCH Team"}</Text>
           <Text style={[type.title, { color: t.text, marginTop: 2 }]} numberOfLines={1}>Hi, {user?.fullName?.split(" ")[0]}</Text>
         </View>
-      </View>
+      </FadeIn>
 
-      <Hero>
+      <FadeIn delay={90} from="scale"><Hero>
         <Text style={[type.label, { color: t.onHeroMuted }]}>{admin ? "Active clients" : "Your clients"}</Text>
-        <Text style={{ color: t.white, fontSize: 52, fontWeight: "800", letterSpacing: -1.5 }}>{admin ? stats?.active_clients ?? "–" : clients.length}</Text>
+        <Text style={{ color: t.white, fontSize: 52, fontWeight: "800", letterSpacing: -1.5 }}>{big}</Text>
         {admin ? (
           <View style={{ flexDirection: "row", gap: space.xl, marginTop: space.xs }}>
-            <View><Text style={[type.title, { color: t.white }]}>{stats?.reviews ?? "–"}</Text><Text style={[type.caption, { color: t.onHeroMuted }]}>Reviews</Text></View>
-            <View><Text style={[type.title, { color: t.white }]}>{stats?.replies_published ?? "–"}</Text><Text style={[type.caption, { color: t.onHeroMuted }]}>Replies sent</Text></View>
-            <View><Text style={[type.title, { color: t.white }]}>{stats?.locations ?? "–"}</Text><Text style={[type.caption, { color: t.onHeroMuted }]}>Locations</Text></View>
+            <View><Text style={[type.title, { color: t.white }]}>{rv}</Text><Text style={[type.caption, { color: t.onHeroMuted }]}>Reviews</Text></View>
+            <View><Text style={[type.title, { color: t.white }]}>{rp}</Text><Text style={[type.caption, { color: t.onHeroMuted }]}>Replies sent</Text></View>
+            <View><Text style={[type.title, { color: t.white }]}>{lc}</Text><Text style={[type.caption, { color: t.onHeroMuted }]}>Locations</Text></View>
           </View>
         ) : null}
         <Pressable onPress={() => router.push("/clients")} accessibilityRole="button" style={{ marginTop: space.lg, alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6,
@@ -63,20 +66,20 @@ export default function Dashboard() {
           <Text style={[type.label, { color: t.white }]}>Open clients</Text>
           <Ionicons name="arrow-forward" size={16} color={t.white} />
         </Pressable>
-      </Hero>
+      </Hero></FadeIn>
 
       {admin && pending > 0 ? (
-        <Card onPress={() => router.push("/clients")} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+        <FadeIn delay={200} from="left"><Card onPress={() => router.push("/clients")} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
           <IconWell name="hourglass-outline" tone="attention" size={44} />
           <View style={{ flex: 1 }}>
             <Text style={[type.heading, { color: t.text }]}>{pending} repl{pending === 1 ? "y" : "ies"} awaiting approval</Text>
             <Text style={[type.caption, { color: t.muted, marginTop: 2 }]}>Review the AI drafts before they go live</Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={t.muted} />
-        </Card>
+        </Card></FadeIn>
       ) : null}
 
-      {admin && gcfg && ready ? (<>
+      {admin && gcfg && ready ? (<FadeIn delay={280} style={{ gap: space.lg }}>
         <SectionHeader title="Google API setup" />
         <Card>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
@@ -95,9 +98,9 @@ export default function Dashboard() {
             </View>
           ))}
         </Card>
-      </>) : null}
+      </FadeIn>) : null}
 
-      {admin && stats ? (<>
+      {admin && stats ? (<FadeIn delay={360} style={{ gap: space.lg }}>
         <SectionHeader title="Overview" />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
           <Stat icon="business-outline" label="Total clients" value={stats.total_clients} tone="brand" />
@@ -105,7 +108,7 @@ export default function Dashboard() {
           <Stat icon="checkmark-done-outline" label="Replies published" value={stats.replies_published} tone="success" />
           <Stat icon="sparkles-outline" label="AI tokens this month" value={stats.ai_tokens_this_month.toLocaleString("en-IN")} tone="rating" />
         </View>
-      </>) : null}
+      </FadeIn>) : null}
     </ScrollView>
   );
 }

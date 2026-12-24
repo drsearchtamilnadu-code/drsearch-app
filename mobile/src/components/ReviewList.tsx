@@ -4,6 +4,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { api, type Review } from "../lib/api";
 import { radius, space, type, useTheme } from "../lib/theme";
 import { Avatar, Badge, Button, Card, Chips, Empty, ErrorNotice, MockBanner, Stars } from "./ui";
+import { FadeIn, stagger } from "../lib/motion";
 
 const FILTERS = [["all", "All"], ["pending", "Pending"], ["negative", "Negative"], ["replied", "Replied"]] as const;
 
@@ -57,10 +58,11 @@ export function ReviewList({ clientId, canReply }: { clientId: string; canReply:
       </>}
       ListEmptyComponent={refreshing ? undefined : <Empty icon="chatbubbles-outline" title={filter === "all" ? "No reviews yet" : "Nothing here"}
         hint={filter === "all" ? "Connect Google and sync a location to see reviews here." : "No reviews match this filter."} />}
-      renderItem={({ item: r }) => {
+      renderItem={({ item: r, index }) => {
         const st = STATUS[r.reply_status] ?? STATUS.pending;
         const negative = r.star_rating <= 2;
         return (
+          <FadeIn key={`${r.id}-${filter}`} delay={stagger(index)}>
           <Card>
             {negative ? <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 4, backgroundColor: t.orange }} /> : null}
             <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
@@ -102,6 +104,7 @@ export function ReviewList({ clientId, canReply }: { clientId: string; canReply:
               </View>
             ) : null}
           </Card>
+          </FadeIn>
         );
       }}
     />
