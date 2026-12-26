@@ -4,6 +4,7 @@ import { query, pool } from "../db.js";
 import { requireAuth, verifyPassword } from "../auth/auth.js";
 import { HttpError } from "../lib/http.js";
 import { audit } from "../lib/audit.js";
+import { stopAllForDeletion } from "../services/billing.js";
 
 /** Signed-in account actions required by Google Play: delete my account, report AI content. */
 export const accountRouter = Router();
@@ -21,6 +22,16 @@ accountRouter.post("/account/delete", async (req, res) => {
   if (!u) throw new HttpError(404, "Account not found");
   if (!(await verifyPassword(password, u.password_hash))) throw new HttpError(401, "Wrong password");
   if (u.role === "super_admin") throw new HttpError(409, "The owner account can't be deleted from the app. Transfer ownership first or contact support.");
+  if (u.role === "client") {
+    const others = await query("SELECT 1 FROM users WHERE client_id=$1 AND id<>$2 LIMIT 1", [u.client_id, u.id]);
+    if (!others.rowCount) {
+      try { await stopAllForDeletion(u.client_id); }
+      catch (e) {
+        console.error("autopay stop before deletion", e);
+        throw new HttpError(502, "We couldn't stop your plan's automatic payments, so nothing was deleted. Please try again in a few minutes.");
+      }
+    }
+  }
   const db = await pool.connect();
   try {
     await db.query("BEGIN");

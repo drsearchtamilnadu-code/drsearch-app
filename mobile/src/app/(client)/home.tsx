@@ -7,6 +7,7 @@ import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { connectGoogle } from "../../lib/google";
 import { radius, shadow, space, type, useTheme } from "../../lib/theme";
+import { planBadge } from "../../lib/plan";
 import { Badge, Card, Chips, Hero, IconWell, MockBanner, SectionHeader, Stars, Stat, logo, type IconName } from "../../components/ui";
 import { FadeIn, SpringPressable, useCountUp } from "../../lib/motion";
 
@@ -147,7 +148,7 @@ export default function Home() {
           <Text style={[type.heading, { color: t.text }]}>{d?.subscription?.plan_name ?? "No plan yet"}</Text>
           <Text style={[type.caption, { color: t.muted, marginTop: 2 }]}>Internal statistics · not Google data</Text>
         </View>
-        <Badge label={d?.subscription?.status === "active" ? "Active" : "Not subscribed"} tone={d?.subscription?.status === "active" ? "success" : "rating"} />
+        <Badge {...planBadge(d?.subscription)} />
       </Card>
       </FadeIn>
     </ScrollView>

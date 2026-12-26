@@ -42,7 +42,19 @@ The free server sleeps when idle (first request takes about a minute). For alway
 | Google Cloud | Create a project, enable the Business Profile APIs, request API access, create an OAuth client (Web), add the redirect URL, configure the consent screen with scope `business.manage` | Connecting client profiles |
 | Expo / EAS | Free Expo account for cloud Android builds and signing | Building the `.aab` |
 | Google Play Console | Developer account, app listing, Data Safety form, privacy policy URL | Publishing |
-| Razorpay (Phase 7) | Merchant account and webhook secret | Subscriptions |
+| Razorpay | See "Payments (Razorpay)" below | Subscriptions |
+
+## Payments (Razorpay)
+Clients pay at `<server>/pay`, never inside the Android app. Do not link to `/pay` from the app, the policy pages or the Play listing (Google Play payments policy).
+
+1. Razorpay Dashboard, **Account & Settings > API keys**: generate a key. Put it in Render as `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`.
+2. **Account & Settings > Webhooks**: add `<server>/webhooks/razorpay` with a long random secret, and put the same secret in Render as `RAZORPAY_WEBHOOK_SECRET`.
+   Events: every `subscription.*` event.
+3. Live mode only: add the server's address to the websites registered in Razorpay, or live payments can be refused.
+
+Test and live mode have separate keys and webhooks. Try test mode first; test plans stop counting once live keys are set.
+Plans are created in Razorpay automatically from the `subscription_plans` table. After a price change, new subscribers pay the new price and existing ones keep theirs.
+Suspending a client does not stop their autopay: cancel it in the Razorpay Dashboard.
 
 ## Security rules
 - No Google or Claude secret is ever sent to the app. Google refresh tokens are encrypted at rest.

@@ -12,6 +12,11 @@ export const config = {
   claudeModel: process.env.CLAUDE_MODEL ?? "claude-opus-5-5",
   supportEmail: process.env.SUPPORT_EMAIL ?? "",
   gbpMode: (process.env.GBP_MODE ?? "mock") as "mock" | "live",
+  razorpay: {
+    keyId: process.env.RAZORPAY_KEY_ID ?? "",
+    keySecret: process.env.RAZORPAY_KEY_SECRET ?? "",
+    webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET ?? "",
+  },
   google: {
     clientId: process.env.GOOGLE_OAUTH_CLIENT_ID ?? "",
     clientSecret: process.env.GOOGLE_OAUTH_CLIENT_SECRET ?? "",

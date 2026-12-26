@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — Razorpay subscriptions
+
+- Server: web payment page at /pay. Clients sign in with their app login, choose a plan (monthly or yearly), pay by UPI or card through Razorpay, see payments and cancel.
+- Server: a plan becomes active only when Razorpay itself reports it active. Signed webhooks at /webhooks/razorpay keep renewals, failed payments and cancellations up to date, with an hourly check for missed webhooks.
+- Server: deleting a client account stops its automatic payments first.
+- App: the plan screen and Home show Active, Ending, Renewal failed, Paused or Ended. Still no prices or payment links in the app (Google Play payments policy).
+- Privacy policy and terms now cover plan payments.
+
 ## 1.0.0 (2026-12-26) — Google Play release prep
 
 - Server: public Privacy policy (/privacy), Terms (/terms) and Delete account or data (/delete-account, with a request form) pages.

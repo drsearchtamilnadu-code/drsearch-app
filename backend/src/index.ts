@@ -3,6 +3,8 @@ import { config } from "./config.js";
 import { migrate } from "./migrate.js";
 import { bootstrapAdmin } from "./bootstrap.js";
 import { runDuePosts } from "./services/content.js";
+import { reconcileSubscriptions } from "./services/billing.js";
+import { paymentsEnabled } from "./services/razorpay.js";
 
 await migrate();
 await bootstrapAdmin();
@@ -17,3 +19,8 @@ setInterval(async () => {
   catch (e) { console.error("post scheduler", e); }
   finally { running = false; }
 }, 60_000);
+
+// Once an hour, re-read subscriptions that a missed Razorpay webhook could have left out of date.
+setInterval(() => {
+  if (paymentsEnabled()) reconcileSubscriptions().catch((e) => console.error("subscription reconcile", e));
+}, 3_600_000);
