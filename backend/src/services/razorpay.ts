@@ -57,6 +57,24 @@ export const razorpay = {
   getPayment: (id: string) => call<RzpPayment>("GET", `/payments/${encodeURIComponent(id)}`),
 };
 
+let keyCheck: { at: number; result: Promise<"ok" | "rejected" | "unreachable"> } | null = null;
+const KEY_CHECK_MS = 60_000;
+
+/**
+ * Setup status for /health/payments: which settings exist, and whether Razorpay accepts the key pair.
+ * It never contains a key or secret. The check with Razorpay runs at most once a minute.
+ */
+export async function paymentsHealth() {
+  const { keyId, keySecret, webhookSecret } = config.razorpay;
+  const base = { mode: paymentsMode(), keyId: !!keyId, keySecret: !!keySecret, webhookSecret: !!webhookSecret, enabled: paymentsEnabled() };
+  if (!keyId || !keySecret) return { ...base, razorpay: "not_configured" };
+  if (!keyCheck || Date.now() - keyCheck.at > KEY_CHECK_MS) {
+    keyCheck = { at: Date.now(), result: call("GET", "/plans?count=1").then(() => "ok" as const, (e) =>
+      e instanceof RazorpayError && (e.upstreamStatus === 401 || e.upstreamStatus === 403) ? "rejected" as const : "unreachable" as const) };
+  }
+  return { ...base, razorpay: await keyCheck.result };
+}
+
 function hmacMatches(message: string | Buffer, secret: string, signature: string): boolean {
   if (!secret) return false;
   const want = Buffer.from(createHmac("sha256", secret).update(message).digest("hex"));
