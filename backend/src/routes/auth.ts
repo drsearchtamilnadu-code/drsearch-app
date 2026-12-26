@@ -4,6 +4,7 @@ import { z } from "zod";
 import { query } from "../db.js";
 import { requireAuth, signToken, verifyPassword } from "../auth/auth.js";
 import { HttpError } from "../lib/http.js";
+import { onboardingState } from "../services/signup.js";
 
 export const authRouter = Router();
 const loginLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 20 });
@@ -18,6 +19,6 @@ authRouter.post("/login", loginLimiter, async (req, res) => {
 });
 
 authRouter.get("/me", requireAuth, async (req, res) => {
-  const { rows } = await query("SELECT id, email, full_name, role, client_id FROM users WHERE id=$1", [req.user!.id]);
-  res.json(rows[0]);
+  const { rows } = await query("SELECT id, email, full_name, role, client_id, phone FROM users WHERE id=$1", [req.user!.id]);
+  res.json({ ...rows[0], ...(await onboardingState(req.user!.id)) });
 });

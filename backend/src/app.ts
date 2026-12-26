@@ -12,8 +12,14 @@ import { config } from "./config.js";
 import { publicRouter } from "./routes/public.js";
 import { payRouter, razorpayWebhookRouter } from "./routes/pay.js";
 import { accountRouter } from "./routes/account.js";
+import { playBillingRouter } from "./routes/playBilling.js";
+import { googlePlayApi, type PlayApi } from "./services/playBilling.js";
+import { googleSignInRouter } from "./routes/googleSignIn.js";
+import { verifyGoogleIdToken, type VerifyGoogle } from "./services/signup.js";
 
-export function createApp(ai: AiClient = new ClaudeClient(), content: ContentAi = new ClaudeContent()) {
+export interface AppDeps { play?: PlayApi; verifyGoogle?: VerifyGoogle }
+
+export function createApp(ai: AiClient = new ClaudeClient(), content: ContentAi = new ClaudeContent(), deps: AppDeps = {}) {
   const app = express();
   app.set("trust proxy", 1); // behind the host's load balancer, so rate limits see real client IPs
   app.use(helmet());
@@ -22,7 +28,9 @@ export function createApp(ai: AiClient = new ClaudeClient(), content: ContentAi 
   app.use(express.json({ limit: "200kb" }));
   app.get("/health", (_req, res) => res.json({ ok: true, gbpMode: config.gbpMode }));
   app.use(publicRouter);
+  app.use(playBillingRouter(deps.play ?? googlePlayApi())); // before payRouter: guards /pay/subscribe
   app.use(payRouter);
+  app.use("/auth", googleSignInRouter(deps.verifyGoogle ?? verifyGoogleIdToken));
   app.use("/auth", authRouter);
   app.use("/admin", adminRouter);
   app.use(oauthCallbackRouter());

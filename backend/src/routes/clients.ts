@@ -15,10 +15,11 @@ import { draftReply, getSettings, publishReply, syncLocationReviews } from "../s
 import { currentSubscription, paymentHistory } from "../services/billing.js";
 import { paymentsEnabled } from "../services/razorpay.js";
 import type { AiClient } from "../ai/reviewReply.js";
+import { requirePlan } from "../services/signup.js";
 
 export function clientsRouter(ai: AiClient) {
   const r = Router();
-  r.use(requireAuth);
+  r.use(requireAuth, requirePlan);
 
   r.get("/clients", async (req, res) => {
     const ids = await accessibleClientIds(req.user!);

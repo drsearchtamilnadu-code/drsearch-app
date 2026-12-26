@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { query } from "../db.js";
 import { requireAuth } from "../auth/auth.js";
+import { requirePlan } from "../services/signup.js";
 import { assertClientAccess, clientIdForLocation } from "../auth/access.js";
 import { HttpError } from "../lib/http.js";
 import { audit } from "../lib/audit.js";
@@ -34,7 +35,7 @@ async function postForUser(req: any, id: string) {
 /** Phase 5 and 6: AI posts with scheduling, keyword assistant, Services section editor. */
 export function contentRouter(ai: ContentAi) {
   const r = Router();
-  r.use(requireAuth);
+  r.use(requireAuth, requirePlan);
 
   // ---------- Posts ----------
   r.get("/clients/:id/posts", async (req, res) => {

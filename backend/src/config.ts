@@ -17,7 +17,15 @@ export const config = {
     keySecret: process.env.RAZORPAY_KEY_SECRET ?? "",
     webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET ?? "",
   },
+  play: {
+    packageName: process.env.PLAY_PACKAGE_NAME ?? "in.drsearch.app",
+    productId: process.env.PLAY_PRODUCT_ID ?? "drsearch_plan_999",
+    serviceAccountJson: process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON ?? "",
+    rtdnSecret: process.env.PLAY_RTDN_SECRET ?? "",
+  },
   google: {
+    /** OAuth client IDs whose Google ID tokens the app may send (comma separated: web client, Android client). */
+    signinClientIds: (process.env.GOOGLE_SIGNIN_CLIENT_IDS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
     clientId: process.env.GOOGLE_OAUTH_CLIENT_ID ?? "",
     clientSecret: process.env.GOOGLE_OAUTH_CLIENT_SECRET ?? "",
     redirectUrl: process.env.GOOGLE_OAUTH_REDIRECT_URL ?? "",
