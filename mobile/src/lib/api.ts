@@ -7,6 +7,9 @@ import { demoApi } from "./demo";
 
 let token: string | null = null;
 let demo = false;
+/** Public pages Google Play links to (served by our backend). */
+export const LEGAL = { privacy: `${BASE}/privacy`, terms: `${BASE}/terms`, deleteAccount: `${BASE}/delete-account` };
+
 export const setDemo = (on: boolean) => { demo = on; };
 export const isDemo = () => demo;
 export const setToken = (t: string | null) => { token = t; };

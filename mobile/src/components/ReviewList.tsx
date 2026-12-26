@@ -5,6 +5,7 @@ import { api, type Review } from "../lib/api";
 import { radius, space, type, useTheme } from "../lib/theme";
 import { Avatar, Badge, Button, Card, Chips, Empty, ErrorNotice, MockBanner, Stars } from "./ui";
 import { FadeIn, stagger } from "../lib/motion";
+import { ReportAi } from "./ReportAi";
 
 const FILTERS = [["all", "All"], ["pending", "Pending"], ["negative", "Negative"], ["replied", "Replied"]] as const;
 
@@ -87,6 +88,7 @@ export function ReviewList({ clientId, canReply }: { clientId: string; canReply:
                   <Text style={[type.caption, { color: t.muted, marginTop: 2 }]}>Held for review: {r.latest_reply.needs_review_reason}</Text>
                 ) : null}
                 <Text style={[type.body, { color: t.text, marginTop: space.xs }]}>{r.latest_reply.reply_text}</Text>
+                {r.latest_reply.status !== "published" ? <ReportAi kind="review_reply" content={r.latest_reply.reply_text} /> : null}
               </View>
             ) : null}
             {canReply && r.reply_status !== "published" ? (

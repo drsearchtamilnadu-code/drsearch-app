@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useAuth } from "../../lib/auth";
 import { space, type, useTheme } from "../../lib/theme";
 import { Avatar, Badge, Button, Card } from "../../components/ui";
+import { AccountLegal } from "../../components/AccountLegal";
 
 export default function Account() {
   const t = useTheme();
@@ -15,6 +16,7 @@ export default function Account() {
         <Text style={[type.caption, { color: t.muted, marginTop: 2 }]}>{user?.email}</Text>
         <View style={{ marginTop: space.md }}><Badge label={user?.role === "super_admin" ? "Super admin" : "Employee"} tone="brand" /></View>
       </Card>
+      <View style={{ gap: space.md }}><AccountLegal /></View>
       <Button title="Sign out" icon="log-out-outline" variant="secondary" onPress={async () => { await signOut(); router.replace("/login"); }} />
     </ScrollView>
   );

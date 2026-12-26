@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0 (2026-12-26) — Google Play release prep
+
+- Server: public Privacy policy (/privacy), Terms (/terms) and Delete account or data (/delete-account, with a request form) pages.
+- Server: POST /account/delete (password required; a client's whole workspace is removed; the owner account is protected) and POST /ai-reports.
+- App: Profile and staff Account screens now have Privacy policy, Terms of use and Delete account.
+- App: "Report AI content" on AI reply drafts and AI posts (Google Play AI-generated content policy).
+- App: the plan screen shows the current plan only. No prices, plan picker or outside payment links (Google Play payments policy).
+- Android: only the INTERNET permission is requested (storage, overlay and vibrate permissions are blocked). Production builds are app bundles with automatic version codes.
+- Store listing graphics and screenshots in docs/play-store, and the Play Console answer sheet in docs/PLAY-CONSOLE.md.
+
 ## 0.9.0 (2026-12-24)
 
 - App: smooth animations throughout. Screens and list items fade and slide in one after another, buttons and cards spring when tapped, numbers count up, progress bars fill, hero backgrounds drift, tab icons pop when selected, the New post button glows, and loading shows a breathing logo.

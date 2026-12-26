@@ -140,7 +140,7 @@ export default function Home() {
       </FadeIn>
 
       <FadeIn delay={560} style={{ gap: space.lg }}>
-      <SectionHeader title="Your plan" action="See plans" onAction={() => router.push("/billing")} />
+      <SectionHeader title="Your plan" action="Details" onAction={() => router.push("/billing")} />
       <Card style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
         <IconWell name="diamond-outline" tone="brand" size={44} />
         <View style={{ flex: 1 }}>

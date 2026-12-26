@@ -7,6 +7,7 @@ import { space, type, useTheme } from "../../lib/theme";
 import { Badge, Button, Card, Chips, ErrorNotice, Field, Hero, Loading, Notice, SectionHeader } from "../../components/ui";
 import { TOPIC_LABEL, when } from "../../lib/posts";
 import { FadeIn } from "../../lib/motion";
+import { ReportAi } from "../../components/ReportAi";
 
 const TOPICS = [["STANDARD", "Update"], ["OFFER", "Offer"], ["EVENT", "Event"]] as const;
 const CTAS = [["NONE", "No button"], ["CALL", "Call"], ["BOOK", "Book"], ["LEARN_MORE", "Learn more"], ["ORDER", "Order"], ["SHOP", "Shop"], ["SIGN_UP", "Sign up"]] as const;
@@ -128,6 +129,7 @@ export default function PostEditor() {
         {post?.source === "ai" ? <Badge label="Written with AI" tone="primary" /> : null}
         {post?.is_mock ? <Badge label="Sample data" tone="rating" /> : null}
       </View>
+      {post?.source === "ai" && post.status !== "published" ? <ReportAi kind="post" content={f.summary || post.summary || ""} clientId={cid} /> : null}
       {post?.needs_review_reason ? <Notice tone="attention" text={`Please check this draft: ${post.needs_review_reason}. Edit it, or publish if you are sure it is correct.`} /> : null}
       {post?.status === "failed" && post.error ? <ErrorNotice text={`Google did not accept this post: ${post.error}`} /> : null}
       {error ? <ErrorNotice text={error} /> : null}

@@ -4,6 +4,7 @@ import { useAuth } from "../../lib/auth";
 import { space, type, useTheme } from "../../lib/theme";
 import { Avatar, Badge, Button, Card, MenuGroup, MenuRow, SectionHeader } from "../../components/ui";
 import { FadeIn } from "../../lib/motion";
+import { AccountLegal } from "../../components/AccountLegal";
 
 export default function Profile() {
   const t = useTheme();
@@ -24,7 +25,7 @@ export default function Profile() {
         <MenuRow icon="storefront-outline" label="Business information" onPress={() => router.push("/business")} />
         <MenuRow icon="link-outline" label="Google connection" onPress={() => router.push("/google")} />
         <MenuRow icon="flash-outline" label="Reply automation" onPress={() => router.push("/automation")} />
-        <MenuRow icon="card-outline" label="Subscription & invoices" onPress={() => router.push("/billing")} last />
+        <MenuRow icon="card-outline" label="Your plan" onPress={() => router.push("/billing")} last />
       </MenuGroup>
       </FadeIn>
       <FadeIn delay={200} style={{ gap: space.md }}>
@@ -34,6 +35,7 @@ export default function Profile() {
         <MenuRow icon="notifications-outline" label="Notifications" badge="Soon" last />
       </MenuGroup>
       </FadeIn>
+      <FadeIn delay={300} style={{ gap: space.md }}><AccountLegal /></FadeIn>
       <View style={{ marginTop: space.md }}>
         <Button title="Sign out" icon="log-out-outline" variant="secondary" onPress={async () => { await signOut(); router.replace("/login"); }} />
       </View>

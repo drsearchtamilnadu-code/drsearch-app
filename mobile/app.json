@@ -16,7 +16,13 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "in.drsearch.app",
-      "primaryColor": "#073B8F"
+      "primaryColor": "#073B8F",
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.VIBRATE"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -53,6 +59,7 @@
         "projectId": "d54b7bb5-b768-4ab8-94a5-20edf4cbd908"
       }
     },
-    "owner": "drsearchtamilnadu"
+    "owner": "drsearchtamilnadu",
+    "description": "Manage your Google Business Profile reviews, AI replies, posts and services with DR.SEARCH."
   }
 }

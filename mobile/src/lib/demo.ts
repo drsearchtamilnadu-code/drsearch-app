@@ -129,6 +129,11 @@ export async function demoApi(method: string, path: string, body: any): Promise<
   path = path.split("?")[0] === "/clients" ? "/clients" : path;
   const cid = current?.clientId ?? "";
   if (path === "/auth/me") return current;
+  if (path === "/ai-reports") return { ok: true };
+  if (path === "/account/delete") {
+    if (current?.role === "super_admin") throw new Error("The owner account can't be deleted from the app.");
+    return { deleted: true }; // demo data resets on sign-out anyway
+  }
   if (path === "/clients") return current?.role === "client" ? clients.filter((c) => c.id === cid) : visible();
   const qs = new URLSearchParams(path.split("?")[1] ?? "");
   if (p[0] === "clients" && p[2] === "dashboard") {
