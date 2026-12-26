@@ -7,12 +7,14 @@ import { useAuth } from "../../lib/auth";
 import { native } from "../../lib/motion";
 import { FadeIn } from "../../lib/motion";
 import { palette, space, type, useTheme } from "../../lib/theme";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../../components/ui";
 
 /** Shown once the plan is confirmed: a short celebration, then the dashboard. */
 export default function Welcome() {
   const t = useTheme();
   const { user } = useAuth();
+  const insets = useSafeAreaInsets();
   const pop = useRef(new Animated.Value(0)).current;
   const ring = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -24,7 +26,7 @@ export default function Welcome() {
   const dots = [[-110, -90, palette.gold], [120, -60, palette.orange], [-90, 110, palette.success], [100, 120, palette.white], [0, -140, palette.white]] as const;
 
   return (
-    <LinearGradient colors={t.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: space.xl }}>
+    <LinearGradient colors={t.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: space.xl, paddingBottom: space.xl + insets.bottom }}>
       <View style={{ width: 160, height: 160, alignItems: "center", justifyContent: "center" }}>
         <Animated.View style={{ position: "absolute", width: 160, height: 160, borderRadius: 80, borderWidth: 3, borderColor: "#FFFFFF66",
           opacity: ring.interpolate({ inputRange: [0, 1], outputRange: [0.8, 0] }), transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1.4] }) }] }} />

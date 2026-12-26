@@ -6,12 +6,14 @@ import * as WebBrowser from "expo-web-browser";
 import { api, LEGAL } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { palette, space, type, useTheme } from "../lib/theme";
-import { Button, Card, ErrorNotice, Field, Notice } from "../components/ui";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Button, Card, ErrorNotice, Field, Notice, StatusBarShield } from "../components/ui";
 
 /** In-app account deletion (Google Play requirement). Asks for the password, then a second confirm. */
 export default function DeleteAccount() {
   const t = useTheme();
   const { user, signOut } = useAuth();
+  const insets = useSafeAreaInsets();
   const [password, setPassword] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -32,7 +34,9 @@ export default function DeleteAccount() {
   };
 
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, paddingTop: space.xxl, gap: space.lg }}>
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+    <StatusBarShield />
+    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, paddingTop: insets.top + space.lg, paddingBottom: insets.bottom + space.xl, gap: space.lg }}>
       <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Back" style={{ flexDirection: "row", alignItems: "center", gap: space.xs, minHeight: 44 }}>
         <Ionicons name="chevron-back" size={22} color={t.navActive} />
         <Text style={[type.label, { color: t.navActive }]}>Back</Text>
@@ -70,5 +74,6 @@ export default function DeleteAccount() {
       )}
       <Button title="Delete on the web instead" icon="open-outline" variant="ghost" onPress={() => WebBrowser.openBrowserAsync(LEGAL.deleteAccount)} />
     </ScrollView>
+    </View>
   );
 }

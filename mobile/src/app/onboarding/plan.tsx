@@ -8,7 +8,8 @@ import { useAuth } from "../../lib/auth";
 import { payWithGooglePlay, payWithRazorpay, waitForActive, type PayResult } from "../../lib/checkout";
 import { palette, radius, shadow, space, type, useTheme } from "../../lib/theme";
 import { FadeIn, SpringPressable, stagger } from "../../lib/motion";
-import { Button, ErrorNotice, type IconName } from "../../components/ui";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Button, ErrorNotice, StatusBarShield, type IconName } from "../../components/ui";
 import { OnboardingHeader } from "../../components/OnboardingHeader";
 import { WhatsAppCard } from "../../components/WhatsApp";
 
@@ -25,6 +26,7 @@ type Method = "razorpay" | "play";
 export default function ChoosePlan() {
   const t = useTheme();
   const { user, refresh, signOut } = useAuth();
+  const insets = useSafeAreaInsets();
   const [method, setMethod] = useState<Method>("razorpay");
   const [play, setPlay] = useState<{ enabled: boolean; productId: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -81,7 +83,9 @@ export default function ChoosePlan() {
   };
 
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ flexGrow: 1 }}>
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+    <StatusBarShield color={palette.royal} />
+    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom }}>
       <OnboardingHeader step={2} title="Start your plan" subtitle="One simple plan with everything included." />
       <View style={{ marginTop: -36, paddingHorizontal: space.lg, gap: space.lg, paddingBottom: space.xxl }}>
         <FadeIn from="scale" delay={160}>
@@ -143,5 +147,6 @@ export default function ChoosePlan() {
         </Pressable>
       </View>
     </ScrollView>
+    </View>
   );
 }

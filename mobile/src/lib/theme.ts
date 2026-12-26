@@ -76,14 +76,15 @@ export const shadow: ViewStyle = {
  * Shared navigator styling. Light, flat headers that blend into the page; a white tab bar where
  * Deep Royal Blue marks the active tab (navigation colour), so the brand reads without heavy bars.
  */
-export function navOptions(t: Theme) {
+/** Header and tab bar styles. `bottom` is the system navigation bar height, so tabs sit above Android's buttons. */
+export function navOptions(t: Theme, bottom = 0) {
   return {
     headerStyle: { backgroundColor: t.bg },
     headerShadowVisible: false,
     headerTintColor: t.text,
     headerTitleStyle: { fontWeight: "800" as const, fontSize: 20, color: t.text },
     headerTitleAlign: "left" as const,
-    tabBarStyle: { backgroundColor: t.card, borderTopWidth: 0, height: 68, paddingBottom: 10, paddingTop: 8, ...shadow, shadowOffset: { width: 0, height: -4 } },
+    tabBarStyle: { backgroundColor: t.card, borderTopWidth: 0, height: 68 + bottom, paddingBottom: 10 + bottom, paddingTop: 8, ...shadow, shadowOffset: { width: 0, height: -4 } },
     tabBarActiveTintColor: t.navActive,
     tabBarInactiveTintColor: t.muted,
     tabBarLabelStyle: { fontSize: 11, fontWeight: "700" as const },

@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { PopIcon } from "../../lib/motion";
 import { Redirect } from "expo-router";
 import { Tabs } from "expo-router/tabs";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../lib/auth";
 import { navOptions, useTheme } from "../../lib/theme";
 import { BackButton } from "../../components/BackButton";
@@ -14,13 +15,14 @@ const hidden = (title: string) => ({ href: null, title, headerLeft: () => <BackB
 export default function ClientTabs() {
   const { user } = useAuth();
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   if (!user) return <Redirect href="/login" />;
   if (user.role !== "client") return <Redirect href="/dashboard" />;
   // Signed up in the app but not finished: the dashboard opens only after the mobile number and a running plan.
   if (user.needsProfile) return <Redirect href="/onboarding/profile" />;
   if (user.needsPlan) return <Redirect href="/onboarding/plan" />;
   return (
-    <Tabs screenOptions={{ ...navOptions(t), sceneStyle: { backgroundColor: t.bg } }}>
+    <Tabs screenOptions={{ ...navOptions(t, insets.bottom), sceneStyle: { backgroundColor: t.bg } }}>
       <Tabs.Screen name="home" options={{ title: "Home", headerShown: false, tabBarIcon: icon("home") }} />
       <Tabs.Screen name="reviews" options={{ title: "Reviews", tabBarIcon: icon("star") }} />
       <Tabs.Screen name="posts" options={{ title: "Posts", tabBarIcon: icon("megaphone") }} />

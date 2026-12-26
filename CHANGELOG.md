@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 (2026-12-26)
+
+- App: the tab bar and screens now sit above Android's navigation buttons, and a solid strip keeps content out from under the status bar.
+- App: the sign-in screen shows only "Continue with Google" and the three steps (mobile number, ₹999 plan, dashboard). The demo list is gone. Email sign-in for the DR.SEARCH team is a small "DR.SEARCH team login" link at the bottom.
+
 ## 1.1.0 (2026-12-26) — New client sign-up and ₹999 plan
 
 - App: "Continue with Google" sign-in. A new person gets a client account straight away. Email sign-in stays for the DR.SEARCH team.

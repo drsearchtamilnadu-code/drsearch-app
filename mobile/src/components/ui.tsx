@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ViewStyle } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import { radius, shadow, space, type, useTheme, type Theme } from "../lib/theme";
@@ -266,4 +267,15 @@ export function Field({ label, value, onChangeText, multiline, maxLength, keyboa
       {hint ? <Text style={[type.caption, { color: t.muted, marginTop: space.xs }]}>{hint}</Text> : null}
     </View>
   );
+}
+
+/**
+ * Solid strip behind the status bar. Android draws apps edge to edge, so without it
+ * scrolled content shows through under the clock and battery icons.
+ */
+export function StatusBarShield({ color }: { color?: string }) {
+  const t = useTheme();
+  const { top } = useSafeAreaInsets();
+  if (!top) return null;
+  return <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: top, backgroundColor: color ?? t.bg, zIndex: 10 }} />;
 }

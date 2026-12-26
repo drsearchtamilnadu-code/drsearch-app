@@ -4,15 +4,17 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Redirect, router } from "expo-router";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
-import { radius, shadow, space, type, useTheme } from "../../lib/theme";
+import { palette, radius, shadow, space, type, useTheme } from "../../lib/theme";
 import { FadeIn } from "../../lib/motion";
-import { Button, ErrorNotice, Field } from "../../components/ui";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Button, ErrorNotice, Field, StatusBarShield } from "../../components/ui";
 import { OnboardingHeader } from "../../components/OnboardingHeader";
 
 /** Step 1 after Google sign-in: name, business and mobile number (saved on the customer record). */
 export default function CreateAccount() {
   const t = useTheme();
   const { user, refresh, signOut } = useAuth();
+  const insets = useSafeAreaInsets();
   const [name, setName] = useState(user?.fullName ?? "");
   const [business, setBusiness] = useState("");
   const [city, setCity] = useState("");
@@ -35,7 +37,8 @@ export default function CreateAccount() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+      <StatusBarShield color={palette.royal} />
+      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom }} keyboardShouldPersistTaps="handled">
         <OnboardingHeader step={1} title="Create your account" subtitle={`Welcome${user.fullName ? `, ${user.fullName.split(" ")[0]}` : ""}! Tell us about your business.`} />
         <FadeIn delay={200} distance={40} style={{ flex: 1, marginTop: -36, backgroundColor: t.bg, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space.xl }}>
           <View style={[shadow, { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.lg, backgroundColor: t.card, marginBottom: space.xl }]}>
