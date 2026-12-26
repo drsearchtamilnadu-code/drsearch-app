@@ -203,10 +203,10 @@ Why "Shared: No": publishing a reply or post to Google happens because the user 
 
 ## 6. Testing and release
 
-New **personal** developer accounts must run a **closed test with at least 12 testers for 14 days** before Production unlocks. Organisation accounts can go straight to Production. Use whatever your dashboard shows.
+DR.SEARCH publishes from an **organisation** developer account, so the "12 testers for 14 days" closed-test rule (personal accounts only) does not apply. You can release straight to Production. A short **Internal testing** release first is still recommended, so you can install the Play-signed build and check Google sign-in and payments before the public sees it.
 
-1. Test and release → Testing → **Closed testing** → Create track (or use "Alpha") → Testers: add an email list of at least 12 Gmail addresses → copy the opt-in link and share it.
-2. **Create new release** → upload the `.aab` (link in the chat) → Release name `1.0.0 (2)`.
+1. Optional check: Test and release → Testing → **Internal testing** → Testers: add your own Gmail addresses → release the `.aab` there and install it from the opt-in link. Then copy the **App signing key certificate SHA-1** (Protected with Play → Play Store protection → Manage Play app signing) and send it to Claude, so Google sign-in also works for Play installs.
+2. Test and release → **Production** → **Create new release** → upload the `.aab` (link in the chat) → Release name `1.0.0 (2)`.
 3. Release notes:
 ```
 <en-US>
