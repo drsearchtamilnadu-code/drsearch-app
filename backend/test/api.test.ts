@@ -160,7 +160,8 @@ test("business info can be edited by the client and is validated", async () => {
 
 test("plans list and subscription status never claim an active plan without payment", async () => {
   const p = await request(app).get("/plans").set(as("a")).expect(200);
-  assert.deepEqual(p.body.map((x: any) => x.code), ["starter", "growth", "premium"]);
+  assert.deepEqual(p.body.map((x: any) => x.code), ["starter"]);
+  assert.deepEqual([p.body[0].monthly_price_inr, p.body[0].annual_price_inr], [999, null]);
   const s = await request(app).get(`/clients/${ids.a}/subscription`).set(as("a")).expect(200);
   assert.equal(s.body.subscription, null);
   assert.equal(s.body.paymentsEnabled, false);

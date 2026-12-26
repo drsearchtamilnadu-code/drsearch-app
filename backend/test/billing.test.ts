@@ -67,6 +67,8 @@ before(async () => {
   await migrate();
   const org = await query("INSERT INTO organizations(name) VALUES ('DR.SEARCH') RETURNING id");
   await query("INSERT INTO users(organization_id,email,password_hash,full_name,role) VALUES ($1,'admin@test.in',$2,'Admin','super_admin')", [org.rows[0].id, await hashPassword(PW)]);
+  // A second plan with a yearly price, to cover switching plans and yearly billing.
+  await query("INSERT INTO subscription_plans(code, name, monthly_price_inr, annual_price_inr, location_limit, features) VALUES ('growth', 'Growth', 2499, 24990, 3, '{}')");
   tok.admin = await login("admin@test.in");
   for (const n of ["a", "b", "c", "d"]) {
     const r = await request(app).post("/admin/clients").set(as("admin")).send({ businessName: `Shop ${n}`, contactName: `Owner ${n}`, email: `${n}@c.in`, password: PW }).expect(201);
@@ -94,6 +96,7 @@ test("only signed-in clients can subscribe", async () => {
   await request(app).post("/pay/subscribe").send({ plan: "starter", cycle: "monthly" }).expect(401);
   await subscribe("admin").expect(403);
   await subscribe("a", "nope").expect(404);
+  await subscribe("a", "starter", "annual").expect(404); // no yearly option
 });
 
 test("starting checkout charges the server's price and activates nothing", async () => {

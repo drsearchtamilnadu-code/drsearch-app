@@ -2,9 +2,10 @@
 
 ## Unreleased — Razorpay subscriptions
 
-- Server: web payment page at /pay. Clients sign in with their app login, choose a plan (monthly or yearly), pay by UPI or card through Razorpay, see payments and cancel.
+- Server: web payment page at /pay. Clients sign in with their app login, pay by UPI or card through Razorpay, see payments and cancel.
 - Server: a plan becomes active only when Razorpay itself reports it active. Signed webhooks at /webhooks/razorpay keep renewals, failed payments and cancellations up to date, with an hourly check for missed webhooks.
 - Server: deleting a client account stops its automatic payments first.
+- Plans: one plan only, Starter at ₹999 a month. Growth, Premium and yearly billing are removed.
 - Server: /staff page where the admin signs in, adds clients and sees each client's plan.
 - App: the plan screen and Home show Active, Ending, Renewal failed, Paused or Ended. Still no prices or payment links in the app (Google Play payments policy).
 - Privacy policy and terms now cover plan payments.
