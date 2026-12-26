@@ -18,7 +18,7 @@ export function googleSignInRouter(verify: VerifyGoogle) {
     const user = { id: u.id, role: u.role, organizationId: u.organization_id, clientId: u.client_id };
     res.json({
       token: signToken(user), created,
-      user: { id: u.id, email: u.email, fullName: u.full_name, role: u.role, clientId: u.client_id, phone: u.phone, ...(await onboardingState(u.id)) },
+      user: { id: u.id, email: u.email, fullName: u.full_name, role: u.role, clientId: u.client_id, phone: u.phone, google: true, ...(await onboardingState(u.id)) },
     });
   });
   return r;

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 (2026-12-26) — New client sign-up and ₹999 plan
+
+- App: "Continue with Google" sign-in. A new person gets a client account straight away. Email sign-in stays for the DR.SEARCH team.
+- App: "Create your account" step (name, business, city, mobile number). The mobile number is saved on the user and the client record.
+- App: "Start your plan" step: one plan, ₹999 a month, paid with Razorpay (native checkout: UPI, cards, net banking) or Google Play. The dashboard opens only after the server confirms the plan, then a short "You're all set" screen.
+- App: WhatsApp contact (+91 90808 86965) with the WhatsApp logo on the sign-up steps, Home, Profile and Your plan.
+- App: Google sign-in accounts delete by typing DELETE (they have no password).
+- Server: POST /auth/google, PUT /account/profile, a lock that keeps unpaid self-signed-up clients out of the dashboard (402), Google Play purchase checks (/billing/play/verify) and Play notifications (/webhooks/google-play). Staff-added clients are not asked to pay.
+
 ## Unreleased — Razorpay subscriptions
 
 - Server: web payment page at /pay. Clients sign in with their app login, pay by UPI or card through Razorpay, see payments and cancel.

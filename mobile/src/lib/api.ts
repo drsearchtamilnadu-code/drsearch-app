@@ -29,7 +29,14 @@ export async function api<T = any>(path: string, init: { method?: string; body?:
 }
 
 export type Role = "super_admin" | "employee" | "client";
-export interface User { id: string; email: string; fullName: string; role: Role; clientId: string | null }
+export interface User {
+  id: string; email: string; fullName: string; role: Role; clientId: string | null;
+  phone?: string | null;
+  /** Signed in with Google (no password). */
+  google?: boolean;
+  /** Set for clients who signed up in the app: still to add a mobile number / start the plan. */
+  needsProfile?: boolean; needsPlan?: boolean;
+}
 export interface Review {
   id: string; reviewer_name: string | null; star_rating: number; comment: string | null; review_time: string;
   reply_status: string; location_title: string; is_mock: boolean;

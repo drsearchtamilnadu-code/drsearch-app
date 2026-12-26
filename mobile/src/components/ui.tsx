@@ -241,9 +241,11 @@ export function MenuRow({ icon, label, onPress, badge, tone, last }: { icon: Ico
 }
 
 /** Labelled text input: soft filled field, Electric Blue focus ring. */
-export function Field({ label, value, onChangeText, multiline, maxLength, keyboardType, placeholder, hint, secure, icon }: {
+export function Field({ label, value, onChangeText, multiline, maxLength, keyboardType, placeholder, hint, secure, icon, prefix }: {
   label: string; value: string; onChangeText(v: string): void; multiline?: boolean; maxLength?: number;
   keyboardType?: "default" | "phone-pad" | "url" | "email-address"; placeholder?: string; hint?: string; secure?: boolean; icon?: IconName;
+  /** Fixed text before the input, e.g. "+91". */
+  prefix?: string;
 }) {
   const t = useTheme();
   const [focus, setFocus] = useState(false);
@@ -253,7 +255,8 @@ export function Field({ label, value, onChangeText, multiline, maxLength, keyboa
       <View style={{ flexDirection: "row", alignItems: multiline ? "flex-start" : "center", gap: space.sm, borderWidth: 1.5,
         borderColor: focus ? t.primary : "transparent", backgroundColor: focus ? t.card : t.subtle, borderRadius: radius.md, paddingHorizontal: space.lg }}>
         {icon ? <Ionicons name={icon} size={18} color={focus ? t.primary : t.muted} style={multiline ? { marginTop: 14 } : undefined} /> : null}
-        <TextInput value={value} onChangeText={onChangeText} multiline={multiline} maxLength={maxLength} keyboardType={keyboardType}
+        {prefix ? <Text style={[type.body, { color: t.text, fontWeight: "700" }]}>{prefix}</Text> : null}
+        <TextInput accessibilityLabel={label} value={value} onChangeText={onChangeText} multiline={multiline} maxLength={maxLength} keyboardType={keyboardType}
           secureTextEntry={secure} placeholder={placeholder} placeholderTextColor={t.muted}
           autoCapitalize={keyboardType === "url" || keyboardType === "email-address" ? "none" : "sentences"}
           onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}

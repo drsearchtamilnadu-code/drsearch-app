@@ -50,14 +50,17 @@
             "backgroundColor": "#071A3D"
           }
         }
-      ]
+      ],
+      "expo-iap"
     ],
     "scheme": "drsearch",
     "extra": {
       "apiUrl": "https://drsearch-app.onrender.com",
       "eas": {
         "projectId": "d54b7bb5-b768-4ab8-94a5-20edf4cbd908"
-      }
+      },
+      "googleWebClientId": "",
+      "whatsapp": "919080886965"
     },
     "owner": "drsearchtamilnadu",
     "description": "Manage your Google Business Profile reviews, AI replies, posts and services with DR.SEARCH."

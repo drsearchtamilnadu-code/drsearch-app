@@ -16,6 +16,9 @@ export default function ClientTabs() {
   const t = useTheme();
   if (!user) return <Redirect href="/login" />;
   if (user.role !== "client") return <Redirect href="/dashboard" />;
+  // Signed up in the app but not finished: the dashboard opens only after the mobile number and a running plan.
+  if (user.needsProfile) return <Redirect href="/onboarding/profile" />;
+  if (user.needsPlan) return <Redirect href="/onboarding/plan" />;
   return (
     <Tabs screenOptions={{ ...navOptions(t), sceneStyle: { backgroundColor: t.bg } }}>
       <Tabs.Screen name="home" options={{ title: "Home", headerShown: false, tabBarIcon: icon("home") }} />

@@ -2,14 +2,26 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { api, setDemo, setToken, type Role, type User } from "./api";
-import { demoSignIn } from "./demo";
+import { demoSignIn, demoSignUp } from "./demo";
+import { googleIdToken, googleSignOut } from "./googleSignIn";
 
 // SecureStore has no web implementation; the web preview keeps no session.
 const store = Platform.OS === "web"
   ? { getItemAsync: async (_k: string) => null as string | null, setItemAsync: async (_k: string, _v: string) => {}, deleteItemAsync: async (_k: string) => {} }
   : SecureStore;
 
-interface AuthState { user: User | null; loading: boolean; signIn(email: string, password: string): Promise<void>; signInDemo(role: Role): void; signOut(): Promise<void> }
+interface AuthState {
+  user: User | null; loading: boolean;
+  signIn(email: string, password: string): Promise<void>;
+  /** Google sign-in. Returns false if the person closed the account picker. New people get a client account. */
+  signInWithGoogle(): Promise<boolean>;
+  signInDemo(role: Role): void;
+  /** Demo of the new-client flow (Google sign-up, mobile number, plan). */
+  signUpDemo(): void;
+  /** Re-reads the account from the server, e.g. after the mobile number is saved or the plan starts. */
+  refresh(): Promise<User | null>;
+  signOut(): Promise<void>;
+}
 const Ctx = createContext<AuthState>(null as unknown as AuthState);
 const KEY = "drsearch.session";
 
@@ -23,7 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (saved) {
         const { token, user } = JSON.parse(saved);
         setToken(token);
-        try { await api("/auth/me"); setUser(user); } catch { await store.deleteItemAsync(KEY); setToken(null); }
+        try { const me = await api<any>("/auth/me"); setUser(fromMe(me, user)); } catch { await store.deleteItemAsync(KEY); setToken(null); }
       }
       setLoading(false);
     })();
@@ -35,16 +47,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await store.setItemAsync(KEY, JSON.stringify(r));
     setUser(r.user);
   }
+  async function signInWithGoogle() {
+    const idToken = await googleIdToken();
+    if (!idToken) return false;
+    const r = await api<{ token: string; user: User }>("/auth/google", { method: "POST", body: { idToken } });
+    setToken(r.token);
+    await store.setItemAsync(KEY, JSON.stringify({ token: r.token, user: r.user }));
+    setUser(r.user);
+    return true;
+  }
+  async function refresh() {
+    const me = await api<any>("/auth/me");
+    const next = fromMe(me, user);
+    setUser(next);
+    const saved = await store.getItemAsync(KEY);
+    if (saved) await store.setItemAsync(KEY, JSON.stringify({ ...JSON.parse(saved), user: next }));
+    return next;
+  }
+  function signUpDemo() {
+    setDemo(true);
+    setUser(demoSignUp());
+  }
   function signInDemo(role: Role) {
     setDemo(true);
     setUser(demoSignIn(role));
   }
   async function signOut() {
     await store.deleteItemAsync(KEY);
+    await googleSignOut();
     setToken(null);
     setDemo(false);
     setUser(null);
   }
-  return <Ctx.Provider value={{ user, loading, signIn, signInDemo, signOut }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ user, loading, signIn, signInWithGoogle, signInDemo, signUpDemo, refresh, signOut }}>{children}</Ctx.Provider>;
 }
 export const useAuth = () => useContext(Ctx);
+
+/** /auth/me answers in database column names; the app keeps the login response's shape. */
+function fromMe(me: any, prev: User | null): User {
+  return {
+    id: me.id, email: me.email, fullName: me.full_name ?? me.fullName ?? prev?.fullName ?? "", role: me.role,
+    clientId: me.client_id ?? me.clientId ?? null, phone: me.phone ?? null, google: !!me.google, needsProfile: !!me.needsProfile, needsPlan: !!me.needsPlan,
+  };
+}

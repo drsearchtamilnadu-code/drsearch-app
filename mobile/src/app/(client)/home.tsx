@@ -10,6 +10,7 @@ import { radius, shadow, space, type, useTheme } from "../../lib/theme";
 import { planBadge } from "../../lib/plan";
 import { Badge, Card, Chips, Hero, IconWell, MockBanner, SectionHeader, Stars, Stat, logo, type IconName } from "../../components/ui";
 import { FadeIn, SpringPressable, useCountUp } from "../../lib/motion";
+import { WhatsAppCard } from "../../components/WhatsApp";
 
 const RANGES = [["7", "7 days"], ["30", "30 days"], ["90", "90 days"]] as const;
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
@@ -150,6 +151,9 @@ export default function Home() {
         </View>
         <Badge {...planBadge(d?.subscription)} />
       </Card>
+      </FadeIn>
+      <FadeIn delay={640}>
+        <WhatsAppCard title="Need help? Chat with us" subtitle="DR.SEARCH team on WhatsApp" />
       </FadeIn>
     </ScrollView>
   );

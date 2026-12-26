@@ -5,7 +5,8 @@ import { useFocusEffect } from "expo-router";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { space, type, useTheme } from "../../lib/theme";
-import { Badge, Card, Notice } from "../../components/ui";
+import { Badge, Card } from "../../components/ui";
+import { WhatsAppCard } from "../../components/WhatsApp";
 import { planBadge } from "../../lib/plan";
 
 /**
@@ -47,7 +48,7 @@ export default function Billing() {
           </View>
         ) : null}
       </Card>
-      <Notice tone="rating" icon="people-outline" text="Your DR.SEARCH plan is arranged directly with our team. To change or renew it, talk to your DR.SEARCH account manager." />
+      <WhatsAppCard title="Questions about your plan?" subtitle="Chat with DR.SEARCH on WhatsApp" message="Hi DR.SEARCH, I have a question about my plan." />
     </ScrollView>
   );
 }

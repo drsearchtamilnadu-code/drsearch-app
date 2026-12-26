@@ -50,11 +50,11 @@ const connected = new Set<string>(["c-bakery"]);
 const settings: Record<string, any> = {};
 const defaultSettings = { auto_reply: false, reply_positive: true, reply_neutral: true, reply_negative: false, language: "en", tone: "friendly",
   max_length: 600, business_instructions: "", restricted_phrases: [], approval_for_sensitive: true };
+// One plan only: ₹999 a month (matches the live server).
 const plans = [
-  { code: "starter", name: "Starter", monthly_price_inr: 999, annual_price_inr: 9990, location_limit: 1, features: ["1 business location", "Review monitoring", "AI reply generation", "Basic post management"] },
-  { code: "growth", name: "Growth", monthly_price_inr: 2499, annual_price_inr: 24990, location_limit: 3, features: ["Up to 3 locations", "Automatic review replies", "Post scheduling", "AI service assistant", "AI keyword assistant", "Monthly reports"] },
-  { code: "premium", name: "Premium", monthly_price_inr: 4999, annual_price_inr: 49990, location_limit: 10, features: ["Up to 10 locations", "Advanced automation", "AI keyword assistant", "Advanced reporting", "Priority support"] },
+  { code: "starter", name: "Starter", monthly_price_inr: 999, annual_price_inr: null, location_limit: 1, features: ["1 business location", "Review monitoring", "AI reply generation", "Basic post management"] },
 ];
+let demoSub: any = null;
 
 function manage(clientId: string, names: string[]) {
   for (const a of available[clientId] ?? []) {
@@ -93,6 +93,12 @@ const users: Record<Role, User> = {
 };
 let current: User | null = null;
 export const demoSignIn = (role: Role) => { current = users[role]; return current; };
+/** Demo of a brand-new client who just signed in with Google. */
+export const demoSignUp = () => {
+  demoSub = null;
+  current = { id: "u-new", email: "ravi.kumar@gmail.com", fullName: "Ravi Kumar", role: "client", clientId: "c-smile", phone: null, google: true, needsProfile: true, needsPlan: true };
+  return current;
+};
 
 const clientOf = (locId: string) => locations.find((l) => l.id === locId)?.client_id;
 const visible = () => current?.role === "employee" ? clients.filter((c) => c.id !== "c-auto") : clients;
@@ -129,6 +135,22 @@ export async function demoApi(method: string, path: string, body: any): Promise<
   path = path.split("?")[0] === "/clients" ? "/clients" : path;
   const cid = current?.clientId ?? "";
   if (path === "/auth/me") return current;
+  if (path === "/account/profile" && method === "PUT") {
+    const digits = String(body.phone ?? "").replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "");
+    if (!/^[6-9]\d{9}$/.test(digits)) throw new Error("Enter a valid 10-digit Indian mobile number");
+    const c = clients.find((x) => x.id === current?.clientId);
+    if (c && body.businessName) c.business_name = body.businessName;
+    if (c && body.city) c.city = body.city;
+    current = { ...current!, fullName: body.fullName, phone: `+91${digits}`, needsProfile: false };
+    return current;
+  }
+  if (path === "/billing/options") return { googlePlay: { enabled: true, productId: "drsearch_plan_999" }, priceInr: 999 };
+  if (path === "/demo/pay") {
+    demoSub = { status: "active", plan_name: "Starter", plan_code: "starter", billing_cycle: "monthly", current_period_end: new Date(now + 30 * day).toISOString(), cancel_at_period_end: false };
+    current = { ...current!, needsPlan: false };
+    return { active: true };
+  }
+  if (path === "/pay/status") return { enabled: true, confirming: false, subscription: demoSub, payments: [] };
   if (path === "/ai-reports") return { ok: true };
   if (path === "/account/delete") {
     if (current?.role === "super_admin") throw new Error("The owner account can't be deleted from the app.");
@@ -147,7 +169,7 @@ export async function demoApi(method: string, path: string, body: any): Promise<
       days, reviews_in_period: rs.filter((r) => Date.parse(r.review_time) > now - days * day).length,
       ai_replies: replies.filter((x) => rs.some((r) => r.id === x.review_id)).length,
       scheduled_posts: posts.filter((x) => locs.some((l) => l.id === x.location_id) && x.status === "scheduled").length,
-      published_posts: posts.filter((x) => locs.some((l) => l.id === x.location_id) && x.status === "published").length, subscription: null };
+      published_posts: posts.filter((x) => locs.some((l) => l.id === x.location_id) && x.status === "published").length, subscription: demoSub };
   }
   if (p[0] === "clients" && p[2] === "business") {
     const c = clients.find((x) => x.id === p[1]);
@@ -159,7 +181,7 @@ export async function demoApi(method: string, path: string, body: any): Promise<
     return c;
   }
   if (path === "/plans") return plans;
-  if (p[0] === "clients" && p[2] === "subscription") return { subscription: null, invoices: [], payments: [], paymentsEnabled: false };
+  if (p[0] === "clients" && p[2] === "subscription") return { subscription: demoSub, invoices: [], payments: [], paymentsEnabled: true };
   if (p[0] === "clients" && p[2] === "reply-settings") {
     if (method === "PUT") settings[p[1]] = body;
     return settings[p[1]] ?? { ...defaultSettings };

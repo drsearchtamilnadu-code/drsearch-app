@@ -5,6 +5,7 @@ import { space, type, useTheme } from "../../lib/theme";
 import { Avatar, Badge, Button, Card, MenuGroup, MenuRow, SectionHeader } from "../../components/ui";
 import { FadeIn } from "../../lib/motion";
 import { AccountLegal } from "../../components/AccountLegal";
+import { WhatsAppCard } from "../../components/WhatsApp";
 
 export default function Profile() {
   const t = useTheme();
@@ -34,6 +35,10 @@ export default function Profile() {
         <MenuRow icon="document-text-outline" label="Reports" badge="Soon" />
         <MenuRow icon="notifications-outline" label="Notifications" badge="Soon" last />
       </MenuGroup>
+      </FadeIn>
+      <FadeIn delay={250} style={{ gap: space.md }}>
+        <SectionHeader title="Contact DR.SEARCH" />
+        <WhatsAppCard />
       </FadeIn>
       <FadeIn delay={300} style={{ gap: space.md }}><AccountLegal /></FadeIn>
       <View style={{ marginTop: space.md }}>

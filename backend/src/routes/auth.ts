@@ -19,6 +19,6 @@ authRouter.post("/login", loginLimiter, async (req, res) => {
 });
 
 authRouter.get("/me", requireAuth, async (req, res) => {
-  const { rows } = await query("SELECT id, email, full_name, role, client_id, phone FROM users WHERE id=$1", [req.user!.id]);
+  const { rows } = await query("SELECT id, email, full_name, role, client_id, phone, (google_sub IS NOT NULL) AS google FROM users WHERE id=$1", [req.user!.id]);
   res.json({ ...rows[0], ...(await onboardingState(req.user!.id)) });
 });

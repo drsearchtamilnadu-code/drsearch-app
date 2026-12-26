@@ -22,7 +22,7 @@ export default function DeleteAccount() {
   const del = async () => {
     setBusy(true); setError("");
     try {
-      await api("/account/delete", { method: "POST", body: { password } });
+      await api("/account/delete", { method: "POST", body: user?.google ? { confirm: password.trim().toUpperCase() } : { password } });
       await signOut();
       router.replace("/login");
     } catch (e) {
@@ -52,10 +52,12 @@ export default function DeleteAccount() {
         <Notice tone="attention" icon="information-circle-outline" text="The owner account can't be deleted from the app, because it runs the service for every client. Use the web form to ask us." />
       ) : (
         <>
-          <Field label="Your password" value={password} onChangeText={setPassword} secure icon="lock-closed-outline" />
+          {user?.google
+            ? <Field label='Type DELETE to confirm' value={password} onChangeText={setPassword} icon="alert-circle-outline" placeholder="DELETE" />
+            : <Field label="Your password" value={password} onChangeText={setPassword} secure icon="lock-closed-outline" />}
           {error ? <ErrorNotice text={error} /> : null}
           {!confirming ? (
-            <Button title="Delete my account" icon="trash-outline" disabled={!password || busy} onPress={() => setConfirming(true)} />
+            <Button title="Delete my account" icon="trash-outline" disabled={(user?.google ? password.trim().toUpperCase() !== "DELETE" : !password) || busy} onPress={() => setConfirming(true)} />
           ) : (
             <Card style={{ gap: space.md, borderWidth: 2, borderColor: palette.orange }}>
               <Text style={[type.heading, { color: t.text }]}>Delete forever?</Text>
