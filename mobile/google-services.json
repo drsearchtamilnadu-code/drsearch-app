@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "67859905050",
+    "project_id": "dr-search-1b724",
+    "storage_bucket": "dr-search-1b724.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:67859905050:android:35ea126197596c854dafa3",
+        "android_client_info": {
+          "package_name": "in.drsearch.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA9UC8ZGAyDflzjNJsJTbvkuztXaFt9Pzg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

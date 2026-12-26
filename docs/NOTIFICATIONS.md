@@ -1,6 +1,6 @@
 # Notifications: one-time Firebase setup
 
-Free. Until this is done the app works as before, but phones can't be registered for notifications.
+Free. Steps 1 to 3 are done (Firebase project `dr-search-1b724`, 26 December 2026). They are kept here in case the project is ever replaced.
 
 1. Open https://console.firebase.google.com and create a project named `DR.SEARCH`. Google Analytics: **off** (the privacy policy says the app has no analytics).
 2. In the project, **Add app → Android**. Package name: `in.drsearch.app`. Leave the SHA-1 empty. Register, then download **google-services.json**.
