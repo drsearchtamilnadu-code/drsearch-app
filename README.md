@@ -44,6 +44,9 @@ The free server sleeps when idle (first request takes about a minute). For alway
 | Google Play Console | Developer account, app listing, Data Safety form, privacy policy URL | Publishing |
 | Razorpay | See "Payments (Razorpay)" below | Subscriptions |
 
+## Adding clients
+Sign in at `<server>/staff` with the admin account (`ADMIN_EMAIL` / `ADMIN_PASSWORD`, created on the first start when there are no users) and add each client. Their login works in the app and on `/pay`.
+
 ## Payments (Razorpay)
 Clients pay at `<server>/pay`, never inside the Android app. Do not link to `/pay` from the app, the policy pages or the Play listing (Google Play payments policy).
 

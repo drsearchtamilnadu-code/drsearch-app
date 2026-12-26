@@ -82,6 +82,14 @@ test("the payment page loads, allows Razorpay, and is not linked from pages the 
   for (const p of ["/privacy", "/terms", "/delete-account"]) assert.doesNotMatch((await request(app).get(p)).text, /href="\/pay/);
 });
 
+test("the staff page loads, and only the admin can add clients", async () => {
+  await request(app).get("/staff").expect(200).expect("Content-Type", /html/);
+  await request(app).get("/staff/staff.js").expect(200).expect("Content-Type", /javascript/);
+  const body = { businessName: "Shop x", contactName: "Owner x", email: "x@c.in", password: PW };
+  await request(app).post("/admin/clients").send(body).expect(401);
+  await request(app).post("/admin/clients").set(as("a")).send(body).expect(403);
+});
+
 test("only signed-in clients can subscribe", async () => {
   await request(app).post("/pay/subscribe").send({ plan: "starter", cycle: "monthly" }).expect(401);
   await subscribe("admin").expect(403);

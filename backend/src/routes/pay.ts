@@ -58,6 +58,10 @@ const pageHeaders = helmet({
 payRouter.get("/pay", pageHeaders, (_req, res) => res.sendFile("pay.html", { root: publicDir }));
 payRouter.get("/pay/pay.js", (_req, res) => res.sendFile("pay.js", { root: publicDir }));
 
+/** Web page where the admin adds clients. The data itself comes from the /admin and /clients routes, which check the role. */
+payRouter.get("/staff", (_req, res) => res.sendFile("staff.html", { root: publicDir }));
+payRouter.get("/staff/staff.js", (_req, res) => res.sendFile("staff.js", { root: publicDir }));
+
 const clientOnly = [requireAuth, requireRole("client")];
 const limiter = rateLimit({ windowMs: 15 * 60_000, limit: 60 });
 
