@@ -67,6 +67,8 @@ before(async () => {
   await migrate();
   const org = await query("INSERT INTO organizations(name) VALUES ('DR.SEARCH') RETURNING id");
   await query("INSERT INTO users(organization_id,email,password_hash,full_name,role) VALUES ($1,'admin@test.in',$2,'Admin','super_admin')", [org.rows[0].id, await hashPassword(PW)]);
+  // A second plan with a yearly price, to cover switching plans and yearly billing.
+  await query("INSERT INTO subscription_plans(code, name, monthly_price_inr, annual_price_inr, location_limit, features) VALUES ('growth', 'Growth', 2499, 24990, 3, '{}')");
   tok.admin = await login("admin@test.in");
   for (const n of ["a", "b", "c", "d"]) {
     const r = await request(app).post("/admin/clients").set(as("admin")).send({ businessName: `Shop ${n}`, contactName: `Owner ${n}`, email: `${n}@c.in`, password: PW }).expect(201);
@@ -82,10 +84,19 @@ test("the payment page loads, allows Razorpay, and is not linked from pages the 
   for (const p of ["/privacy", "/terms", "/delete-account"]) assert.doesNotMatch((await request(app).get(p)).text, /href="\/pay/);
 });
 
+test("the staff page loads, and only the admin can add clients", async () => {
+  await request(app).get("/staff").expect(200).expect("Content-Type", /html/);
+  await request(app).get("/staff/staff.js").expect(200).expect("Content-Type", /javascript/);
+  const body = { businessName: "Shop x", contactName: "Owner x", email: "x@c.in", password: PW };
+  await request(app).post("/admin/clients").send(body).expect(401);
+  await request(app).post("/admin/clients").set(as("a")).send(body).expect(403);
+});
+
 test("only signed-in clients can subscribe", async () => {
   await request(app).post("/pay/subscribe").send({ plan: "starter", cycle: "monthly" }).expect(401);
   await subscribe("admin").expect(403);
   await subscribe("a", "nope").expect(404);
+  await subscribe("a", "starter", "annual").expect(404); // no yearly option
 });
 
 test("starting checkout charges the server's price and activates nothing", async () => {

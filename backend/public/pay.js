@@ -66,7 +66,9 @@
         : "Your plan and its automatic payments will stop now.";
     }
     $("choose").hidden = running || state.confirming || !state.enabled;
-    $("plans").replaceChildren(...plans.map(planCard));
+    $("cycle").hidden = !plans.some((p) => p.annual_price_inr);
+    $("choose-title").textContent = plans.length === 1 ? "Start your plan" : "Choose your plan";
+    $("plans").replaceChildren(...plans.filter(offered).map(planCard));
     $("history").hidden = !state.payments.length;
     $("rows").replaceChildren(...state.payments.map((p) => {
       const tr = document.createElement("tr");
@@ -78,10 +80,12 @@
     else if (state.mode === "test") say("Test mode: no real money is taken.");
   }
 
+  const offered = (p) => cycle === "monthly" || p.annual_price_inr;
+
   function planCard(p) {
     const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
     const price = cycle === "annual" ? p.annual_price_inr : p.monthly_price_inr;
-    const button = el("button", { className: "primary", type: "button", textContent: "Choose " + p.name });
+    const button = el("button", { className: "primary", type: "button", textContent: plans.length === 1 ? "Subscribe" : "Choose " + p.name });
     button.addEventListener("click", () => subscribe(p));
     return el("div", { className: "card" },
       el("h2", { textContent: p.name }),
@@ -168,7 +172,7 @@
   document.querySelectorAll("[data-cycle]").forEach((b) => b.addEventListener("click", () => {
     cycle = b.dataset.cycle;
     document.querySelectorAll("[data-cycle]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-    $("plans").replaceChildren(...plans.map(planCard));
+    $("plans").replaceChildren(...plans.filter(offered).map(planCard));
   }));
 
   async function load() {

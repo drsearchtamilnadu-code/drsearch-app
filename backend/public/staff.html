@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clients · DR.SEARCH</title>
+<meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#F4F7FC;color:#071A3D}
+header{background:#073B8F;color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;font-weight:700}
+header button{background:none;border:1px solid #ffffff80;color:#fff;border-radius:999px;padding:8px 16px;font:inherit;font-weight:600;font-size:14px}
+main{max-width:960px;margin:0 auto;padding:24px 20px 48px}
+h1{font-size:28px;line-height:1.2;margin:8px 0 4px}h2{font-size:20px;margin:0}
+.muted{color:#55617a}.small{font-size:14px}
+.card{background:#fff;border-radius:16px;padding:20px;margin:16px 0;box-shadow:0 2px 10px #071A3D14}
+.narrow{max-width:420px;margin-left:auto;margin-right:auto}
+label{display:block;font-weight:600;margin-top:14px}
+input{width:100%;padding:12px;border:1px solid #8793ab;border-radius:10px;font:inherit}
+button{cursor:pointer}button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #FFB000;outline-offset:2px}
+.primary{width:100%;margin-top:18px;background:#0565D6;color:#fff;border:0;border-radius:999px;padding:13px 20px;font:inherit;font-weight:700}
+.quiet{background:none;border:1px solid #8793ab;color:#071A3D;border-radius:999px;padding:10px 18px;font:inherit;font-weight:600;margin:12px 8px 0 0}
+.danger{border-color:#B3261E;color:#B3261E}
+.cycle{display:inline-flex;background:#e2e9f5;border-radius:999px;padding:4px;margin-top:12px}
+.cycle button{border:0;background:none;border-radius:999px;padding:9px 20px;font:inherit;font-weight:600;color:#071A3D}
+.cycle button[aria-pressed=true]{background:#fff;box-shadow:0 1px 4px #071A3D30}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:16px}
+.plans .card{margin:0;display:flex;flex-direction:column}
+.price{font-size:30px;font-weight:700;margin:8px 0 0;font-variant-numeric:tabular-nums}
+.plans ul{padding-left:20px;margin:14px 0 0;flex:1}
+.msg{border-left:4px solid #0878F9;background:#fff;border-radius:8px;padding:12px 16px;margin:16px 0}
+.msg.error{border-color:#B3261E}.msg.ok{border-color:#16A36A}
+table{width:100%;border-collapse:collapse;margin-top:8px}td,th{text-align:left;padding:10px 8px 10px 0;border-top:1px solid #e2e9f5}th{border:0;font-size:14px;color:#55617a}
+.scroll{overflow-x:auto}
+[hidden]{display:none!important}
+</style>
+
+</head>
+<body>
+<header><span>DR.SEARCH Admin</span><button id="signout" type="button" hidden>Sign out</button></header>
+<main>
+  <div id="msg" class="msg" role="status" hidden></div>
+
+  <form id="login" class="card narrow">
+    <h1>Manage clients</h1>
+    <p class="muted">Sign in with your DR.SEARCH admin account.</p>
+    <label for="email">Email</label><input id="email" type="email" autocomplete="username" required>
+    <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
+    <button class="primary" type="submit">Sign in</button>
+  </form>
+
+  <div id="app" hidden>
+    <form id="add" class="card">
+      <h2>Add a client</h2>
+      <p class="muted small" style="margin:4px 0 0">This creates their login for the DR.SEARCH app and the payment page.</p>
+      <label for="businessName">Business name</label><input id="businessName" required minlength="2" maxlength="120">
+      <label for="businessCategory">Category (optional)</label><input id="businessCategory" maxlength="80" placeholder="Dentist, bakery, gym…">
+      <label for="city">City (optional)</label><input id="city" maxlength="80">
+      <label for="contactName">Contact person</label><input id="contactName" required minlength="2" maxlength="120">
+      <label for="clientEmail">Their login email</label><input id="clientEmail" type="email" required autocomplete="off">
+      <label for="clientPassword">Their password (10 characters or more)</label><input id="clientPassword" type="password" required minlength="10" autocomplete="new-password">
+      <button class="primary" type="submit">Add client</button>
+    </form>
+    <section class="card">
+      <h2>Clients</h2>
+      <p id="none" class="muted" hidden>No clients yet.</p>
+      <div class="scroll"><table id="table"><thead><tr><th>Business</th><th>City</th><th>Status</th><th>Plan</th></tr></thead><tbody id="rows"></tbody></table></div>
+    </section>
+  </div>
+</main>
+<script src="/staff/staff.js" defer></script>
+</body>
+</html>
