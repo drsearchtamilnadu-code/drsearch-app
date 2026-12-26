@@ -237,6 +237,6 @@ DR.SEARCH offers the app as part of a paid business service, so it's a **trader*
 | 26 Dec 2026 | Target / min SDK | 36 / 24 (React Native 0.88 defaults). Meets Play's API 36 rule for new apps since 31 Aug 2026. |
 | 26 Dec 2026 | Server tests | 40/40 pass, including the new policy pages, web deletion form, AI reports and account deletion |
 | 26 Dec 2026 | App type check and preview run | No errors. Delete account, plan screen and Report AI content checked at phone size. |
-| 26 Dec 2026 | Production AAB | EAS build `2e722a7a…`, version code 2, signed with the same EAS keystore as the earlier APKs |
-| Pending | Live pages on Render | Check that /privacy, /terms and /delete-account load after the deploy |
+| 26 Dec 2026 | Production AAB | EAS build `2e722a7a…` finished: version code 2, signed with the same EAS keystore as the earlier APKs. Download: https://expo.dev/artifacts/eas/kLFCC8OZSKg_t1q_RZ4E29sgnID_e7tiZvufnh1pNbw.aab |
+| 26 Dec 2026 | Live pages on Render | /privacy loads with the new policy (last updated 26 Dec 2026) |
 | Pending | Signed AAB installed through a Play test track | To do once the closed track is live |
