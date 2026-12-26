@@ -16,6 +16,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "in.drsearch.app",
+      "googleServicesFile": "./google-services.json",
       "primaryColor": "#073B8F",
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
