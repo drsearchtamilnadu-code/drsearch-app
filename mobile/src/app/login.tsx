@@ -19,6 +19,7 @@ export default function Login() {
   const insets = useSafeAreaInsets();
   const [staff, setStaff] = useState(false);
   const [gBusy, setGBusy] = useState(false);
+  const [slow, setSlow] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -26,13 +27,15 @@ export default function Login() {
   const a = useLoop(8000), b = useLoop(10000, 800);
 
   async function google() {
-    setGBusy(true); setError(null);
+    setGBusy(true); setError(null); setSlow(false);
+    // If the server was asleep, say so instead of leaving a silent wait.
+    const timer = setTimeout(() => setSlow(true), 5000);
     try {
       // The web preview has no Google sign-in, so it shows the sign-up demo instead.
       if (Platform.OS === "web") { signUpDemo(); router.replace("/"); return; }
       if (await signInWithGoogle()) router.replace("/");
     } catch (e: any) { setError(e.message); }
-    finally { setGBusy(false); }
+    finally { clearTimeout(timer); setGBusy(false); setSlow(false); }
   }
 
   async function submit() {
@@ -63,8 +66,13 @@ export default function Login() {
             style={[shadow, { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.md, minHeight: 56, borderRadius: radius.pill,
               backgroundColor: t.card, borderWidth: 1.5, borderColor: t.border, opacity: gBusy ? 0.6 : 1 }]}>
             <Ionicons name="logo-google" size={22} color={t.primary} />
-            <Text style={{ color: t.text, fontSize: 17, fontWeight: "700" }}>{gBusy ? "Opening Google…" : "Continue with Google"}</Text>
+            <Text style={{ color: t.text, fontSize: 17, fontWeight: "700" }}>{gBusy ? (slow ? "Signing you in…" : "Opening Google…") : "Continue with Google"}</Text>
           </SpringPressable>
+          {gBusy && slow ? (
+            <Text style={[type.caption, { color: t.muted, marginTop: space.sm, textAlign: "center" }]}>
+              Starting up the DR.SEARCH server. The first sign-in after a quiet spell can take up to a minute.
+            </Text>
+          ) : null}
           <Text style={[type.caption, { color: t.muted, marginTop: space.md, textAlign: "center" }]}>
             New to DR.SEARCH? We'll create your account. By continuing you agree to our{" "}
             <Text style={{ color: t.primary, fontWeight: "700" }} onPress={() => WebBrowser.openBrowserAsync(LEGAL.terms)}>Terms</Text> and{" "}

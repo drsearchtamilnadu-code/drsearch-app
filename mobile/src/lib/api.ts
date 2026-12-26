@@ -14,6 +14,17 @@ export const setDemo = (on: boolean) => { demo = on; };
 export const isDemo = () => demo;
 export const setToken = (t: string | null) => { token = t; };
 
+/**
+ * Wakes the server early. The free host sleeps after about 15 minutes idle and needs up to a minute to start,
+ * so the app pings it as soon as it opens: by the time the user has picked a Google account it is usually awake.
+ */
+let lastWarm = 0;
+export function warmUp() {
+  if (demo || Date.now() - lastWarm < 60_000) return;
+  lastWarm = Date.now();
+  fetch(`${BASE}/health`).catch(() => {});
+}
+
 export class ApiError extends Error { constructor(public status: number, message: string) { super(message); } }
 
 export async function api<T = any>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
