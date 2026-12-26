@@ -6,6 +6,7 @@ import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { space, type, useTheme } from "../../lib/theme";
 import { Badge, Card, Notice } from "../../components/ui";
+import { planBadge } from "../../lib/plan";
 
 /**
  * Shows the client's current DR.SEARCH service plan.
@@ -29,11 +30,11 @@ export default function Billing() {
       <Card>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
           <Text style={[type.heading, { color: t.text }]}>Your plan</Text>
-          <Badge label={sub?.status === "active" ? "Active" : "Not set up"} tone={sub?.status === "active" ? "success" : "rating"} />
+          <Badge {...planBadge(sub)} />
         </View>
         <Text style={[type.title, { color: t.text, marginTop: space.sm }]}>{sub ? sub.plan_name : "No plan yet"}</Text>
         {sub?.current_period_end ? (
-          <Text style={[type.caption, { color: t.muted, marginTop: 2 }]}>Renews {new Date(sub.current_period_end).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</Text>
+          <Text style={[type.caption, { color: t.muted, marginTop: 2 }]}>{sub.status === "active" && !sub.cancel_at_period_end ? "Renews" : sub.status === "active" || new Date(sub.current_period_end) > new Date() ? "Ends" : "Ended"} {new Date(sub.current_period_end).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</Text>
         ) : null}
         {plan?.features?.length ? (
           <View style={{ marginTop: space.md, gap: 6 }}>

@@ -12,6 +12,8 @@ import type { GbpTokens } from "../google/provider.js";
 import { audit } from "../lib/audit.js";
 import { HttpError } from "../lib/http.js";
 import { draftReply, getSettings, publishReply, syncLocationReviews } from "../services/reviews.js";
+import { currentSubscription, paymentHistory } from "../services/billing.js";
+import { paymentsEnabled } from "../services/razorpay.js";
 import type { AiClient } from "../ai/reviewReply.js";
 
 export function clientsRouter(ai: AiClient) {
@@ -46,10 +48,7 @@ export function clientsRouter(ai: AiClient) {
         (SELECT count(*) FROM posts p WHERE p.location_id IN (SELECT id FROM locs) AND p.status='published' AND p.published_at > now() - make_interval(days => $2))::int AS published_posts,
         (SELECT bool_or(is_mock) FROM rv) AS includes_mock_data`,
       [id, q.days, q.location ?? null]);
-    const sub = await query(
-      `SELECT s.status, s.billing_cycle, s.current_period_end, p.name AS plan_name FROM subscriptions s JOIN subscription_plans p ON p.code=s.plan_code
-       WHERE s.client_id=$1 ORDER BY s.created_at DESC LIMIT 1`, [id]);
-    res.json({ ...rows[0], days: q.days, subscription: sub.rows[0] ?? null });
+    res.json({ ...rows[0], days: q.days, subscription: await currentSubscription(id) });
   });
 
   // ---- Business information ----
@@ -77,7 +76,7 @@ export function clientsRouter(ai: AiClient) {
     res.json(rows[0]);
   });
 
-  // ---- Plans and subscription (payments are not connected yet; nothing activates without verified payment) ----
+  // ---- Plans and subscription (paid on the web page in routes/pay.ts; nothing activates without a payment Razorpay confirms) ----
   r.get("/plans", async (_req, res) => {
     const { rows } = await query("SELECT code, name, monthly_price_inr, annual_price_inr, location_limit, features FROM subscription_plans WHERE active ORDER BY sort");
     res.json(rows);
@@ -86,9 +85,7 @@ export function clientsRouter(ai: AiClient) {
   r.get("/clients/:id/subscription", async (req, res) => {
     const id = req.params.id as string;
     await assertClientAccess(req.user!, id);
-    const s = await query(
-      `SELECT s.*, p.name AS plan_name FROM subscriptions s JOIN subscription_plans p ON p.code=s.plan_code WHERE s.client_id=$1 ORDER BY s.created_at DESC LIMIT 1`, [id]);
-    res.json({ subscription: s.rows[0] ?? null, invoices: [], payments: [], paymentsEnabled: false });
+    res.json({ subscription: await currentSubscription(id), invoices: [], payments: await paymentHistory(id), paymentsEnabled: paymentsEnabled() });
   });
 
   r.get("/clients/:id/locations", async (req, res) => {
