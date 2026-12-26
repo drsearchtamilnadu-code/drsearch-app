@@ -126,7 +126,7 @@ Tick "Allow Android to use these credentials…" only if you want to. Check the 
 **No, my app does not contain ads.** (No ad SDKs in the bundle.)
 
 ### Advertising ID
-**No.** The merged manifest has only `android.permission.INTERNET`. There's no `AD_ID` permission and no ads or analytics SDK.
+**No.** From the version with notifications, the manifest has `INTERNET`, `POST_NOTIFICATIONS`, `VIBRATE`, `RECEIVE_BOOT_COMPLETED` and what Firebase messaging adds. None needs a declaration form. There's no `AD_ID` permission and no ads or analytics SDK.
 
 ### Content rating
 Start questionnaire → Email: your support email → Category: **All Other App Types** (use the exact label in your list).
@@ -186,8 +186,9 @@ Tick **My app does not have any health features** → Save. (A dental clinic can
 |---|---|---|
 | Personal info | **Name**, **Email address**, **Phone number**, **Address** | Account name and email. Business phone and address in Business information. |
 | App activity | **Other user-generated content** | Review replies, posts, keywords and services you write or approve |
+| Device or other IDs | **Device or other IDs** | The phone's notification ID, saved only if the user allows notifications (from the version with notifications) |
 
-Leave every other category empty: Location, Financial info, Health and fitness, Messages, Photos and videos, Audio, Files and docs, Calendar, Contacts, Web browsing, App info and performance, Device or other IDs.
+Leave every other category empty: Location, Financial info, Health and fitness, Messages, Photos and videos, Audio, Files and docs, Calendar, Contacts, Web browsing, App info and performance.
 
 **Step 4 – Data usage and handling** (the same answers for every ticked type)
 
@@ -196,10 +197,11 @@ Leave every other category empty: Location, Financial info, Health and fitness, 
 | Name, Email address | Yes | No | No | Required | App functionality, Account management |
 | Phone number, Address | Yes | No | No | Optional | App functionality |
 | Other user-generated content | Yes | No | No | Required | App functionality |
+| Device or other IDs | Yes | No | No | Optional | App functionality, Developer communications, Advertising or marketing (offers are sent as notifications) |
 
-Why "Shared: No": publishing a reply or post to Google happens because the user approves it (a user-initiated transfer), and Anthropic (AI drafts), Render and Neon act only as service providers. Google's form doesn't count either of these as sharing.
+Why "Shared: No": publishing a reply or post to Google happens because the user approves it (a user-initiated transfer), and Anthropic (AI drafts), Render, Neon, Expo and Google Firebase (notifications) act only as service providers. Google's form doesn't count either of these as sharing.
 
-**Step 5 – Preview:** check that it shows 4 Personal info types and 1 App activity type, "Data is encrypted in transit" and "You can request that data be deleted". Then **Save**.
+**Step 5 – Preview:** check that it shows 4 Personal info types, 1 App activity type and 1 Device or other IDs type, "Data is encrypted in transit" and "You can request that data be deleted". Then **Save**.
 
 ## 6. Testing and release
 

@@ -4,6 +4,7 @@ import { migrate } from "./migrate.js";
 import { bootstrapAdmin } from "./bootstrap.js";
 import { runDuePosts } from "./services/content.js";
 import { reconcileSubscriptions } from "./services/billing.js";
+import { checkReceipts, expoPushApi } from "./services/push.js";
 import { paymentsEnabled } from "./services/razorpay.js";
 
 await migrate();
@@ -24,3 +25,8 @@ setInterval(async () => {
 setInterval(() => {
   if (paymentsEnabled()) reconcileSubscriptions().catch((e) => console.error("subscription reconcile", e));
 }, 3_600_000);
+
+// Every 5 minutes (and at start, as the free server sleeps), read whether sent notifications reached Google.
+const receipts = () => checkReceipts(expoPushApi).catch((e) => console.error("push receipts", e));
+receipts();
+setInterval(receipts, 300_000);

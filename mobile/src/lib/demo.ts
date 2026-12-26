@@ -129,6 +129,11 @@ function aiPost(c: any, topic: string, brief: string) {
   return `${intro} ${b.charAt(0).toUpperCase() + b.slice(1)}. Our team in ${c.city ?? "your area"} is here to help, with friendly care and clear advice at every step. Tap the button below to get in touch, and we look forward to welcoming you.`;
 }
 
+const phonesByClient: Record<string, number> = { "c-smile": 1, "c-bakery": 2 };
+let notifications: any[] = [
+  { id: "n-1", client_id: null, business_name: null, title: "Welcome to DR.SEARCH", body: "Reply to your new reviews this week to keep your profile active.", devices: 3, sent: 3, failed: 0, error: null, created_at: new Date(now - 2 * day).toISOString() },
+];
+
 export async function demoApi(method: string, path: string, body: any): Promise<any> {
   await new Promise((r) => setTimeout(r, 250)); // feel like a network call
   const p = path.split("?")[0].split("/").filter(Boolean);
@@ -290,6 +295,15 @@ export async function demoApi(method: string, path: string, body: any): Promise<
       servicesByLoc[p[1]] = body.services.map((x: any) => ({ displayName: x.displayName.trim(), description: x.description?.trim() }));
     }
     return { location_id: p[1], is_mock: true, primaryCategory: { name: "categories/sample", displayName: cat }, additionalCategories: [], services: servicesByLoc[p[1]] };
+  }
+  if (path === "/notifications") return notifications.filter((n) => !n.client_id || n.client_id === cid);
+  if (path === "/admin/notifications") {
+    if (method !== "POST") return { phonesByClient, sent: notifications };
+    const devices = body.clientId ? phonesByClient[body.clientId] ?? 0 : Object.values(phonesByClient).reduce((a, b) => a + b, 0);
+    const n = { id: id(), client_id: body.clientId, business_name: clients.find((c) => c.id === body.clientId)?.business_name ?? null,
+      title: body.title, body: body.body, devices, sent: devices, failed: 0, error: null, created_at: new Date().toISOString() };
+    notifications = [n, ...notifications];
+    return n;
   }
   if (path === "/admin/stats") {
     return { total_clients: clients.length, active_clients: clients.filter((c) => c.status === "active").length, locations: locations.filter((l) => l.is_managed).length,

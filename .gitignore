@@ -6,3 +6,6 @@ android/
 ios/
 *.keystore
 dist-web/
+
+# Firebase service account keys are secret
+*firebase-adminsdk*.json
