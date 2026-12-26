@@ -22,6 +22,7 @@ export default function StaffTabs() {
       <Tabs.Screen name="dashboard" options={{ title: user.role === "super_admin" ? "Admin" : "Dashboard", headerShown: false, tabBarIcon: icon("grid") }} />
       <Tabs.Screen name="clients" options={{ title: "Clients", tabBarIcon: icon("business") }} />
       <Tabs.Screen name="client/[id]" options={{ href: null, title: "Reviews", headerLeft: () => <BackButton to="/clients" /> }} />
+      <Tabs.Screen name="notify" options={{ href: null, title: "Send notification", headerLeft: () => <BackButton to="/dashboard" /> }} />
       <Tabs.Screen name="account" options={{ title: "Account", tabBarIcon: icon("person-circle") }} />
     </Tabs>
   );

@@ -5,6 +5,7 @@ import { Tabs } from "expo-router/tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../lib/auth";
 import { navOptions, useTheme } from "../../lib/theme";
+import { PushHandler } from "../../components/PushHandler";
 import { BackButton } from "../../components/BackButton";
 
 /** Filled icon on the active tab, outline otherwise. */
@@ -22,6 +23,8 @@ export default function ClientTabs() {
   if (user.needsProfile) return <Redirect href="/onboarding/profile" />;
   if (user.needsPlan) return <Redirect href="/onboarding/plan" />;
   return (
+    <>
+    <PushHandler />
     <Tabs screenOptions={{ ...navOptions(t, insets.bottom), sceneStyle: { backgroundColor: t.bg } }}>
       <Tabs.Screen name="home" options={{ title: "Home", headerShown: false, tabBarIcon: icon("home") }} />
       <Tabs.Screen name="reviews" options={{ title: "Reviews", tabBarIcon: icon("star") }} />
@@ -32,8 +35,10 @@ export default function ClientTabs() {
       <Tabs.Screen name="business" options={hidden("Business information")} />
       <Tabs.Screen name="google" options={hidden("Google connection")} />
       <Tabs.Screen name="automation" options={hidden("Reply automation")} />
+      <Tabs.Screen name="notifications" options={hidden("Notifications")} />
       <Tabs.Screen name="billing" options={hidden("Your plan")} />
       <Tabs.Screen name="post-editor" options={{ ...hidden("Post"), headerLeft: () => <BackButton to="/posts" /> }} />
     </Tabs>
+    </>
   );
 }

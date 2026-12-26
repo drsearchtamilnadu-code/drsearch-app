@@ -33,7 +33,7 @@ export default function Profile() {
       <SectionHeader title="More" />
       <MenuGroup>
         <MenuRow icon="document-text-outline" label="Reports" badge="Soon" />
-        <MenuRow icon="notifications-outline" label="Notifications" badge="Soon" last />
+        <MenuRow icon="notifications-outline" label="Notifications" onPress={() => router.push("/notifications")} last />
       </MenuGroup>
       </FadeIn>
       <FadeIn delay={250} style={{ gap: space.md }}>

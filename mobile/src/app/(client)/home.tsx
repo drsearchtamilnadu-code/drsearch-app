@@ -10,6 +10,7 @@ import { radius, shadow, space, type, useTheme } from "../../lib/theme";
 import { planBadge } from "../../lib/plan";
 import { Badge, Card, Chips, Hero, IconWell, MockBanner, SectionHeader, Stars, Stat, logo, type IconName } from "../../components/ui";
 import { FadeIn, SpringPressable, useCountUp } from "../../lib/motion";
+import { AllowNotificationsCard } from "../../components/AllowNotifications";
 import { WhatsAppCard } from "../../components/WhatsApp";
 
 const RANGES = [["7", "7 days"], ["30", "30 days"], ["90", "90 days"]] as const;
@@ -106,6 +107,8 @@ export default function Home() {
         </Hero>
       )}
       </FadeIn>
+
+      <AllowNotificationsCard dismissible />
 
       {d?.includes_mock_data || locations.some((l) => l.is_mock) ? <MockBanner /> : null}
 

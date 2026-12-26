@@ -68,6 +68,17 @@ export default function Dashboard() {
         </Pressable>
       </Hero></FadeIn>
 
+      {admin ? (
+        <FadeIn delay={160} from="left"><Card onPress={() => router.push("/notify")} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+          <IconWell name="notifications-outline" tone="primary" size={44} />
+          <View style={{ flex: 1 }}>
+            <Text style={[type.heading, { color: t.text }]}>Send notification</Text>
+            <Text style={[type.caption, { color: t.muted, marginTop: 2 }]}>Message every client, or just one</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={t.muted} />
+        </Card></FadeIn>
+      ) : null}
+
       {admin && pending > 0 ? (
         <FadeIn delay={200} from="left"><Card onPress={() => router.push("/clients")} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
           <IconWell name="hourglass-outline" tone="attention" size={44} />

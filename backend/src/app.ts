@@ -16,9 +16,11 @@ import { accountRouter } from "./routes/account.js";
 import { playBillingRouter } from "./routes/playBilling.js";
 import { googlePlayApi, type PlayApi } from "./services/playBilling.js";
 import { googleSignInRouter } from "./routes/googleSignIn.js";
+import { pushRouter } from "./routes/push.js";
+import { expoPushApi, type PushApi } from "./services/push.js";
 import { verifyGoogleIdToken, type VerifyGoogle } from "./services/signup.js";
 
-export interface AppDeps { play?: PlayApi; verifyGoogle?: VerifyGoogle }
+export interface AppDeps { play?: PlayApi; verifyGoogle?: VerifyGoogle; push?: PushApi }
 
 export function createApp(ai: AiClient = new ClaudeClient(), content: ContentAi = new ClaudeContent(), deps: AppDeps = {}) {
   const app = express();
@@ -34,6 +36,7 @@ export function createApp(ai: AiClient = new ClaudeClient(), content: ContentAi 
   app.use(payRouter);
   app.use("/auth", googleSignInRouter(deps.verifyGoogle ?? verifyGoogleIdToken));
   app.use("/auth", authRouter);
+  app.use(pushRouter(deps.push ?? expoPushApi)); // guards its own paths; before the routers that need sign-in for everything
   app.use("/admin", adminRouter);
   app.use(oauthCallbackRouter());
   app.use(clientsRouter(ai));

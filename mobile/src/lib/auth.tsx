@@ -3,6 +3,7 @@ import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { api, setDemo, setToken, type Role, type User } from "./api";
 import { demoSignIn, demoSignUp } from "./demo";
+import { forgetPhone } from "./push";
 import { googleIdToken, googleSignOut } from "./googleSignIn";
 
 // SecureStore has no web implementation; the web preview keeps no session.
@@ -73,6 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(demoSignIn(role));
   }
   async function signOut() {
+    forgetPhone(); // not awaited: signing out must not wait for a sleeping server
     await store.deleteItemAsync(KEY);
     await googleSignOut();
     setToken(null);
