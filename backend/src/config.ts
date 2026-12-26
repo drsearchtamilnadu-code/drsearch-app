@@ -25,7 +25,7 @@ export const config = {
   },
   google: {
     /** OAuth client IDs whose Google ID tokens the app may send (comma separated: web client, Android client). */
-    signinClientIds: (process.env.GOOGLE_SIGNIN_CLIENT_IDS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
+    signinClientIds: (process.env.GOOGLE_SIGNIN_CLIENT_IDS || "1043352127809-eju103g7ulkvt1u6vu4v9legj5ke1ki0.apps.googleusercontent.com").split(",").map((s) => s.trim()).filter(Boolean),
     clientId: process.env.GOOGLE_OAUTH_CLIENT_ID ?? "",
     clientSecret: process.env.GOOGLE_OAUTH_CLIENT_SECRET ?? "",
     redirectUrl: process.env.GOOGLE_OAUTH_REDIRECT_URL ?? "",
