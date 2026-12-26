@@ -3,6 +3,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { AppState } from "react-native";
 import { AuthProvider } from "../lib/auth";
+import { PushRegistration } from "../components/PushHandler";
 import { warmUp } from "../lib/api";
 
 export default function RootLayout() {
@@ -14,6 +15,7 @@ export default function RootLayout() {
   }, []);
   return (
     <AuthProvider>
+      <PushRegistration />
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false }} />
     </AuthProvider>

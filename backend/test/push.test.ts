@@ -113,6 +113,14 @@ test("failures are counted with the reason, and phones without the app are forgo
   assert.deepEqual([down.body.failed, down.body.error], [1, "Expo is down"]);
 });
 
+test("a client who signed up but has not paid can register and receive", async () => {
+  await query("UPDATE clients SET requires_payment=true WHERE id=$1", [clientA]);
+  assert.equal((await request(app).get("/auth/me").set(bearer(a)).expect(200)).body.needsPlan, true);
+  await request(app).post("/push/register").set(bearer(a)).send({ token: tok("a") }).expect(200);
+  answer = (m) => ({ status: "ok", id: `x-${m.to}` });
+  assert.equal((await send({ clientId: clientA }).expect(201)).body.sent, 1);
+});
+
 test("a phone follows whoever signed in last, and is forgotten on sign-out", async () => {
   await request(app).post("/push/register").set(bearer(b)).send({ token: tok("a") }).expect(200);
   const g = await request(app).get("/admin/notifications").set(bearer(admin)).expect(200);
