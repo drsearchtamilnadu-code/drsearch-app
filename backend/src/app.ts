@@ -9,6 +9,7 @@ import { ClaudeClient, type AiClient } from "./ai/reviewReply.js";
 import { ClaudeContent, type ContentAi } from "./ai/content.js";
 import { contentRouter } from "./routes/content.js";
 import { config } from "./config.js";
+import { paymentsHealth } from "./services/razorpay.js";
 import { publicRouter } from "./routes/public.js";
 import { payRouter, razorpayWebhookRouter } from "./routes/pay.js";
 import { accountRouter } from "./routes/account.js";
@@ -27,6 +28,7 @@ export function createApp(ai: AiClient = new ClaudeClient(), content: ContentAi 
   app.use(razorpayWebhookRouter); // needs the raw body, so it comes before the JSON parser
   app.use(express.json({ limit: "200kb" }));
   app.get("/health", (_req, res) => res.json({ ok: true, gbpMode: config.gbpMode }));
+  app.get("/health/payments", async (_req, res) => { res.json(await paymentsHealth()); });
   app.use(publicRouter);
   app.use(playBillingRouter(deps.play ?? googlePlayApi())); // before payRouter: guards /pay/subscribe
   app.use(payRouter);

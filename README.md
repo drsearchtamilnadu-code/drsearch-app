@@ -45,7 +45,7 @@ The free server sleeps when idle (first request takes about a minute). For alway
 | Razorpay | See "Payments (Razorpay)" below | Subscriptions |
 
 ## Adding clients
-Sign in at `<server>/staff` with the admin account (`ADMIN_EMAIL` / `ADMIN_PASSWORD`, created on the first start when there are no users) and add each client. Their login works in the app and on `/pay`.
+Sign in at `<server>/staff` with the admin account (`ADMIN_EMAIL` / `ADMIN_PASSWORD`, created on the next start when there is no admin yet; the email must not already belong to a client) and add each client. Their login works in the app and on `/pay`.
 
 ## Payments (Razorpay)
 Clients pay at `<server>/pay`, never inside the Android app. Do not link to `/pay` from the app, the policy pages or the Play listing (Google Play payments policy).
@@ -54,6 +54,8 @@ Clients pay at `<server>/pay`, never inside the Android app. Do not link to `/pa
 2. **Account & Settings > Webhooks**: add `<server>/webhooks/razorpay` with a long random secret, and put the same secret in Render as `RAZORPAY_WEBHOOK_SECRET`.
    Events: every `subscription.*` event.
 3. Live mode only: add the server's address to the websites registered in Razorpay, or live payments can be refused.
+
+`<server>/health/payments` shows whether the server runs in test or live mode and whether Razorpay accepts the key. It never shows a key.
 
 Test and live mode have separate keys and webhooks. Try test mode first; test plans stop counting once live keys are set.
 Plans are created in Razorpay automatically from the `subscription_plans` table. After a price change, new subscribers pay the new price and existing ones keep theirs.
