@@ -3,7 +3,7 @@
 ## Unreleased — Notifications
 
 - App (admin): "Send notification" sends a message to every client or to one, shows how many phones will get it, and lists what was sent.
-- App (client): "Allow notifications" card on Home, and a Notifications screen in Profile with DR.SEARCH's messages. Tapping a notification opens it.
+- App (client): asks for notification permission right after sign-in, before payment. Also an "Allow notifications" card on Home, and a Notifications screen in Profile with DR.SEARCH's messages. Tapping a notification opens it.
 - Server: POST /push/register and /push/unregister, GET /notifications, GET and POST /admin/notifications. Messages go through Expo's free push service, and phones that removed the app are forgotten.
 - Privacy policy and the Play data safety answers cover the notification ID.
 - Needs a Firebase project before phones can receive anything: see docs/NOTIFICATIONS.md.

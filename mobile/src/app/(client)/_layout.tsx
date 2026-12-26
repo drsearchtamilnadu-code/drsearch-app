@@ -5,7 +5,7 @@ import { Tabs } from "expo-router/tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../lib/auth";
 import { navOptions, useTheme } from "../../lib/theme";
-import { PushHandler } from "../../components/PushHandler";
+import { OpenedNotification } from "../../components/PushHandler";
 import { BackButton } from "../../components/BackButton";
 
 /** Filled icon on the active tab, outline otherwise. */
@@ -24,7 +24,7 @@ export default function ClientTabs() {
   if (user.needsPlan) return <Redirect href="/onboarding/plan" />;
   return (
     <>
-    <PushHandler />
+    <OpenedNotification />
     <Tabs screenOptions={{ ...navOptions(t, insets.bottom), sceneStyle: { backgroundColor: t.bg } }}>
       <Tabs.Screen name="home" options={{ title: "Home", headerShown: false, tabBarIcon: icon("home") }} />
       <Tabs.Screen name="reviews" options={{ title: "Reviews", tabBarIcon: icon("star") }} />

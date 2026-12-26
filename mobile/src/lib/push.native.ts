@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Platform } from "react-native";
 import Constants from "expo-constants";
+import * as SecureStore from "expo-secure-store";
 import * as Notifications from "expo-notifications";
 import { api, isDemo } from "./api";
 
@@ -23,6 +24,15 @@ export async function pushState(): Promise<PushState> { return stateOf(await Not
 async function makeChannel() {
   // Android 13 and later shows the Allow prompt only once a channel exists.
   if (Platform.OS === "android") await Notifications.setNotificationChannelAsync(CHANNEL, { name: "Updates and offers", importance: Notifications.AndroidImportance.HIGH });
+}
+
+/** Shows Android's Allow prompt the first time a client is signed in on this phone. After that, only when they tap Allow. */
+export async function askOnce(userId: string): Promise<void> {
+  const key = `drsearch.askedNotifications.${userId}`;
+  if (isDemo() || (await pushState()) !== "ask" || (await SecureStore.getItemAsync(key))) return;
+  await makeChannel();
+  await Notifications.requestPermissionsAsync();
+  await SecureStore.setItemAsync(key, "1");
 }
 
 /** Asks for permission, then saves this phone. Throws if the phone was allowed but could not be saved. */
