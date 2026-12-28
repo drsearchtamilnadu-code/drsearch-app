@@ -9,6 +9,7 @@ import * as WebBrowser from "expo-web-browser";
 import { LEGAL } from "../lib/api";
 import { palette, radius, shadow, space, type, useTheme } from "../lib/theme";
 import { Button, ErrorNotice, Field, StatusBarShield, logo } from "../components/ui";
+import { SignInLoader, type SignInStage } from "../components/SignInLoader";
 import { FadeIn, SpringPressable, stagger, useLoop } from "../lib/motion";
 import { Animated } from "react-native";
 
@@ -20,6 +21,7 @@ export default function Login() {
   const [staff, setStaff] = useState(false);
   const [gBusy, setGBusy] = useState(false);
   const [slow, setSlow] = useState(false);
+  const [stage, setStage] = useState<SignInStage>("google");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -27,13 +29,18 @@ export default function Login() {
   const a = useLoop(8000), b = useLoop(10000, 800);
 
   async function google() {
-    setGBusy(true); setError(null); setSlow(false);
+    setGBusy(true); setError(null); setSlow(false); setStage("google");
     // If the server was asleep, say so instead of leaving a silent wait.
     const timer = setTimeout(() => setSlow(true), 5000);
     try {
       // The web preview has no Google sign-in, so it shows the sign-up demo instead.
-      if (Platform.OS === "web") { signUpDemo(); router.replace("/"); return; }
-      if (await signInWithGoogle()) router.replace("/");
+      if (Platform.OS === "web") {
+        // Show the same loading steps the phone shows, at a readable pace.
+        const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+        await wait(1100); setStage("account"); await wait(1100); setStage("dashboard"); await wait(800);
+        signUpDemo(); router.replace("/"); return;
+      }
+      if (await signInWithGoogle(setStage)) { setStage("dashboard"); router.replace("/"); }
     } catch (e: any) { setError(e.message); }
     finally { clearTimeout(timer); setGBusy(false); setSlow(false); }
   }
@@ -110,6 +117,7 @@ export default function Login() {
 
         </FadeIn>
       </ScrollView>
+      {gBusy ? <SignInLoader stage={stage} slow={slow} /> : null}
     </KeyboardAvoidingView>
   );
 }

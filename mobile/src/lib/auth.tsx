@@ -15,7 +15,7 @@ interface AuthState {
   user: User | null; loading: boolean;
   signIn(email: string, password: string): Promise<void>;
   /** Google sign-in. Returns false if the person closed the account picker. New people get a client account. */
-  signInWithGoogle(): Promise<boolean>;
+  signInWithGoogle(onStage?: (stage: "google" | "account" | "dashboard") => void): Promise<boolean>;
   signInDemo(role: Role): void;
   /** Demo of the new-client flow (Google sign-up, mobile number, plan). */
   signUpDemo(): void;
@@ -48,11 +48,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await store.setItemAsync(KEY, JSON.stringify(r));
     setUser(r.user);
   }
-  async function signInWithGoogle() {
+  async function signInWithGoogle(onStage?: (stage: "google" | "account" | "dashboard") => void) {
+    onStage?.("google");
     const idToken = await googleIdToken();
     if (!idToken) return false;
+    onStage?.("account");
     const r = await api<{ token: string; user: User }>("/auth/google", { method: "POST", body: { idToken } });
     setToken(r.token);
+    onStage?.("dashboard");
     await store.setItemAsync(KEY, JSON.stringify({ token: r.token, user: r.user }));
     setUser(r.user);
     return true;
