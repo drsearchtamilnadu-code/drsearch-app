@@ -2,13 +2,11 @@
 
 Plain HTML and CSS. No build step. `index.html` is at the top level.
 
-## Put it online with Cloudflare Pages
+## Where it is live
 
-1. Cloudflare dashboard > Workers & Pages > Create > Pages > Upload assets.
-2. Name the project (for example `drsearch-website`) and upload this ZIP. Deploy, then check the `.pages.dev` link.
-3. When you are happy with it, open the project > Custom domains and add `drsearch.in`. This replaces the site that is there now, so keep a copy of the old one first.
+Vercel project `drsearch-website` (team drsearch): https://drsearch-website.vercel.app. `vercel.json` holds its redirects.
 
-Leave the MX and TXT records in DNS as they are. They run your email.
+To move `drsearch.in` to it, add the domain in the Vercel project, then change the DNS records it asks for. Leave MX and TXT records as they are, because they run your email. Save anything you need from the old site first.
 
 ## Changing details
 
@@ -17,4 +15,4 @@ Leave the MX and TXT records in DNS as they are. They run your email.
 
 ## Old links
 
-`_redirects` sends the old drsearch.in service, industry, audit and privacy addresses to the matching new page. The old Insights, Case studies and Terms pages have no new page yet, so they show "This page isn't here".
+`vercel.json` (and `_redirects`, if you host on Cloudflare Pages) sends the old drsearch.in service, industry, audit and privacy addresses to the matching new page. The old Insights, Case studies and Terms pages have no new page yet, so they show "This page isn't here".
