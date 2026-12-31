@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Get reviews (review link, QR poster, AI help)
+
+- App (client): a QR button on Reviews opens "Get reviews": poster to download, review link to copy or share, and editable services, experiences and locations for each business.
+- Web: the QR code opens a mobile page at /r/<business>. The customer rates, marks topics "Good" or "Could be better", and can have AI put their own answers into words. They edit it and post it on Google themselves. Every rating gets the same Google link.
+- Server: AI help uses only what the customer chose or typed, and invented details are rejected. Customer text is not stored, only daily counts. AI help stops when the plan is not running, but the page still leads to Google.
+- Set PUBLIC_URL before printing posters for real use. The QR code contains that address.
+
 ## Unreleased — Notifications
 
 - App (admin): "Send notification" sends a message to every client or to one, shows how many phones will get it, and lists what was sent.

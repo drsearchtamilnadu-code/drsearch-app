@@ -10,6 +10,8 @@ export const config = {
   jwtSecret: req("JWT_SECRET", process.env.NODE_ENV === "production" ? undefined : "dev-only-secret"),
   tokenEncryptionKey: process.env.TOKEN_ENCRYPTION_KEY ?? "",
   claudeModel: process.env.CLAUDE_MODEL ?? "claude-opus-5-5",
+  /** Public address of this server, printed into QR codes. Render sets RENDER_EXTERNAL_URL by itself. */
+  publicUrl: (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || `http://localhost:${process.env.PORT ?? 4000}`).replace(/\/+$/, ""),
   supportEmail: process.env.SUPPORT_EMAIL ?? "",
   /** TEST VERSION ONLY: one-tap test sign-ins (routes/testLogin.ts). Never set on the live server. */
   testLogins: process.env.TEST_LOGINS === "true",

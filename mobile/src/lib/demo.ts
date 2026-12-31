@@ -129,6 +129,7 @@ function aiPost(c: any, topic: string, brief: string) {
   return `${intro} ${b.charAt(0).toUpperCase() + b.slice(1)}. Our team in ${c.city ?? "your area"} is here to help, with friendly care and clear advice at every step. Tap the button below to get in touch, and we look forward to welcoming you.`;
 }
 
+const reviewPages: Record<string, any> = {};
 const phonesByClient: Record<string, number> = { "c-smile": 1, "c-bakery": 2 };
 let notifications: any[] = [
   { id: "n-1", client_id: null, business_name: null, title: "Welcome to DR.SEARCH", body: "Reply to your new reviews this week to keep your profile active.", devices: 3, sent: 3, failed: 0, error: null, created_at: new Date(now - 2 * day).toISOString() },
@@ -295,6 +296,20 @@ export async function demoApi(method: string, path: string, body: any): Promise<
       servicesByLoc[p[1]] = body.services.map((x: any) => ({ displayName: x.displayName.trim(), description: x.description?.trim() }));
     }
     return { location_id: p[1], is_mock: true, primaryCategory: { name: "categories/sample", displayName: cat }, additionalCategories: [], services: servicesByLoc[p[1]] };
+  }
+  // ---- "Get reviews" page ----
+  if (p[0] === "locations" && p[2] === "review-page") {
+    const l = locations.find((x) => x.id === p[1])!;
+    const page = (reviewPages[p[1]] ??= { title: l.title, url: `https://drsearch-app-staging.onrender.com/r/${l.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, posterUrl: "", googleReviewUrl: null,
+      services: catOf(p[1]) === "Bakery" ? ["Fresh bread", "Puffs and snacks"] : ["Teeth cleaning", "Root canal treatment"],
+      topics: catOf(p[1]) === "Bakery" ? ["Taste", "Freshness", "Price", "Waiting time"] : ["Pain relief", "Waiting time", "Staff behaviour", "Cleanliness", "Explanation of treatment", "Price"],
+      areas: [l.address.split(",")[0]], isMock: true, last30Days: { opens: 24, drafts: 9, google: 15 } });
+    if (p[3] === "suggest-topics") return { topics: ["Appointment booking", "Parking"].filter((x) => !page.topics.includes(x)) };
+    if (method === "PUT") {
+      if (body.googleReviewUrl && !/^https:\/\/(g\.page|search\.google\.com|maps\.app\.goo\.gl|www\.google\.com)\//.test(body.googleReviewUrl)) throw new Error("Paste the review link from Google. It usually starts with https://g.page/ or https://search.google.com/");
+      Object.assign(page, body, { googleReviewUrl: body.googleReviewUrl || null });
+    }
+    return { ...page };
   }
   if (path === "/notifications") return notifications.filter((n) => !n.client_id || n.client_id === cid);
   if (path === "/admin/notifications") {

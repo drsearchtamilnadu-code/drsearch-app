@@ -106,6 +106,10 @@ export class GoogleProvider implements GbpProvider {
     };
   }
 
+  async getReviewUrl(token: string, locationName: string): Promise<string | null> {
+    return (await call(`${INFO}/${locationName}?readMask=metadata`, token)).metadata?.newReviewUri ?? null;
+  }
+
   async updateServices(token: string, locationName: string, services: GbpService[]) {
     const serviceItems = services.map((s) => s.serviceTypeId
       ? { structuredServiceItem: { serviceTypeId: s.serviceTypeId, description: s.description || undefined } }

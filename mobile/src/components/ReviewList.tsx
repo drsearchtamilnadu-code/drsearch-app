@@ -24,7 +24,7 @@ function ago(iso: string) {
 }
 
 /** Shared by client (read-only) and staff (draft + approve) screens. */
-export function ReviewList({ clientId, canReply }: { clientId: string; canReply: boolean }) {
+export function ReviewList({ clientId, canReply, bottomSpace = 0 }: { clientId: string; canReply: boolean; /** Room for a floating button. */ bottomSpace?: number }) {
   const t = useTheme();
   const [items, setItems] = useState<Review[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -48,7 +48,7 @@ export function ReviewList({ clientId, canReply }: { clientId: string; canReply:
   return (
     <FlatList
       style={{ backgroundColor: t.bg }}
-      contentContainerStyle={{ padding: space.lg, paddingTop: space.xs, gap: space.md }}
+      contentContainerStyle={{ padding: space.lg, paddingTop: space.xs, gap: space.md, paddingBottom: space.lg + bottomSpace }}
       data={items}
       keyExtractor={(r) => r.id}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} colors={[t.primary]} />}

@@ -45,6 +45,7 @@ export class MockProvider implements GbpProvider {
       services: services.get(locationName)!.map((s) => ({ ...s })),
     };
   }
+  async getReviewUrl(): Promise<string | null> { return null; } // sample locations are not on Google
   async updateServices(_t: string, locationName: string, list: GbpService[]) {
     services.set(locationName, list.map((s) => ({ ...s })));
   }
