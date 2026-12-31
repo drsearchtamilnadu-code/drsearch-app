@@ -16,6 +16,7 @@ import { accountRouter } from "./routes/account.js";
 import { playBillingRouter } from "./routes/playBilling.js";
 import { googlePlayApi, type PlayApi } from "./services/playBilling.js";
 import { googleSignInRouter } from "./routes/googleSignIn.js";
+import { testLoginRouter } from "./routes/testLogin.js";
 import { pushRouter } from "./routes/push.js";
 import { expoPushApi, type PushApi } from "./services/push.js";
 import { ClaudeReviewHelp, type ReviewHelpAi } from "./ai/reviewHelp.js";
@@ -41,6 +42,7 @@ export function createApp(ai: AiClient = new ClaudeClient(), content: ContentAi 
   app.use(payRouter);
   app.use("/auth", googleSignInRouter(deps.verifyGoogle ?? verifyGoogleIdToken));
   app.use("/auth", authRouter);
+  app.use("/auth", testLoginRouter); // 404 unless TEST_LOGINS=true (test server only)
   app.use(pushRouter(deps.push ?? expoPushApi)); // guards its own paths; before the routers that need sign-in for everything
   app.use("/admin", adminRouter);
   app.use(oauthCallbackRouter());

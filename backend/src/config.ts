@@ -13,6 +13,8 @@ export const config = {
   /** Public address of this server, printed into QR codes. Render sets RENDER_EXTERNAL_URL by itself. */
   publicUrl: (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || `http://localhost:${process.env.PORT ?? 4000}`).replace(/\/+$/, ""),
   supportEmail: process.env.SUPPORT_EMAIL ?? "",
+  /** TEST VERSION ONLY: one-tap test sign-ins (routes/testLogin.ts). Never set on the live server. */
+  testLogins: process.env.TEST_LOGINS === "true",
   gbpMode: (process.env.GBP_MODE ?? "mock") as "mock" | "live",
   razorpay: {
     keyId: process.env.RAZORPAY_KEY_ID ?? "",
