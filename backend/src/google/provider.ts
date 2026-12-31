@@ -43,6 +43,8 @@ export interface GbpProvider {
   getServices(accessToken: string, locationName: string): Promise<GbpServiceSection>;
   /** Replaces the whole Services section. Google may hold the edit for review before it shows publicly. */
   updateServices(accessToken: string, locationName: string, services: GbpService[]): Promise<void>;
+  /** Google's own "write a review" link for the location, or null when Google gives none. */
+  getReviewUrl(accessToken: string, locationName: string): Promise<string | null>;
 }
 
 export const GBP_SCOPE = "https://www.googleapis.com/auth/business.manage";

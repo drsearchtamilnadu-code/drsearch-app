@@ -37,6 +37,7 @@ export default function ClientTabs() {
       <Tabs.Screen name="automation" options={hidden("Reply automation")} />
       <Tabs.Screen name="notifications" options={hidden("Notifications")} />
       <Tabs.Screen name="billing" options={hidden("Your plan")} />
+      <Tabs.Screen name="get-reviews" options={{ ...hidden("Get reviews"), headerLeft: () => <BackButton to="/reviews" /> }} />
       <Tabs.Screen name="post-editor" options={{ ...hidden("Post"), headerLeft: () => <BackButton to="/posts" /> }} />
     </Tabs>
     </>
