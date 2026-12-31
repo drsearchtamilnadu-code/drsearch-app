@@ -17,6 +17,8 @@ interface AuthState {
   /** Google sign-in. Returns false if the person closed the account picker. New people get a client account. */
   signInWithGoogle(onStage?: (stage: "google" | "account" | "dashboard") => void): Promise<boolean>;
   signInDemo(role: Role): void;
+  /** TEST APP ONLY: one-tap sign-in on the test server (no password, no payment). */
+  signInTest(role: Role): Promise<void>;
   /** Demo of the new-client flow (Google sign-up, mobile number, plan). */
   signUpDemo(): void;
   /** Re-reads the account from the server, e.g. after the mobile number is saved or the plan starts. */
@@ -41,6 +43,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     })();
   }, []);
+
+  async function signInTest(role: Role) {
+    const r = await api<{ token: string; user: User }>("/auth/test-login", { method: "POST", body: { role } });
+    setToken(r.token);
+    await store.setItemAsync(KEY, JSON.stringify(r));
+    setUser(r.user);
+  }
 
   async function signIn(email: string, password: string) {
     const r = await api<{ token: string; user: User }>("/auth/login", { method: "POST", body: { email, password } });
@@ -84,7 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setDemo(false);
     setUser(null);
   }
-  return <Ctx.Provider value={{ user, loading, signIn, signInWithGoogle, signInDemo, signUpDemo, refresh, signOut }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ user, loading, signIn, signInWithGoogle, signInDemo, signInTest, signUpDemo, refresh, signOut }}>{children}</Ctx.Provider>;
 }
 export const useAuth = () => useContext(Ctx);
 

@@ -9,14 +9,31 @@ import * as WebBrowser from "expo-web-browser";
 import { LEGAL } from "../lib/api";
 import { palette, radius, shadow, space, type, useTheme } from "../lib/theme";
 import { Button, ErrorNotice, Field, StatusBarShield, logo } from "../components/ui";
+import Constants from "expo-constants";
 import { SignInLoader, type SignInStage } from "../components/SignInLoader";
 import { FadeIn, SpringPressable, stagger, useLoop } from "../lib/motion";
 import { Animated } from "react-native";
 
 
+// TEST APP ONLY ("DR.SEARCH Test" build): one-tap sign-ins so every screen can be tried without paying.
+// The live app never shows these, and the live server refuses them. Remove before the app is finished.
+const IS_TEST_APP = (Constants.expoConfig?.extra as { variant?: string } | undefined)?.variant === "staging";
+const TEST_LOGINS = [
+  ["super_admin", "Admin", "shield-checkmark-outline"],
+  ["employee", "DR.SEARCH team", "people-outline"],
+  ["client", "Business owner (no payment)", "storefront-outline"],
+] as const;
+
 export default function Login() {
   const t = useTheme();
-  const { signIn, signInWithGoogle, signUpDemo } = useAuth();
+  const { signIn, signInWithGoogle, signUpDemo, signInTest } = useAuth();
+  const [testBusy, setTestBusy] = useState<string | null>(null);
+  async function testLogin(role: (typeof TEST_LOGINS)[number][0]) {
+    setTestBusy(role); setError(null);
+    try { await signInTest(role); router.replace("/"); }
+    catch (e: any) { setError(e.message); }
+    finally { setTestBusy(null); }
+  }
   const insets = useSafeAreaInsets();
   const [staff, setStaff] = useState(false);
   const [gBusy, setGBusy] = useState(false);
@@ -109,6 +126,26 @@ export default function Login() {
             </FadeIn>
           ) : null}
           <View style={{ flex: 1 }} />
+          {IS_TEST_APP ? (
+            <View style={{ marginTop: space.xl, padding: space.md, borderRadius: radius.lg, borderWidth: 1.5, borderColor: palette.orange, borderStyle: "dashed", gap: space.sm }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+                <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, backgroundColor: palette.orange }}>
+                  <Text style={{ color: palette.white, fontSize: 11, fontWeight: "800" }}>TEST APP</Text>
+                </View>
+                <Text style={[type.label, { color: t.text }]}>Quick test logins</Text>
+              </View>
+              {TEST_LOGINS.map(([role, title, icon]) => (
+                <SpringPressable key={role} onPress={() => testLogin(role)} disabled={!!testBusy} accessibilityRole="button" accessibilityLabel={`Test login: ${title}`}
+                  style={{ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 48, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: t.card, opacity: testBusy && testBusy !== role ? 0.5 : 1 }}>
+                  <Ionicons name={icon} size={20} color={t.navActive} />
+                  <Text style={[type.body, { color: t.text, flex: 1, fontWeight: "600" }]}>{testBusy === role ? "Signing in…" : title}</Text>
+                  <Ionicons name="chevron-forward" size={16} color={t.muted} />
+                </SpringPressable>
+              ))}
+              <Text style={[type.caption, { color: t.muted }]}>Test server only. Removed before the app is finished.</Text>
+            </View>
+          ) : null}
+
           {/* Small text link, not a button: staff, clients the team set up, and app-store reviewers sign in with email. */}
           <Pressable onPress={() => { setStaff(!staff); setError(null); }} accessibilityRole="button" accessibilityState={{ expanded: staff }}
             style={{ alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: space.md, marginTop: space.xl }}>

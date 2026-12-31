@@ -11,6 +11,8 @@ export const config = {
   tokenEncryptionKey: process.env.TOKEN_ENCRYPTION_KEY ?? "",
   claudeModel: process.env.CLAUDE_MODEL ?? "claude-opus-5-5",
   supportEmail: process.env.SUPPORT_EMAIL ?? "",
+  /** TEST VERSION ONLY: one-tap test sign-ins (routes/testLogin.ts). Never set on the live server. */
+  testLogins: process.env.TEST_LOGINS === "true",
   gbpMode: (process.env.GBP_MODE ?? "mock") as "mock" | "live",
   razorpay: {
     keyId: process.env.RAZORPAY_KEY_ID ?? "",
