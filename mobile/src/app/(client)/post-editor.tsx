@@ -1,15 +1,17 @@
 import { useCallback, useState } from "react";
-import { Alert, Platform, ScrollView, Text, View } from "react-native";
+import { Alert, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
-import { space, type, useTheme } from "../../lib/theme";
-import { Badge, Button, Card, Chips, ErrorNotice, Field, Hero, Loading, Notice, SectionHeader } from "../../components/ui";
+import { radius, space, type, useTheme } from "../../lib/theme";
+import { Badge, Button, Card, Chips, ErrorNotice, Field, Loading, Notice, SectionHeader, Segmented } from "../../components/ui";
 import { TOPIC_LABEL, when } from "../../lib/posts";
-import { FadeIn } from "../../lib/motion";
+import { DateTimeField } from "../../components/DateTimeField";
 import { ReportAi } from "../../components/ReportAi";
 
 const TOPICS = [["STANDARD", "Update"], ["OFFER", "Offer"], ["EVENT", "Event"]] as const;
+const TOPIC_TILES = [["STANDARD", "Update", "News or a tip", "megaphone-outline"], ["OFFER", "Offer", "A deal with dates", "pricetag-outline"], ["EVENT", "Event", "Something on a day", "calendar-outline"]] as const;
 const CTAS = [["NONE", "No button"], ["CALL", "Call"], ["BOOK", "Book"], ["LEARN_MORE", "Learn more"], ["ORDER", "Order"], ["SHOP", "Shop"], ["SIGN_UP", "Sign up"]] as const;
 type Topic = (typeof TOPICS)[number][0];
 type CtaOpt = (typeof CTAS)[number][0];
@@ -72,7 +74,7 @@ export default function PostEditor() {
   const fields = () => {
     const needsDates = f.topic_type !== "STANDARD";
     const start = f.start ? toIso(f.start) : null, end = f.end ? toIso(f.end) : null;
-    if (needsDates && ((f.start && !start) || (f.end && !end))) throw new Error("Write dates like 2026-12-24 18:00");
+    if (needsDates && ((f.start && !start) || (f.end && !end))) throw new Error("Choose the start and end dates again");
     return {
       topic_type: f.topic_type, summary: f.summary, cta_type: cta === "NONE" ? null : cta, cta_url: cta === "NONE" || cta === "CALL" ? "" : f.cta_url,
       event_title: needsDates ? f.event_title || null : null, event_start: needsDates ? start : null, event_end: needsDates ? end : null,
@@ -99,16 +101,26 @@ export default function PostEditor() {
   if (!post && !manual) {
     return (
       <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, paddingTop: space.xs, gap: space.md, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
-        <FadeIn from="scale"><Hero>
-          <Text style={[type.title, { color: t.white }]}>Write a post with AI</Text>
-          <Text style={[type.body, { color: t.onHeroMuted, marginTop: space.xs }]}>Say what it's about in a few words. Claude writes a draft using your business details and keywords. You check it before anything goes to Google.</Text>
-        </Hero></FadeIn>
+        <Text style={[type.body, { color: t.muted }]}>Say what it's about in a few words. AI writes a draft from your business details, and you check it before it goes to Google.</Text>
         {locations.length > 1 ? (<><SectionHeader title="Location" /><Chips options={locations.map((l) => [l.id, l.title] as const)} value={loc} onChange={setLoc} /></>) : null}
-        <SectionHeader title="Type of post" />
-        <Chips options={TOPICS} value={topic} onChange={setTopic} />
+        <SectionHeader title="What kind of post?" />
+        <View style={{ flexDirection: "row", gap: space.sm }} accessibilityRole="radiogroup">
+          {TOPIC_TILES.map(([v, title, text, icon]) => {
+            const on = v === topic;
+            return (
+              <Pressable key={v} onPress={() => setTopic(v)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${title}: ${text}`}
+                style={{ flex: 1, minHeight: 112, padding: space.md, borderRadius: radius.md, borderWidth: on ? 2 : 1, margin: on ? 0 : 1, borderColor: on ? t.link : t.borderStrong, backgroundColor: on ? t.tint(t.electric) : t.card }}>
+                <Ionicons name={icon} size={24} color={t.navActive} />
+                <Text style={[type.heading, { color: t.text, marginTop: space.sm }]}>{title}</Text>
+                <Text style={[type.caption, { color: t.muted, lineHeight: 17 }]}>{text}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <View style={{ height: space.xs }} />
         <Field label="What is the post about?" value={brief} onChangeText={setBrief} multiline maxLength={1000}
           placeholder={topic === "OFFER" ? "e.g. Diwali offer: teeth cleaning at Rs 499 till 31 October" : topic === "EVENT" ? "e.g. Free dental check-up camp for kids on Sunday 9 am to 1 pm" : "e.g. Remind people to get a check-up every 6 months"}
-          hint="Only facts you write here are used. The AI never invents prices or dates." />
+          hint="AI uses only the facts you write here. It never makes up prices or dates." />
         {error ? <ErrorNotice text={error} /> : null}
         <Button title={busy ? "Writing…" : "Write with AI"} icon="sparkles" disabled={busy || brief.trim().length < 5}
           onPress={() => run(async () => fill(await api(`/clients/${cid}/posts/ai-draft`, { method: "POST", body: { locationId: loc, topicType: topic, brief } })))} />
@@ -138,32 +150,30 @@ export default function PostEditor() {
         <Card><Text style={[type.body, { color: t.text }]}>{post.summary}</Text>
           {post.search_url ? <Text style={[type.caption, { color: t.muted, marginTop: space.sm }]}>Live on Google</Text> : null}</Card>
       ) : (<>
-        {!post ? <Chips options={TOPICS} value={f.topic_type} onChange={(v) => setF({ ...f, topic_type: v })} /> : null}
+        {!post ? <Segmented options={TOPICS} value={f.topic_type} onChange={(v) => setF({ ...f, topic_type: v })} /> : null}
         <Field label="Post text" value={f.summary} onChangeText={set("summary")} multiline maxLength={1500} hint={`${f.summary?.length ?? 0} / 1500 characters`} />
         {f.image_idea ? <Notice icon="camera-outline" tone="primary" text={`Photo idea: ${f.image_idea}`} /> : null}
         {f.topic_type !== "STANDARD" ? (<>
           <Field label={f.topic_type === "OFFER" ? "Offer title" : "Event title"} value={f.event_title} onChangeText={set("event_title")} maxLength={58} />
-          <View style={{ flexDirection: "row", gap: space.md }}>
-            <View style={{ flex: 1 }}><Field label="Starts" value={f.start} onChangeText={set("start")} placeholder="2026-12-24 09:00" /></View>
-            <View style={{ flex: 1 }}><Field label="Ends" value={f.end} onChangeText={set("end")} placeholder="2026-12-31 20:00" /></View>
-          </View>
+          <DateTimeField label="Starts" value={f.start} onChange={set("start")} defaultTime="09:00" started />
+          <DateTimeField label="Ends" value={f.end} onChange={set("end")} defaultTime="20:00" />
         </>) : null}
         {f.topic_type === "OFFER" ? (<>
           <Field label="Coupon code (optional)" value={f.offer_coupon} onChangeText={set("offer_coupon")} maxLength={58} />
           <Field label="Terms and conditions" value={f.offer_terms} onChangeText={set("offer_terms")} multiline maxLength={1000} />
         </>) : null}
-        <SectionHeader title="Button" />
+        <SectionHeader title="Button on the post" />
         <Chips options={CTAS} value={cta} onChange={setCta} />
         {cta !== "NONE" && cta !== "CALL" ? <Field label="Button link" value={f.cta_url} onChangeText={set("cta_url")} keyboardType="url" placeholder="https://" /> : null}
         {cta === "CALL" ? <Text style={[type.caption, { color: t.muted }]}>Google uses the phone number on your Business Profile.</Text> : null}
-        <Field label="Photo link (optional)" value={f.media_url} onChangeText={set("media_url")} keyboardType="url" placeholder="https://… .jpg" hint="Photo upload from your phone is coming next." />
+        <Field label="Photo link (optional)" value={f.media_url} onChangeText={set("media_url")} keyboardType="url" placeholder="https://… .jpg" hint="Uploading a photo from your phone is coming next." />
 
         <Button title="Publish now" icon="paper-plane" disabled={busy}
           onPress={() => run(async () => { const pid = await save(); fill(await api(`/posts/${pid}/publish`, { method: "POST", body: { approve: true } })); })} />
         <Card>
           <Text style={[type.heading, { color: t.text }]}>Schedule for later</Text>
           <Text style={[type.caption, { color: t.muted, marginTop: 2, marginBottom: space.md }]}>India time. The server publishes it at that time, even if your phone is off.</Text>
-          <Field label="Date and time" value={schedule} onChangeText={setSchedule} placeholder="2026-12-24 10:00" />
+          <DateTimeField label="Date and time" value={schedule} onChange={setSchedule} />
           <Button title="Schedule" icon="time-outline" variant="secondary" disabled={busy || !toIso(schedule)}
             onPress={() => run(async () => { const pid = await save(); fill(await api(`/posts/${pid}/publish`, { method: "POST", body: { approve: true, scheduledAt: toIso(schedule) } })); })} />
         </Card>

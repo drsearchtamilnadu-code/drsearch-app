@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { LinearGradient } from "expo-linear-gradient";
 import { Redirect, router } from "expo-router";
 import { api, isDemo } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { payWithGooglePlay, payWithRazorpay, waitForActive, type PayResult } from "../../lib/checkout";
-import { palette, radius, shadow, space, type, useTheme } from "../../lib/theme";
+import { palette, radius, space, type, useTheme } from "../../lib/theme";
 import { FadeIn, SpringPressable, stagger } from "../../lib/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, ErrorNotice, StatusBarShield, type IconName } from "../../components/ui";
@@ -66,8 +65,8 @@ export default function ChoosePlan() {
       <FadeIn key={m} delay={stagger(i, 80, 420)} from="left">
         <SpringPressable onPress={() => setMethod(m)} accessibilityRole="radio" accessibilityState={{ checked: on }} scaleTo={0.98}
           style={{ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: t.card,
-            borderWidth: 2, borderColor: on ? t.primary : t.border }}>
-          <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: on ? t.tint(t.primary) : t.subtle, alignItems: "center", justifyContent: "center" }}>
+            borderWidth: 2, borderColor: on ? t.link : t.border }}>
+          <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: on ? t.tint(t.primary) : t.subtle, alignItems: "center", justifyContent: "center" }}>
             <Ionicons name={icon} size={22} color={on ? t.primary : t.navActive} />
           </View>
           <View style={{ flex: 1 }}>
@@ -87,37 +86,26 @@ export default function ChoosePlan() {
     <StatusBarShield color={palette.royal} />
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom }}>
       <OnboardingHeader step={2} title="Start your plan" subtitle="One simple plan with everything included." />
-      <View style={{ marginTop: -36, paddingHorizontal: space.lg, gap: space.lg, paddingBottom: space.xxl }}>
-        <FadeIn from="scale" delay={160}>
-          <View style={[shadow, { borderRadius: radius.xl, backgroundColor: t.card, overflow: "hidden" }]}>
-            <LinearGradient colors={[palette.navy, palette.royal]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: space.xl }}>
-              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                <Text style={[type.heading, { color: t.white }]}>DR.SEARCH Plan</Text>
-                <View style={{ backgroundColor: palette.gold, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 4 }}>
-                  <Text style={[type.caption, { color: palette.navy, fontWeight: "800" }]}>ALL INCLUDED</Text>
-                </View>
-              </View>
-              <View style={{ flexDirection: "row", alignItems: "flex-end", marginTop: space.md }}>
-                <Text style={{ color: t.white, fontSize: 48, fontWeight: "800", letterSpacing: -1 }}>₹999</Text>
-                <Text style={[type.body, { color: t.onHeroMuted, marginBottom: 10, marginLeft: 6 }]}>/ month</Text>
-              </View>
-              <Text style={[type.caption, { color: t.onHeroMuted }]}>Renews monthly · Cancel anytime</Text>
-            </LinearGradient>
-            <View style={{ padding: space.xl, gap: space.md }}>
-              {FEATURES.map(([icon, text], i) => (
-                <FadeIn key={text} delay={stagger(i, 60, 300)} from="left" style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-                  <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: t.tint(t.success), alignItems: "center", justifyContent: "center" }}>
-                    <Ionicons name={icon} size={17} color={t.success} />
-                  </View>
-                  <Text style={[type.body, { color: t.text, flex: 1 }]}>{text}</Text>
-                </FadeIn>
-              ))}
-            </View>
+      <View style={{ paddingTop: space.lg, paddingHorizontal: space.lg, gap: space.lg, paddingBottom: space.xxl }}>
+        <View style={{ borderRadius: radius.lg, backgroundColor: t.card, borderWidth: 1, borderColor: t.border, padding: space.xl }}>
+          <View style={{ flexDirection: "row", alignItems: "flex-end" }}>
+            <Text style={{ fontFamily: type.display.fontFamily, color: t.text, fontSize: 52, lineHeight: 58, fontWeight: "700", letterSpacing: -1 }}>₹999</Text>
+            <Text style={[type.body, { color: t.muted, marginBottom: 9, marginLeft: 6 }]}>a month</Text>
           </View>
-        </FadeIn>
+          <Text style={[type.body, { color: t.muted }]}>Renews every month. Cancel anytime.</Text>
+          <View style={{ height: 1, backgroundColor: t.border, marginVertical: space.lg }} />
+          <View style={{ gap: space.md }}>
+            {FEATURES.map(([icon, text]) => (
+              <View key={text} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+                <Ionicons name={icon} size={22} color={t.navActive} />
+                <Text style={[type.body, { color: t.text, flex: 1 }]}>{text}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
 
         {confirming ? (
-          <View style={[shadow, { padding: space.xl, borderRadius: radius.lg, backgroundColor: t.card, alignItems: "center", gap: space.md }]}>
+          <View style={{ padding: space.xl, borderRadius: radius.lg, backgroundColor: t.card, borderWidth: 1, borderColor: t.border, alignItems: "center", gap: space.md }}>
             <ActivityIndicator color={t.primary} size="large" />
             <Text style={[type.heading, { color: t.text, textAlign: "center" }]}>Confirming your payment</Text>
             <Text style={[type.body, { color: t.muted, textAlign: "center" }]}>This usually takes under a minute. Your dashboard opens as soon as it's confirmed.</Text>

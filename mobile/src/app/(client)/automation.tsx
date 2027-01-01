@@ -4,7 +4,7 @@ import { useFocusEffect } from "expo-router";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { space, type, useTheme } from "../../lib/theme";
-import { Button, Card, Chips, ErrorNotice, Field, Notice } from "../../components/ui";
+import { Button, Card, Segmented, ErrorNotice, Field, Notice } from "../../components/ui";
 
 export default function Automation() {
   const t = useTheme();
@@ -42,16 +42,16 @@ export default function Automation() {
       <Card>
         <Text style={[type.heading, { color: t.text, marginBottom: space.sm }]}>Automatic replies</Text>
         {toggle("auto_reply", "Publish AI replies automatically", "Only when every safety check passes")}
-        {toggle("reply_positive", "Positive reviews (4–5★)")}
-        {toggle("reply_neutral", "Neutral reviews (3★)")}
-        {toggle("reply_negative", "Negative reviews (1–2★)", "These are always held for your approval")}
+        {toggle("reply_positive", "Positive reviews (4 and 5 stars)")}
+        {toggle("reply_neutral", "Neutral reviews (3 stars)")}
+        {toggle("reply_negative", "Negative reviews (1 and 2 stars)", "These are always held for your approval")}
         {toggle("approval_for_sensitive", "Hold sensitive reviews for approval", "Complaints, allegations and personal details")}
       </Card>
       <Card>
-        <Text style={[type.label, { color: t.muted, marginBottom: space.sm }]}>Reply language</Text>
-        <Chips options={[["en", "English"], ["ta", "தமிழ் Tamil"]] as const} value={s.language} onChange={(v) => setS({ ...s, language: v })} />
-        <Text style={[type.label, { color: t.muted, marginVertical: space.sm }]}>Tone</Text>
-        <Chips options={[["friendly", "Friendly"], ["professional", "Professional"], ["warm", "Warm"]] as const} value={s.tone} onChange={(v) => setS({ ...s, tone: v })} />
+        <Text style={[type.label, { color: t.text, marginBottom: space.sm }]}>Reply language</Text>
+        <Segmented options={[["en", "English"], ["ta", "தமிழ் Tamil"]] as const} value={s.language} onChange={(v) => setS({ ...s, language: v })} />
+        <Text style={[type.label, { color: t.text, marginTop: space.lg, marginBottom: space.sm }]}>Tone</Text>
+        <Segmented options={[["friendly", "Friendly"], ["professional", "Professional"], ["warm", "Warm"]] as const} value={s.tone} onChange={(v) => setS({ ...s, tone: v })} />
         <View style={{ height: space.lg }} />
         <Field label="Maximum reply length (characters)" value={String(s.max_length)} onChangeText={(v) => setS({ ...s, max_length: v.replace(/\D/g, "") })} keyboardType="phone-pad" />
         <Field label="Instructions for the AI" value={s.business_instructions} onChangeText={(v) => setS({ ...s, business_instructions: v })} multiline maxLength={2000}
