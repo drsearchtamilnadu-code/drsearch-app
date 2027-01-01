@@ -75,7 +75,7 @@ export async function pageForApp(page: any) {
     `SELECT count(*) FILTER (WHERE kind='open')::int AS opens, count(*) FILTER (WHERE kind='draft')::int AS drafts, count(*) FILTER (WHERE kind='google')::int AS google
      FROM review_page_events WHERE page_id=$1 AND created_at > now() - interval '30 days'`, [page.id]);
   return { id: page.id, title: displayTitle(page.title), url: pageUrl(page.slug), posterUrl: `${pageUrl(page.slug)}/poster.png`, googleReviewUrl: page.google_review_url,
-    services: page.services, topics: page.topics, areas: page.areas, isMock: page.is_mock, last30Days: rows[0] };
+    services: page.services, topics: page.topics, areas: page.areas, language: page.default_language, isMock: page.is_mock, last30Days: rows[0] };
 }
 
 export const displayTitle = (t: string) => t.replace(/^\[MOCK\]\s*/i, "");
