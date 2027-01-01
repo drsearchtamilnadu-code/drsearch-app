@@ -28,7 +28,7 @@ function connectProblem(detail?: string) {
     `${detail ? detail + "\n\n" : ""}If Google showed "Access blocked" or "This app isn't verified", our team can set up access for your Google account. Your plan stays active.`,
     [
       { text: "Try again later", style: "cancel" },
-      { text: "Get help on WhatsApp", onPress: () => openWhatsApp("Hi DR.SEARCH, I paid for my plan but Google did not let me connect my Business Profile. Please help.") },
+      { text: "Get help on WhatsApp", onPress: () => openWhatsApp("Hi DR.SEARCH AI, I paid for my plan but Google did not let me connect my Business Profile. Please help.") },
     ],
   );
 }

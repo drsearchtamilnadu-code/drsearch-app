@@ -132,7 +132,7 @@ export default function Home() {
           <MenuRow icon="card-outline" label={d?.subscription?.plan_name ? `${d.subscription.plan_name} plan` : "Your plan"} badge={d ? planBadge(d.subscription).label : undefined} badgeTone={planBadge(d?.subscription).tone}
             onPress={() => router.push("/billing")} last />
         </MenuGroup>
-        <WhatsAppCard title="Need help?" subtitle="Chat with the DR.SEARCH team" />
+        <WhatsAppCard title="Need help?" subtitle="Chat with the DR.SEARCH AI team" />
       </View>
     </ScrollView>
   );

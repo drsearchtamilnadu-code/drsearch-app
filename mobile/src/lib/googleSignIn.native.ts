@@ -8,7 +8,7 @@ let configured = false;
 
 /** Opens Google's account picker. Returns an ID token for our server, or null if the person cancelled. */
 export async function googleIdToken(): Promise<string | null> {
-  if (!webClientId) throw new Error("Google sign-in is being set up. Please message DR.SEARCH on WhatsApp to get started.");
+  if (!webClientId) throw new Error("Google sign-in is being set up. Please message DR.SEARCH AI on WhatsApp to get started.");
   if (!configured) { GoogleSignin.configure({ webClientId }); configured = true; }
   try {
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });

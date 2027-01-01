@@ -40,7 +40,7 @@ export default function Dashboard() {
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: space.xxl }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} colors={[t.primary]} />}>
-      <ShopHeader title={`Hi, ${user?.fullName?.split(" ")[0] ?? ""}`} subtitle={admin ? "Admin" : "DR.SEARCH team"} />
+      <ShopHeader title={`Hi, ${user?.fullName?.split(" ")[0] ?? ""}`} subtitle={admin ? "Admin" : "DR.SEARCH AI team"} />
       <View style={{ paddingHorizontal: space.lg, paddingTop: space.lg, gap: space.lg }}>
       <SectionHeader title={pending > 0 ? "To do" : "Your clients"} />
       <MenuGroup>

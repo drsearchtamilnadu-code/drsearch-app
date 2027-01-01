@@ -30,8 +30,8 @@ export function Awning() {
 /** The DR.SEARCH name as it is drawn in the logo, for dark blue backgrounds. */
 export function Wordmark({ size = 19 }: { size?: number }) {
   return (
-    <Text accessibilityLabel="DR.SEARCH" style={{ fontFamily: FONT, fontSize: size, lineHeight: size * 1.4, fontWeight: "800", color: palette.white, letterSpacing: 0.2 }}>
-      DR<Text style={{ color: palette.orange }}>.</Text>SEARCH
+    <Text accessibilityLabel="DR.SEARCH AI" style={{ fontFamily: FONT, fontSize: size, lineHeight: size * 1.4, fontWeight: "800", color: palette.white, letterSpacing: 0.2 }}>
+      DR<Text style={{ color: palette.orange }}>.</Text>SEARCH <Text style={{ color: palette.gold }}>AI</Text>
     </Text>
   );
 }

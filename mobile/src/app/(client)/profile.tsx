@@ -36,7 +36,7 @@ export default function Profile() {
       </MenuGroup>
       </FadeIn>
       <FadeIn delay={250} style={{ gap: space.md }}>
-        <SectionHeader title="Contact DR.SEARCH" />
+        <SectionHeader title="Contact DR.SEARCH AI" />
         <WhatsAppCard />
       </FadeIn>
       <FadeIn delay={300} style={{ gap: space.md }}><AccountLegal /></FadeIn>
