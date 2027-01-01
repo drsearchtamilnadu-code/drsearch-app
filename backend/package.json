@@ -15,7 +15,9 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",
+    "@expo-google-fonts/anek-tamil": "^0.4.1",
     "@googleapis/androidpublisher": "^42.5.0",
+    "@napi-rs/canvas": "^1.2.1",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "express": "^5.3.0",
@@ -24,6 +26,7 @@
     "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -33,6 +36,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
+    "@types/qrcode": "^1.5.6",
     "@types/supertest": "^7.2.1",
     "supertest": "^7.3.2",
     "tsx": "^4.23.16",

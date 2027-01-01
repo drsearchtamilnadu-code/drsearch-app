@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased — Test logins are locked with real Google data
+
+- Test version only: once the test server uses real Google data, the quick test logins need the owner's TEST_LOGIN_CODE. Changing the code ends earlier test sessions.
+
+## Unreleased — Review writing rules from review.beingbrief.in
+
+- Web: after "Copy review and open Google", Google opens by itself in 2 seconds. Without a saved Google review link it opens Google Maps.
+- Web: the customer confirms it is their real experience, and can choose the length as well as the language.
+- Server: casual local wording, varied openings, banned stock phrases, and no near-identical drafts for one business. See docs/REVIEW-RULES.md for the full list and what was left out.
+- App: "Review language" on Get reviews sets the language customers see first.
+
+## Unreleased — Ready for real Google data
+
+- Connecting Google works in the test app: Google's page returns to the app that opened it (test or live).
+- Server: reads every page of accounts, locations and reviews (up to 500 reviews per sync) instead of only the first page.
+- Server: a reply written directly on Google is noticed at the next sync, so the app no longer offers to overwrite it.
+- Server: a client's sample data is removed when they connect a real Google account. Sample accounts are ignored in live mode.
+- Server: a Google API that is not switched on is reported as a setup problem, not as the client removing access.
+- Services: Google's predefined services show their name instead of an id.
+
+## Unreleased — Get reviews (review link, QR poster, AI help)
+
+- App (client): a QR button on Reviews opens "Get reviews": poster to download, review link to copy or share, and editable services, experiences and locations for each business.
+- Web: the QR code opens a mobile page at /r/<business>. The customer rates, marks topics "Good" or "Could be better", and can have AI put their own answers into words. They edit it and post it on Google themselves. Every rating gets the same Google link.
+- Server: AI help uses only what the customer chose or typed, and invented details are rejected. Customer text is not stored, only daily counts. AI help stops when the plan is not running, but the page still leads to Google.
+- Set PUBLIC_URL before printing posters for real use. The QR code contains that address.
+
 ## Unreleased — Notifications
 
 - App (admin): "Send notification" sends a message to every client or to one, shows how many phones will get it, and lists what was sent.

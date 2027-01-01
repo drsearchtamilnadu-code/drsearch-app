@@ -93,7 +93,7 @@ export function SignInLoader({ stage, slow }: { stage: SignInStage; slow: boolea
                 <View style={{ width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center",
                   backgroundColor: done ? palette.success : active ? palette.orange : "#FFFFFF26" }}>
                   {done ? <Ionicons name="checkmark" size={15} color={palette.white} />
-                    : <Text style={{ color: palette.white, fontSize: 12, fontWeight: "800" }}>{i + 1}</Text>}
+                    : <Text style={{ fontFamily: type.label.fontFamily, color: palette.white, fontSize: 12, fontWeight: "700" }}>{i + 1}</Text>}
                 </View>
                 <Text style={[type.body, { color: palette.white, fontWeight: active ? "700" : "500" }]}>{s.label}</Text>
               </View>

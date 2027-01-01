@@ -5,7 +5,7 @@ import { Redirect, useFocusEffect } from "expo-router";
 import { api, ApiError } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { space, type, useTheme } from "../../lib/theme";
-import { Badge, Button, Card, Chips, ErrorNotice, Field, Notice, SectionHeader } from "../../components/ui";
+import { Badge, Button, Card, Segmented, ErrorNotice, Field, Notice, SectionHeader } from "../../components/ui";
 
 const TITLE_MAX = 60, BODY_MAX = 500;
 const phones = (n: number) => `${n} phone${n === 1 ? "" : "s"}`;
@@ -72,7 +72,7 @@ export default function Notify() {
       <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: space.xs, gap: space.md, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
         <Card>
           <Text style={[type.label, { color: t.text }]}>Send to</Text>
-          <Chips options={[["all", "Everyone"], ["one", "One client"]] as const} value={to} onChange={(v) => { setTo(v); setDone(""); }} />
+          <View style={{ height: space.sm }} /><Segmented options={[["all", "Everyone"], ["one", "One client"]] as const} value={to} onChange={(v) => { setTo(v); setDone(""); }} />
           {to === "one" ? (
             <View style={{ marginTop: space.sm }}>
               {clients.map((c) => {
@@ -104,7 +104,7 @@ export default function Notify() {
             <Text style={[type.heading, { color: t.text }]}>{n.title}</Text>
             <Text style={[type.body, { color: t.muted, marginTop: 2 }]} numberOfLines={2}>{n.body}</Text>
             <Text style={[type.caption, { color: t.muted, marginVertical: space.sm }]}>
-              {n.business_name ?? "Everyone"} · {new Date(n.created_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</Text>
+              {n.business_name ?? "Everyone"}, {new Date(n.created_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</Text>
             <Badge label={n.failed ? `${n.sent} sent, ${n.failed} failed` : `Sent to ${phones(n.sent)}`} tone={n.failed ? "attention" : "success"} />
             {n.failed && n.error ? <Text style={[type.caption, { color: t.muted, marginTop: space.xs }]}>Reason: {REASON[n.error] ?? n.error}</Text> : null}
           </Card>

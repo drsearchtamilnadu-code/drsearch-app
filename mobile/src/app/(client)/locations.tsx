@@ -49,8 +49,7 @@ export default function PickLocations() {
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} colors={[t.primary]} />}>
       {groups.some((g) => g.isMock) ? <MockBanner /> : null}
       {error ? <ErrorNotice text={error} /> : null}
-      <Text style={[type.title, { color: t.text }]}>Choose locations to manage</Text>
-      <Text style={[type.body, { color: t.muted }]}>DR.SEARCH will only read reviews and post for the locations you turn on.</Text>
+      <Text style={[type.body, { color: t.muted }]}>Turn on the business you want DR.SEARCH to manage. We only read reviews and post for the ones you turn on.</Text>
       {!loading && groups.length === 0 && !error ? <Empty title="No connected Google accounts" hint="Connect Google from the Home tab first." /> : null}
       {groups.map((g) => (
         <Card key={g.accountId}>
@@ -61,7 +60,7 @@ export default function PickLocations() {
               borderTopWidth: i ? 1 : 0, borderTopColor: t.border }}>
               <View style={{ flex: 1, paddingRight: space.md }}>
                 <Text style={[type.heading, { color: t.text }]}>{l.title}</Text>
-                {l.address || l.category ? <Text style={[type.caption, { color: t.muted, marginTop: space.xs }]}>{[l.category, l.address].filter(Boolean).join(" · ")}</Text> : null}
+                {l.address || l.category ? <Text style={[type.caption, { color: t.muted, marginTop: space.xs }]}>{[l.category, l.address].filter(Boolean).join(", ")}</Text> : null}
               </View>
               <Switch value={selected.has(l.name)} onValueChange={(on) => toggle(l.name, on)}
                 trackColor={{ true: t.primary, false: t.border }} thumbColor={t.white} accessibilityLabel={`Manage ${l.title}`} />

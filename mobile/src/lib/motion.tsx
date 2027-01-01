@@ -11,16 +11,16 @@ AccessibilityInfo.isReduceMotionEnabled?.().then((v) => { reduceMotion = v; }).c
 export const motionOff = () => reduceMotion;
 
 /** Fades and slides children in when they first appear. `delay` lets lists stagger. */
-export function FadeIn({ children, delay = 0, from = "up", distance = 16, style }: {
+export function FadeIn({ children, delay = 0, from = "up", distance = 6, style }: {
   children: ReactNode; delay?: number; from?: "up" | "down" | "scale" | "left"; distance?: number; style?: StyleProp<ViewStyle>;
 }) {
   const v = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
   useEffect(() => {
     if (reduceMotion) return;
-    Animated.timing(v, { toValue: 1, duration: 420, delay, easing: Easing.out(Easing.cubic), useNativeDriver: native }).start();
+    Animated.timing(v, { toValue: 1, duration: 220, delay: Math.min(delay, 160), easing: Easing.out(Easing.cubic), useNativeDriver: native }).start();
   }, [v, delay]);
   const shift = v.interpolate({ inputRange: [0, 1], outputRange: [from === "down" ? -distance : distance, 0] });
-  const transform = from === "scale" ? [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }]
+  const transform = from === "scale" ? [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.98, 1] }) }]
     : from === "left" ? [{ translateX: shift }] : [{ translateY: shift }];
   return <Animated.View style={[style, { opacity: v, transform }]}>{children}</Animated.View>;
 }
@@ -31,7 +31,7 @@ export const stagger = (i: number, step = 60, start = 0) => start + Math.min(i, 
 /** Pressable that springs down slightly while pressed. */
 export function SpringPressable({ children, style, scaleTo = 0.96, ...rest }: PressableProps & { style?: StyleProp<ViewStyle>; scaleTo?: number; children: ReactNode }) {
   const s = useRef(new Animated.Value(1)).current;
-  const to = (v: number) => Animated.spring(s, { toValue: v, useNativeDriver: native, speed: 40, bounciness: v === 1 ? 10 : 0 }).start();
+  const to = (v: number) => Animated.spring(s, { toValue: v, useNativeDriver: native, speed: 40, bounciness: v === 1 ? 4 : 0 }).start();
   return (
     <Pressable {...rest} onPressIn={(e) => { to(scaleTo); rest.onPressIn?.(e); }} onPressOut={(e) => { to(1); rest.onPressOut?.(e); }}>
       <Animated.View style={[style, { transform: [{ scale: s }] }]}>{children}</Animated.View>
@@ -79,13 +79,18 @@ export function useLoop(duration = 3000, delay = 0) {
   return v;
 }
 
-/** Tab bar icon that pops when its tab becomes active. */
-export function PopIcon({ focused, children }: { focused: boolean; children: ReactNode }) {
-  const s = useRef(new Animated.Value(1)).current;
+/** Tab bar icon: the active one sits on a tinted pill that widens when the tab is chosen. */
+export function PopIcon({ focused, tint, children }: { focused: boolean; tint?: string; children: ReactNode }) {
+  const v = useRef(new Animated.Value(focused ? 1 : 0)).current;
   useEffect(() => {
-    if (!focused || reduceMotion) return;
-    s.setValue(0.7);
-    Animated.spring(s, { toValue: 1, useNativeDriver: native, speed: 14, bounciness: 14 }).start();
-  }, [focused, s]);
-  return <Animated.View style={{ transform: [{ scale: s }] }}>{children}</Animated.View>;
+    if (reduceMotion) { v.setValue(focused ? 1 : 0); return; }
+    Animated.timing(v, { toValue: focused ? 1 : 0, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: native }).start();
+  }, [focused, v]);
+  return (
+    <Animated.View style={{ width: 58, height: 32, alignItems: "center", justifyContent: "center" }}>
+      <Animated.View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: 16, backgroundColor: tint ?? "transparent", opacity: v,
+        transform: [{ scaleX: v.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }] }} />
+      {children}
+    </Animated.View>
+  );
 }

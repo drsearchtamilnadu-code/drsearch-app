@@ -16,11 +16,14 @@ import { accountRouter } from "./routes/account.js";
 import { playBillingRouter } from "./routes/playBilling.js";
 import { googlePlayApi, type PlayApi } from "./services/playBilling.js";
 import { googleSignInRouter } from "./routes/googleSignIn.js";
+import { testLoginRouter } from "./routes/testLogin.js";
 import { pushRouter } from "./routes/push.js";
 import { expoPushApi, type PushApi } from "./services/push.js";
+import { ClaudeReviewHelp, type ReviewHelpAi } from "./ai/reviewHelp.js";
+import { publicReviewRouter, reviewPagesRouter } from "./routes/reviewPages.js";
 import { verifyGoogleIdToken, type VerifyGoogle } from "./services/signup.js";
 
-export interface AppDeps { play?: PlayApi; verifyGoogle?: VerifyGoogle; push?: PushApi }
+export interface AppDeps { play?: PlayApi; verifyGoogle?: VerifyGoogle; push?: PushApi; reviewHelp?: ReviewHelpAi }
 
 export function createApp(ai: AiClient = new ClaudeClient(), content: ContentAi = new ClaudeContent(), deps: AppDeps = {}) {
   const app = express();
@@ -32,10 +35,14 @@ export function createApp(ai: AiClient = new ClaudeClient(), content: ContentAi 
   app.get("/health", (_req, res) => res.json({ ok: true, gbpMode: config.gbpMode }));
   app.get("/health/payments", async (_req, res) => { res.json(await paymentsHealth()); });
   app.use(publicRouter);
+  const reviewHelp = deps.reviewHelp ?? new ClaudeReviewHelp();
+  app.use(publicReviewRouter(reviewHelp)); // customer pages opened from a QR code: no sign-in
+  app.use(reviewPagesRouter(reviewHelp)); // guards its own paths
   app.use(playBillingRouter(deps.play ?? googlePlayApi())); // before payRouter: guards /pay/subscribe
   app.use(payRouter);
   app.use("/auth", googleSignInRouter(deps.verifyGoogle ?? verifyGoogleIdToken));
   app.use("/auth", authRouter);
+  app.use("/auth", testLoginRouter); // 404 unless TEST_LOGINS=true (test server only)
   app.use(pushRouter(deps.push ?? expoPushApi)); // guards its own paths; before the routers that need sign-in for everything
   app.use("/admin", adminRouter);
   app.use(oauthCallbackRouter());

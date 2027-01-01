@@ -43,6 +43,8 @@ export interface GbpProvider {
   getServices(accessToken: string, locationName: string): Promise<GbpServiceSection>;
   /** Replaces the whole Services section. Google may hold the edit for review before it shows publicly. */
   updateServices(accessToken: string, locationName: string, services: GbpService[]): Promise<void>;
+  /** Google's own "write a review" link for the location, or null when Google gives none. */
+  getReviewUrl(accessToken: string, locationName: string): Promise<string | null>;
 }
 
 export const GBP_SCOPE = "https://www.googleapis.com/auth/business.manage";
@@ -58,6 +60,8 @@ export class GoogleApiError extends Error {
   /** Refresh token no longer valid: user must reconnect. */
   get isExpiredGrant() { return this.status === 400 && this.body.includes("invalid_grant"); }
   get isUnauthorized() { return this.status === 401; }
-  get isPermissionDenied() { return this.status === 403; }
+  /** Our own Google Cloud project is missing an API: a setup fault, not the client removing access. */
+  get isApiDisabled() { return this.status === 403 && /SERVICE_DISABLED|accessNotConfigured/.test(this.body); }
+  get isPermissionDenied() { return this.status === 403 && !this.isApiDisabled; }
   get isRetryable() { return this.status === 429 || this.status >= 500; }
 }

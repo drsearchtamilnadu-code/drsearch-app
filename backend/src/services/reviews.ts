@@ -38,6 +38,10 @@ export async function syncLocationReviews(locationId: string) {
       [locationId, r.name, r.reviewerName ?? null, r.starRating, r.comment ?? null, r.createTime,
         r.replyComment ? "published" : "pending", loc.is_mock]);
     added += res.rowCount ?? 0;
+    // Answered directly on Google since the last sync: stop offering a reply that would overwrite it.
+    if (!res.rowCount && r.replyComment) await query(
+      "UPDATE business_reviews SET reply_status='published' WHERE location_id=$1 AND google_review_name=$2 AND reply_status<>'published'",
+      [locationId, r.name]);
   }
   return { fetched: reviews.length, added };
 }
@@ -84,6 +88,7 @@ export async function publishReply(replyId: string, actorId: string | null, edit
   const review = await loadReview(reply.review_id);
   if (review.reply_status === "published") throw new HttpError(409, "Review already has a published reply");
   const text = editedText ?? reply.reply_text;
+  if (review.is_mock && getProvider().mode === "live") throw new HttpError(409, "This is a sample review. Connect your real Google Business Profile to reply to real reviews.");
 
   const db = await pool.connect();
   try {

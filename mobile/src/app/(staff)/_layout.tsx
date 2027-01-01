@@ -8,8 +8,8 @@ import { navOptions, useTheme } from "../../lib/theme";
 import { BackButton } from "../../components/BackButton";
 
 /** Filled icon on the active tab, outline otherwise. */
-const icon = (name: string) => ({ color, size, focused }: { color: unknown; size: number; focused: boolean }) =>
-  <PopIcon focused={focused}><Ionicons name={(focused ? name : `${name}-outline`) as keyof typeof Ionicons.glyphMap} color={color as string} size={size} /></PopIcon>;
+const icon = (name: string, tint: string) => ({ color, focused }: { color: unknown; focused: boolean }) =>
+  <PopIcon focused={focused} tint={tint}><Ionicons name={(focused ? name : `${name}-outline`) as keyof typeof Ionicons.glyphMap} color={color as string} size={23} /></PopIcon>;
 
 export default function StaffTabs() {
   const { user } = useAuth();
@@ -19,11 +19,11 @@ export default function StaffTabs() {
   if (user.role === "client") return <Redirect href="/home" />;
   return (
     <Tabs screenOptions={{ ...navOptions(t, insets.bottom), sceneStyle: { backgroundColor: t.bg } }}>
-      <Tabs.Screen name="dashboard" options={{ title: user.role === "super_admin" ? "Admin" : "Dashboard", headerShown: false, tabBarIcon: icon("grid") }} />
-      <Tabs.Screen name="clients" options={{ title: "Clients", tabBarIcon: icon("business") }} />
+      <Tabs.Screen name="dashboard" options={{ title: user.role === "super_admin" ? "Admin" : "Dashboard", headerShown: false, tabBarIcon: icon("grid", t.tint(t.electric)) }} />
+      <Tabs.Screen name="clients" options={{ title: "Clients", tabBarIcon: icon("business", t.tint(t.electric)) }} />
       <Tabs.Screen name="client/[id]" options={{ href: null, title: "Reviews", headerLeft: () => <BackButton to="/clients" /> }} />
       <Tabs.Screen name="notify" options={{ href: null, title: "Send notification", headerLeft: () => <BackButton to="/dashboard" /> }} />
-      <Tabs.Screen name="account" options={{ title: "Account", tabBarIcon: icon("person-circle") }} />
+      <Tabs.Screen name="account" options={{ title: "Account", tabBarIcon: icon("person-circle", t.tint(t.electric)) }} />
     </Tabs>
   );
 }
