@@ -61,7 +61,7 @@ export async function syncDueReviews(limit = 10) {
     `UPDATE business_locations SET reviews_checked_at=now() WHERE id IN (
        SELECT l.id FROM business_locations l
        JOIN google_accounts g ON g.id=l.google_account_id AND NOT g.is_mock AND g.status IN ('connected','api_error')
-       JOIN clients c ON c.id=l.client_id
+       JOIN clients c ON c.id=l.client_id AND c.status='active'
        WHERE l.is_managed AND NOT l.is_mock
          AND (l.reviews_checked_at IS NULL OR l.reviews_checked_at < now() - make_interval(hours => $2))
          AND (NOT c.requires_payment OR EXISTS (SELECT 1 FROM subscriptions s WHERE s.client_id=c.id AND s.status IN ('active','past_due')))

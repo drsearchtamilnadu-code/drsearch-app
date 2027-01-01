@@ -5,6 +5,7 @@ import { authRouter } from "./routes/auth.js";
 import { adminRouter } from "./routes/admin.js";
 import { clientsRouter, oauthCallbackRouter } from "./routes/clients.js";
 import { errorHandler } from "./lib/http.js";
+import { aiHealth } from "./ai/errors.js";
 import { ClaudeClient, type AiClient } from "./ai/reviewReply.js";
 import { ClaudeContent, type ContentAi } from "./ai/content.js";
 import { contentRouter } from "./routes/content.js";
@@ -33,6 +34,7 @@ export function createApp(ai: AiClient = new ClaudeClient(), content: ContentAi 
   app.use(razorpayWebhookRouter); // needs the raw body, so it comes before the JSON parser
   app.use(express.json({ limit: "200kb" }));
   app.get("/health", (_req, res) => res.json({ ok: true, gbpMode: config.gbpMode }));
+  app.get("/health/ai", async (_req, res) => { res.json(await aiHealth()); });
   app.get("/health/payments", async (_req, res) => { res.json(await paymentsHealth()); });
   app.use(publicRouter);
   const reviewHelp = deps.reviewHelp ?? new ClaudeReviewHelp();

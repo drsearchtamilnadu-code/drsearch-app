@@ -25,9 +25,10 @@ setInterval(async () => {
 }, 60_000);
 
 // Once an hour, re-read subscriptions that a missed Razorpay webhook could have left out of date.
-setInterval(() => {
-  if (paymentsEnabled()) reconcileSubscriptions().catch((e) => console.error("subscription reconcile", e));
-}, 3_600_000);
+// It also runs at start, because the free server sleeps between visits.
+const reconcile = () => { if (paymentsEnabled()) reconcileSubscriptions().catch((e) => console.error("subscription reconcile", e)); };
+reconcile();
+setInterval(reconcile, 3_600_000);
 
 // Every 5 minutes (and at start, as the free server sleeps), read whether sent notifications reached Google.
 const receipts = () => checkReceipts(expoPushApi).catch((e) => console.error("push receipts", e));

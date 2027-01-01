@@ -40,9 +40,11 @@
   }
 
   function planText(s) {
+    const firstMonth = s.intro_amount_inr && new Date(s.starts_at) > new Date();
     const price = s.amount_inr ? rupees(s.amount_inr) + (s.billing_cycle === "annual" ? " a year" : " a month") + ". " : "";
     const end = s.current_period_end ? date(s.current_period_end) : "";
     if (s.status === "active" && s.cancel_at_period_end) return `Cancelled. Your plan stays active until ${end}, and no more payments will be taken.`;
+    if (s.status === "active" && firstMonth) return `Active. Your first month was ${rupees(s.intro_amount_inr)}. From ${end}, ${rupees(s.amount_inr)} a month is taken automatically.`;
     if (s.status === "active") return `Active. ${price}Renews automatically on ${end}.`;
     if (s.status === "past_due") return "Your last renewal payment did not go through. Razorpay may try again. If it keeps failing, cancel this plan and choose it again with another payment method.";
     if (s.status === "paused") return "Your plan is paused. Contact DR.SEARCH to restart it.";
@@ -84,13 +86,14 @@
 
   function planCard(p) {
     const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
-    const price = cycle === "annual" ? p.annual_price_inr : p.monthly_price_inr;
+    const intro = cycle === "monthly" && p.intro_price_inr;
+    const price = cycle === "annual" ? p.annual_price_inr : intro || p.monthly_price_inr;
     const button = el("button", { className: "primary", type: "button", textContent: plans.length === 1 ? "Subscribe" : "Choose " + p.name });
     button.addEventListener("click", () => subscribe(p));
     return el("div", { className: "card" },
       el("h2", { textContent: p.name }),
       el("p", { className: "price", textContent: rupees(price) }),
-      el("p", { className: "muted small", style: "margin:0", textContent: cycle === "annual" ? "per year" : "per month" }),
+      el("p", { className: "muted small", style: "margin:0", textContent: cycle === "annual" ? "per year" : intro ? `for the first month, then ${rupees(p.monthly_price_inr)} a month, taken automatically until you cancel` : "per month" }),
       el("ul", {}, ...p.features.map((f) => el("li", { textContent: f }))),
       button);
   }

@@ -29,7 +29,7 @@ razorpayWebhookRouter.post("/webhooks/razorpay", express.raw({ type: () => true,
     const known = await query("SELECT client_id FROM subscriptions WHERE razorpay_subscription_id=$1", [id]);
     if (known.rows[0]) {
       const payment = event.payload.payment?.entity;
-      if (event.event === "subscription.charged" && payment) await recordPayment(id, payment);
+      if (["subscription.charged", "subscription.authenticated"].includes(event.event) && payment) await recordPayment(id, payment);
       const s = await syncSubscription(id);
       await audit(null, "razorpay_webhook", "client", known.rows[0].client_id, { event: event.event, subscription: id, status: s.status });
     }
@@ -92,7 +92,7 @@ payRouter.post("/pay/verify", limiter, ...clientOnly, async (req, res) => {
   if (!checkoutSignatureValid(b.razorpay_payment_id, rows[0].id, b.razorpay_signature)) throw new HttpError(400, "Payment could not be verified");
   await recordPayment(rows[0].id, await razorpay.getPayment(b.razorpay_payment_id));
   const s = await syncSubscription(rows[0].id);
-  res.json({ active: s.status === "active" });
+  res.json({ active: s.ourStatus === "active" });
 });
 
 payRouter.post("/pay/cancel", limiter, ...clientOnly, async (req, res) => {

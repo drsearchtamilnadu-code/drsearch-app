@@ -65,6 +65,7 @@ const status = async (who: string) => (await request(app).get("/pay/status").set
 before(async () => {
   await query("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
   await migrate();
+  await query("UPDATE subscription_plans SET intro_price_inr=NULL"); // the first-month offer has its own tests at the end
   const org = await query("INSERT INTO organizations(name) VALUES ('DR.SEARCH') RETURNING id");
   await query("INSERT INTO users(organization_id,email,password_hash,full_name,role) VALUES ($1,'admin@test.in',$2,'Admin','super_admin')", [org.rows[0].id, await hashPassword(PW)]);
   // A second plan with a yearly price, to cover switching plans and yearly billing.
@@ -220,4 +221,82 @@ test("test-mode plans do not count once live keys are used; no payments without 
   await subscribe("d").expect(503);
   await webhook("subscription.charged", id).expect(503);
   config.razorpay.webhookSecret = "hook-secret";
+});
+
+// ---- First-month offer: 5 rupees now, 999 a month from the second month ----
+const addClient = async (n: string) => {
+  ids[n] = (await request(app).post("/admin/clients").set(as("admin")).send({ businessName: `Shop ${n}`, contactName: `Owner ${n}`, email: `${n}@c.in`, password: PW }).expect(201)).body.id;
+  tok[n] = await login(`${n}@c.in`);
+};
+const options = async (who: string) => { const b = (await request(app).get("/billing/options").set(as(who)).expect(200)).body; return [b.priceInr, b.introPriceInr]; };
+const verify = (who: string, payId: string, subId: string) => request(app).post("/pay/verify").set(as(who))
+  .send({ razorpay_payment_id: payId, razorpay_subscription_id: subId, razorpay_signature: hmac(`${payId}|${subId}`, "key-secret") });
+
+test("a new client pays 5 now and 999 from the second month, and sees both prices", async () => {
+  await addClient("n1");
+  const old = (await subscribe("n1").expect(200)).body.subscriptionId; // opened before the offer
+  await query("UPDATE subscription_plans SET intro_price_inr=5 WHERE code='starter'");
+  assert.deepEqual((await request(app).get("/pricing").expect(200)).body, { monthlyPriceInr: 999, introPriceInr: 5 });
+  assert.deepEqual(await options("n1"), [999, 5]);
+
+  const id = (await subscribe("n1").expect(200)).body.subscriptionId;
+  assert.equal(subs[old].status, "cancelled"); // replaced by the offer
+  const sent = calls.filter((c) => c.path === "/subscriptions").at(-1)!.body;
+  assert.deepEqual(sent.addons, [{ item: { name: "First month", amount: 500, currency: "INR" } }]);
+  const days = (sent.start_at - Date.now() / 1000) / 86400;
+  assert.ok(days > 28.9 && days < 32.1, `first normal payment after ${days} days`);
+  assert.ok(sent.expire_by < sent.start_at);
+  assert.equal((await query("SELECT amount_inr FROM razorpay_plans WHERE razorpay_plan_id=$1", [sent.plan_id])).rows[0].amount_inr, 999);
+  assert.equal((await subscribe("n1").expect(200)).body.subscriptionId, id); // reopening reuses it
+
+  assert.equal((await status("n1")).subscription, null); // nothing runs before payment
+  subs[id].status = "authenticated"; // Razorpay: first-month payment taken, waiting for start_at
+  pay("pay_n1", 500);
+  assert.equal((await verify("n1", "pay_n1", id).expect(200)).body.active, true);
+  const s = await status("n1");
+  assert.deepEqual([s.confirming, s.subscription.status, s.subscription.amount_inr, s.subscription.intro_amount_inr], [false, "active", 999, 5]);
+  assert.equal(s.payments[0].amount_paise, 500);
+  assert.equal(new Date(s.subscription.current_period_end).getTime(), sent.start_at * 1000);
+  assert.deepEqual(await options("n1"), [999, null]); // used up
+  await subscribe("n1").expect(409);
+
+  // Second month: the normal price is taken.
+  Object.assign(subs[id], { status: "active", current_end: sent.start_at + 30 * 86400 });
+  await webhook("subscription.charged", id, pay("pay_n1b", 99900)).expect(200);
+  const later = await status("n1");
+  assert.equal(new Date(later.subscription.current_period_end).getTime(), subs[id].current_end * 1000);
+  assert.deepEqual(later.payments.map((p: any) => p.amount_paise).sort(), [500, 99900]);
+});
+
+test("cancelling in the first month stops payments, keeps the month, and the offer can't be used twice", async () => {
+  await addClient("n2");
+  const id = (await subscribe("n2").expect(200)).body.subscriptionId;
+  subs[id].status = "authenticated";
+  await webhook("subscription.authenticated", id, pay("pay_n2", 500)).expect(200);
+  assert.equal((await status("n2")).payments.length, 1);
+  await request(app).post("/pay/cancel").set(as("n2")).send({}).expect(200);
+  assert.equal(subs[id].status, "cancelled"); // ended at Razorpay now, so 999 is never taken
+  await webhook("subscription.cancelled", id).expect(200);
+  let s = (await status("n2")).subscription;
+  assert.deepEqual([s.status, s.cancel_at_period_end], ["active", true]);
+
+  await query("UPDATE subscriptions SET current_period_end=now()-interval '1 hour', starts_at=now()-interval '1 hour' WHERE razorpay_subscription_id=$1", [id]);
+  await reconcileSubscriptions();
+  s = (await status("n2")).subscription;
+  assert.equal(s.status, "cancelled");
+  assert.deepEqual(await options("n2"), [999, null]);
+  const again = calls.length;
+  await subscribe("n2").expect(200);
+  const sent = calls.slice(again).find((c) => c.path === "/subscriptions")!.body;
+  assert.deepEqual([sent.addons, sent.start_at], [undefined, undefined]);
+});
+
+test("if the second-month payment fails, the plan shows as past due", async () => {
+  await addClient("n3");
+  const id = (await subscribe("n3").expect(200)).body.subscriptionId;
+  subs[id].status = "authenticated";
+  await webhook("subscription.authenticated", id).expect(200);
+  subs[id].status = "pending";
+  await webhook("subscription.pending", id).expect(200);
+  assert.equal((await status("n3")).subscription.status, "past_due");
 });
