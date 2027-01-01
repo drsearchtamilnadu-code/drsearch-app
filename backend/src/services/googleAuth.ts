@@ -72,6 +72,10 @@ export async function withGoogle<T>(googleAccountId: string, fn: (token: string)
         await setStatus(googleAccountId, "authorization_expired", e.body.slice(0, 500));
         throw new HttpError(409, "Google authorization has expired. Please reconnect Google.");
       }
+      if (e.isApiDisabled) {
+        await setStatus(googleAccountId, "api_error", e.body.slice(0, 500));
+        throw new HttpError(502, "A Google API is not switched on for DR.SEARCH yet. It has been logged for the admin.");
+      }
       if (e.isPermissionDenied) {
         await setStatus(googleAccountId, "permission_revoked", e.body.slice(0, 500));
         await audit(null, "google_permission_revoked", "google_account", googleAccountId);

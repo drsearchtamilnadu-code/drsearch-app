@@ -8,7 +8,7 @@ import { getProvider } from "../google/index.js";
 import { config } from "../config.js";
 import { decrypt } from "../lib/crypto.js";
 import { saveTokens, withGoogle } from "../services/googleAuth.js";
-import type { GbpTokens } from "../google/provider.js";
+import { GoogleApiError, type GbpTokens } from "../google/provider.js";
 import { audit } from "../lib/audit.js";
 import { HttpError } from "../lib/http.js";
 import { draftReply, getSettings, publishReply, syncLocationReviews } from "../services/reviews.js";
@@ -104,7 +104,9 @@ export function clientsRouter(ai: AiClient) {
       await importAccounts(req.user!.clientId!, req.user!.id, "mock", null);
       return res.json({ mode: "mock", connected: true });
     }
-    const state = jwt.sign({ uid: req.user!.id, cid: req.user!.clientId, purpose: "gbp_oauth" }, config.jwtSecret, { expiresIn: "10m" });
+    // The test app has its own link scheme, so Google's page returns to the app that opened it.
+    const scheme = req.body?.scheme === "drsearchtest" ? "drsearchtest" : "drsearch";
+    const state = jwt.sign({ uid: req.user!.id, cid: req.user!.clientId, purpose: "gbp_oauth", scheme }, config.jwtSecret, { expiresIn: "10m" });
     res.json({ mode: "live", authUrl: provider.authUrl(state) });
   });
 
@@ -121,7 +123,7 @@ export function clientsRouter(ai: AiClient) {
   /** Locations Google says this client can manage, with which ones are already selected. */
   r.get("/google/available-locations", requireRole("client"), async (req, res) => {
     const cid = req.user!.clientId!;
-    const accounts = (await query("SELECT * FROM google_accounts WHERE client_id=$1 AND status='connected'", [cid])).rows;
+    const accounts = (await query("SELECT * FROM google_accounts WHERE client_id=$1 AND status='connected' AND is_mock=$2", [cid, getProvider().mode === "mock"])).rows;
     const managed = new Set((await query("SELECT google_location_name FROM business_locations WHERE client_id=$1 AND is_managed", [cid])).rows.map((x) => x.google_location_name));
     const out = [];
     for (const a of accounts) {
@@ -137,7 +139,7 @@ export function clientsRouter(ai: AiClient) {
     const { selected } = z.object({ selected: z.array(z.string().max(200)).max(200) }).parse(req.body);
     const cid = req.user!.clientId!;
     const want = new Set(selected);
-    const accounts = (await query("SELECT * FROM google_accounts WHERE client_id=$1 AND status='connected'", [cid])).rows;
+    const accounts = (await query("SELECT * FROM google_accounts WHERE client_id=$1 AND status='connected' AND is_mock=$2", [cid, getProvider().mode === "mock"])).rows;
     let count = 0;
     const allowed = new Set<string>();
     for (const a of accounts) {
@@ -246,6 +248,11 @@ export function clientsRouter(ai: AiClient) {
 export async function importAccounts(clientId: string, actorId: string, accessToken: string, tokens: GbpTokens | null) {
   const provider = getProvider();
   const accounts = await provider.listAccounts(accessToken);
+  if (provider.mode === "live") {
+    // First real connection: remove this client's sample data so it never mixes with real reviews.
+    await query("DELETE FROM business_locations WHERE client_id=$1 AND is_mock", [clientId]);
+    await query("DELETE FROM google_accounts WHERE client_id=$1 AND is_mock", [clientId]);
+  }
   for (const a of accounts) {
     const g = await query(
       `INSERT INTO google_accounts(client_id, google_account_name, display_name, is_mock) VALUES ($1,$2,$3,$4)
@@ -262,15 +269,23 @@ export async function importAccounts(clientId: string, actorId: string, accessTo
 export function oauthCallbackRouter() {
   const r = Router();
   r.get("/google/oauth/callback", async (req, res) => {
-    if (typeof req.query.error === "string") return res.redirect(`drsearch://google-connected?error=${encodeURIComponent(req.query.error)}`);
-    const { code, state } = z.object({ code: z.string(), state: z.string() }).parse(req.query);
-    let st: { uid: string; cid: string; purpose: string };
-    try { st = jwt.verify(state, config.jwtSecret) as any; } catch { throw new HttpError(400, "Link expired, please try again"); }
+    let st: { uid: string; cid: string; purpose: string; scheme?: string } | null = null;
+    try { st = jwt.verify(String(req.query.state), config.jwtSecret) as any; } catch { /* handled below */ }
+    const back = `${st?.scheme === "drsearchtest" ? "drsearchtest" : "drsearch"}://google-connected`;
+    if (typeof req.query.error === "string") return res.redirect(`${back}?error=${encodeURIComponent(req.query.error)}`);
+    if (!st) throw new HttpError(400, "Link expired, please try again");
+    const { code } = z.object({ code: z.string() }).parse(req.query);
     if (st.purpose !== "gbp_oauth") throw new HttpError(400, "Invalid link");
-    const tokens = await getProvider().exchangeCode(code);
-    if (!tokens.refreshToken) return res.redirect("drsearch://google-connected?error=no_offline_access");
-    await importAccounts(st.cid, st.uid, tokens.accessToken, tokens);
-    res.redirect("drsearch://google-connected"); // back into the Android app, which opens the location picker
+    try {
+      const tokens = await getProvider().exchangeCode(code);
+      if (!tokens.refreshToken) return res.redirect(`${back}?error=no_offline_access`);
+      await importAccounts(st.cid, st.uid, tokens.accessToken, tokens);
+    } catch (e) {
+      if (!(e instanceof GoogleApiError)) throw e;
+      console.error("Google connection failed", e.status, e.body.slice(0, 500));
+      return res.redirect(`${back}?error=google_error`);
+    }
+    res.redirect(back); // back into the Android app, which opens the location picker
   });
   return r;
 }
