@@ -15,13 +15,13 @@ const { createApp } = await import("../src/app.js");
 const { setProviderForTests } = await import("../src/google/index.js");
 const { GoogleApiError } = await import("../src/google/provider.js");
 const { withGoogle, getAccessToken } = await import("../src/services/googleAuth.js");
-const { syncLocationReviews } = await import("../src/services/reviews.js");
+const { syncDueReviews, syncLocationReviews } = await import("../src/services/reviews.js");
 const jwt = (await import("jsonwebtoken")).default;
 
 /** Fake live Google: every behaviour is controlled per test. */
 const g = {
   refreshCalls: 0, revoked: [] as string[], refreshFails: null as null | GoogleApiError,
-  listFails: [] as GoogleApiError[], exchangeFails: null as null | GoogleApiError, reviews: [] as any[], locations: [{ name: "locations/1", title: "Real Clinic" }, { name: "locations/2", title: "Branch" }],
+  listFails: [] as GoogleApiError[], exchangeFails: null as null | GoogleApiError, reviews: [] as any[], reviewsFail: null as null | GoogleApiError, replies: 0, locations: [{ name: "locations/1", title: "Real Clinic" }, { name: "locations/2", title: "Branch" }],
 };
 setProviderForTests({
   mode: "live",
@@ -31,8 +31,8 @@ setProviderForTests({
   revoke: async (t: string) => { g.revoked.push(t); },
   listAccounts: async () => [{ name: "accounts/9", displayName: "Real Group" }],
   listLocations: async () => { const f = g.listFails.shift(); if (f) throw f; return g.locations; },
-  listReviews: async () => g.reviews,
-  replyToReview: async () => ({ ok: true as const, raw: {} }),
+  listReviews: async () => { if (g.reviewsFail) throw g.reviewsFail; return g.reviews; },
+  replyToReview: async () => { g.replies++; return { ok: true as const, raw: {} }; },
 } as any);
 
 const app = createApp({ generate: async () => ({ draft: { reply: "x", sensitive: false, sensitive_reason: "" }, inputTokens: 1, outputTokens: 1 }) });
@@ -137,6 +137,47 @@ test("a reply written on Google is picked up at the next sync", async () => {
   g.reviews = [{ ...review, replyComment: "Thank you" }];
   assert.equal((await syncLocationReviews(loc)).added, 0);
   assert.equal(await status(), "published");
+});
+
+test("regular check stores new reviews for due locations, and never drafts or sends a reply", async () => {
+  const loc = (await query("SELECT id FROM business_locations WHERE google_location_name='locations/1'")).rows[0].id;
+  const age = (h: number) => query("UPDATE business_locations SET reviews_checked_at=now() - make_interval(hours => $1)", [h]);
+  // Auto-reply fully on: the check must still not reply, to old reviews or new ones.
+  await query(`INSERT INTO review_reply_settings(client_id, auto_reply, reply_positive, reply_neutral, reply_negative) VALUES ($1,true,true,true,true)
+    ON CONFLICT (client_id) DO UPDATE SET auto_reply=true, reply_positive=true, reply_neutral=true, reply_negative=true`, [clientId]);
+  const old = { name: "accounts/9/locations/1/reviews/old", starRating: 5, comment: "Old", createTime: "2025-01-01T00:00:00Z" };
+  g.reviews = [old]; g.replies = 0;
+  await age(4);
+  assert.deepEqual(await syncDueReviews(), { checked: 1, added: 1, failed: 0 }, "locations/2 is not selected");
+  assert.deepEqual(await syncDueReviews(), { checked: 0, added: 0, failed: 0 }, "not due again yet");
+  g.reviews = [old, { ...old, name: "accounts/9/locations/1/reviews/new", createTime: new Date().toISOString() }];
+  await age(2);
+  assert.equal((await syncDueReviews()).checked, 0);
+  await age(4);
+  assert.deepEqual(await syncDueReviews(), { checked: 1, added: 1, failed: 0 });
+  const st = (await query("SELECT DISTINCT reply_status s FROM business_reviews WHERE location_id=$1 AND google_review_name LIKE '%/old' OR google_review_name LIKE '%/new'", [loc])).rows;
+  assert.deepEqual(st, [{ s: "pending" }]);
+  assert.equal((await query("SELECT count(*)::int n FROM review_replies")).rows[0].n, 0);
+  assert.equal(g.replies, 0, "nothing is sent to Google");
+});
+
+test("regular check skips unpaid clients, sample data and accounts to reconnect, and survives a Google failure", async () => {
+  const due = async () => { await query("UPDATE business_locations SET reviews_checked_at=NULL"); return syncDueReviews(); };
+  await query("UPDATE clients SET requires_payment=true");
+  assert.equal((await due()).checked, 0, "plan not running");
+  await query("UPDATE clients SET requires_payment=false");
+  await query("UPDATE business_locations SET is_mock=true");
+  assert.equal((await due()).checked, 0, "sample data");
+  await query("UPDATE business_locations SET is_mock=false");
+  await query("UPDATE google_accounts SET status='permission_revoked'");
+  assert.equal((await due()).checked, 0, "must reconnect first");
+  await query("UPDATE google_accounts SET status='connected'");
+  g.reviewsFail = new GoogleApiError(400, "bad");
+  assert.deepEqual(await due(), { checked: 1, added: 0, failed: 1 });
+  g.reviewsFail = null;
+  assert.equal((await syncDueReviews()).checked, 0, "a failing location waits for its next turn");
+  assert.deepEqual(await due(), { checked: 1, added: 0, failed: 0 }, "and recovers");
+  await query("UPDATE google_accounts SET status='connected'");
 });
 
 test("a switched-off Google API is a setup fault, not revoked access", async () => {

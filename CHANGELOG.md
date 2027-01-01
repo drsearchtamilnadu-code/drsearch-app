@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — New reviews arrive by themselves
+
+- Server: with real Google data, each selected business is checked for new reviews about every 3 hours. Before, reviews were only read when the business choice was saved. The check never writes or sends a reply.
+
 ## Unreleased — Test logins are locked with real Google data
 
 - Test version only: once the test server uses real Google data, the quick test logins need the owner's TEST_LOGIN_CODE. Changing the code ends earlier test sessions.
