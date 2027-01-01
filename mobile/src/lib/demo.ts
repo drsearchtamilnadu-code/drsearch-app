@@ -150,9 +150,12 @@ export async function demoApi(method: string, path: string, body: any): Promise<
     current = { ...current!, fullName: body.fullName, phone: `+91${digits}`, needsProfile: false };
     return current;
   }
-  if (path === "/billing/options") return { googlePlay: { enabled: true, productId: "drsearch_plan_999" }, priceInr: 999 };
+  if (path === "/pricing") return { monthlyPriceInr: 999, introPriceInr: 5 };
+  if (path === "/billing/options") return { googlePlay: { enabled: true, productId: "drsearch_plan_999" }, priceInr: 999, introPriceInr: 5 };
+  if (path === "/pay/cancel") { if (demoSub) demoSub = { ...demoSub, cancel_at_period_end: true }; return { ok: true }; }
   if (path === "/demo/pay") {
-    demoSub = { status: "active", plan_name: "Starter", plan_code: "starter", billing_cycle: "monthly", current_period_end: new Date(now + 30 * day).toISOString(), cancel_at_period_end: false };
+    demoSub = { status: "active", plan_name: "Starter", plan_code: "starter", billing_cycle: "monthly", current_period_end: new Date(now + 30 * day).toISOString(), cancel_at_period_end: false,
+      provider: "razorpay", amount_inr: 999, intro_amount_inr: 5, starts_at: new Date(now + 30 * day).toISOString() };
     current = { ...current!, needsPlan: false };
     return { active: true };
   }

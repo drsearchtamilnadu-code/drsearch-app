@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — ₹5 for the first month, then ₹999 a month
+
+- New clients pay ₹5 for the first month. From the second month Razorpay takes ₹999 every month until they cancel. Once per business, with Razorpay only.
+- App: the sign-in, plan and payment screens show both prices before payment, read from the server. Your plan shows the next price and date, and has a Cancel plan button.
+- Cancelling in the first month stops all later payments, and the paid month stays usable.
+- To change or stop the offer, change intro_price_inr of the starter plan (empty switches it off).
+
 ## Unreleased — Test logins are locked with real Google data
 
 - Test version only: once the test server uses real Google data, the quick test logins need the owner's TEST_LOGIN_CODE. Changing the code ends earlier test sessions.

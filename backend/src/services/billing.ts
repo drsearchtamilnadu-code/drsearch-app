@@ -1,5 +1,6 @@
 import { pool, query } from "../db.js";
 import { HttpError } from "../lib/http.js";
+import { canHaveIntro } from "./pricing.js";
 import { paymentsMode, razorpay, RazorpayError, type RzpPayment, type RzpSubscription } from "./razorpay.js";
 
 export type Cycle = "monthly" | "annual";
@@ -21,7 +22,7 @@ const FINISHED = ["cancelled", "completed", "expired"];
  */
 export async function currentSubscription(clientId: string) {
   const { rows } = await query(
-    `SELECT s.id, s.client_id, s.plan_code, s.billing_cycle, s.status, s.current_period_end, s.cancel_at_period_end, s.amount_inr, s.created_at, p.name AS plan_name
+    `SELECT s.id, s.client_id, s.plan_code, s.billing_cycle, s.status, s.current_period_end, s.cancel_at_period_end, s.amount_inr, s.intro_amount_inr, s.starts_at, s.provider, s.created_at, p.name AS plan_name
      FROM subscriptions s JOIN subscription_plans p ON p.code=s.plan_code
      WHERE s.client_id=$1 AND s.status <> 'pending_payment'
        AND (s.razorpay_subscription_id IS NULL OR (s.current_period_end IS NOT NULL AND ($2::text IS NULL OR s.mode=$2)))
@@ -38,14 +39,25 @@ export async function paymentHistory(clientId: string) {
 }
 
 /** Copies Razorpay's current state onto our row. Reading it fresh makes repeated or out-of-order webhooks harmless. */
-export async function syncSubscription(razorpayId: string): Promise<RzpSubscription> {
+export async function syncSubscription(razorpayId: string): Promise<RzpSubscription & { ourStatus: string }> {
   const s = await razorpay.getSubscription(razorpayId);
-  const status = STATUS[s.status];
+  let status = STATUS[s.status];
   if (!status) throw new Error(`Unknown Razorpay subscription status: ${s.status}`);
+  let end: Date | null = s.current_end ? new Date(s.current_end * 1000) : null;
+  let endsAfterIntro = false;
+  const row = (await query("SELECT intro_amount_inr, starts_at, current_period_end FROM subscriptions WHERE razorpay_subscription_id=$1", [razorpayId])).rows[0];
+  if (row?.intro_amount_inr) {
+    // With a first-month payment, Razorpay leaves "created" only once that payment is taken, then waits as
+    // "authenticated" until the normal price starts. So the first month is paid and running.
+    if (s.status === "authenticated") { status = "active"; end = row.starts_at; }
+    // Cancelled during the first month: no more payments, but the month that was paid for stays usable.
+    else if (s.status === "cancelled" && !end && row.current_period_end > new Date()) { status = "active"; endsAfterIntro = true; }
+  }
   await query(
-    `UPDATE subscriptions SET razorpay_status=$2, status=$3, current_period_end=COALESCE(to_timestamp($4), current_period_end), updated_at=now()
-     WHERE razorpay_subscription_id=$1`, [razorpayId, s.status, status, s.current_end]);
-  return s;
+    `UPDATE subscriptions SET razorpay_status=$2, status=$3, current_period_end=COALESCE($4, current_period_end),
+       cancel_at_period_end=cancel_at_period_end OR $5, updated_at=now()
+     WHERE razorpay_subscription_id=$1`, [razorpayId, s.status, status, end, endsAfterIntro]);
+  return { ...s, ourStatus: status };
 }
 
 export async function recordPayment(razorpaySubscriptionId: string, p: RzpPayment) {
@@ -89,21 +101,26 @@ export async function startSubscription(clientId: string, planCode: string, cycl
     const amount: number | null = cycle === "monthly" ? plan.monthly_price_inr : plan.annual_price_inr;
     if (!amount) throw new HttpError(404, "This plan has no yearly option");
 
+    const introAmount: number | null = cycle === "monthly" && plan.intro_price_inr && await canHaveIntro(clientId) ? plan.intro_price_inr : null;
+
     let reuse: string | null = null;
     for (const row of await unfinished(clientId)) {
-      const { status } = await syncSubscription(row.razorpay_subscription_id);
+      const { status, ourStatus } = await syncSubscription(row.razorpay_subscription_id);
       if (FINISHED.includes(status)) continue;
-      if (status === "authenticated") throw new HttpError(409, "Your payment is being confirmed. Please check again in a few minutes.");
+      if (status === "authenticated" && ourStatus !== "active") throw new HttpError(409, "Your payment is being confirmed. Please check again in a few minutes.");
       if (status !== "created") throw new HttpError(409, "You already have a plan. Cancel it before choosing another.");
-      if (!reuse && row.plan_code === planCode && row.billing_cycle === cycle && row.amount_inr === amount) reuse = row.razorpay_subscription_id;
+      if (!reuse && row.plan_code === planCode && row.billing_cycle === cycle && row.amount_inr === amount && row.intro_amount_inr === introAmount) reuse = row.razorpay_subscription_id;
       else await stopNow(row.razorpay_subscription_id);
     }
     if (!reuse) {
       const rzpPlan = await razorpayPlanId(planCode, plan.name, cycle, amount);
-      const sub = await razorpay.createSubscription(rzpPlan, TOTAL_COUNT[cycle], Math.floor(Date.now() / 1000) + CHECKOUT_VALID_SECONDS, { client_id: clientId });
+      // One extra day, because this checkout can be paid up to a day from now and the client must get a full month.
+      const startAt = introAmount ? Number((await query("SELECT floor(extract(epoch FROM now() + interval '1 month 1 day')) AS t")).rows[0].t) : null;
+      const sub = await razorpay.createSubscription(rzpPlan, TOTAL_COUNT[cycle], Math.floor(Date.now() / 1000) + CHECKOUT_VALID_SECONDS, { client_id: clientId },
+        introAmount && startAt ? { amountInr: introAmount, startAt } : null);
       await query(
-        `INSERT INTO subscriptions(client_id, plan_code, billing_cycle, status, razorpay_subscription_id, razorpay_status, mode, amount_inr)
-         VALUES ($1,$2,$3,'pending_payment',$4,$5,$6,$7)`, [clientId, planCode, cycle, sub.id, sub.status, paymentsMode(), amount]);
+        `INSERT INTO subscriptions(client_id, plan_code, billing_cycle, status, razorpay_subscription_id, razorpay_status, mode, amount_inr, intro_amount_inr, starts_at)
+         VALUES ($1,$2,$3,'pending_payment',$4,$5,$6,$7,$8,to_timestamp($9))`, [clientId, planCode, cycle, sub.id, sub.status, paymentsMode(), amount, introAmount, startAt]);
       reuse = sub.id;
     }
     await db.query("COMMIT");
@@ -157,16 +174,19 @@ export async function refreshOpenCheckouts(clientId: string): Promise<{ confirmi
   let confirming = false;
   for (const row of await unfinished(clientId)) {
     if (row.status !== "pending_payment") continue;
-    let status: string = row.razorpay_status;
-    try { status = (await syncSubscription(row.razorpay_subscription_id)).status; }
+    let waiting = row.razorpay_status === "authenticated";
+    try { const s = await syncSubscription(row.razorpay_subscription_id); waiting = s.status === "authenticated" && s.ourStatus !== "active"; }
     catch (e) { console.error("checkout refresh", row.razorpay_subscription_id, e); } // still show the page
-    if (status === "authenticated") confirming = true;
+    if (waiting) confirming = true;
   }
   return { confirming };
 }
 
 /** Safety net for missed webhooks: re-reads plans whose period has ended and unfinished checkouts. */
 export async function reconcileSubscriptions() {
+  // First months that were cancelled and are now over. Razorpay has already ended these, so there is nothing to ask it.
+  await query(`UPDATE subscriptions SET status='cancelled', updated_at=now()
+    WHERE status='active' AND cancel_at_period_end AND razorpay_status='cancelled' AND current_period_end < now()`);
   const { rows } = await query(
     `SELECT razorpay_subscription_id AS id FROM subscriptions WHERE mode=$1 AND razorpay_subscription_id IS NOT NULL
        AND razorpay_status <> ALL($2::text[]) AND (status <> 'active' OR current_period_end < now())

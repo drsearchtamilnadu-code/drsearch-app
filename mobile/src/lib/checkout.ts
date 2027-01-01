@@ -1,5 +1,6 @@
 import { api, isDemo } from "./api";
 import { playSubscribe, razorpayCheckout } from "./payNative";
+import { priceLine, type Price } from "./price";
 import { palette } from "./theme";
 
 export type PayResult = "active" | "confirming" | "cancelled";
@@ -18,11 +19,11 @@ export async function waitForActive(tries = 10): Promise<PayResult> {
 }
 
 /** Razorpay: our server creates the subscription, native Checkout collects UPI / card / netbanking, the server verifies. */
-export async function payWithRazorpay(phone?: string | null): Promise<PayResult> {
+export async function payWithRazorpay(phone?: string | null, price?: Price | null): Promise<PayResult> {
   if (isDemo()) { await api("/demo/pay", { method: "POST" }); return "active"; }
   const s = await api<{ keyId: string; subscriptionId: string; name: string; email: string }>("/pay/subscribe", { method: "POST", body: { plan: PLAN_CODE, cycle: "monthly" } });
   const r = await razorpayCheckout({
-    key: s.keyId, subscription_id: s.subscriptionId, name: "DR.SEARCH AI", description: "DR.SEARCH AI plan · ₹999 per month",
+    key: s.keyId, subscription_id: s.subscriptionId, name: "DR.SEARCH AI", description: price ? `DR.SEARCH AI: ${priceLine(price)}` : "DR.SEARCH AI monthly plan",
     prefill: { name: s.name, email: s.email, contact: phone ?? "" }, theme: { color: palette.royal },
   });
   if (!r) return "cancelled";
