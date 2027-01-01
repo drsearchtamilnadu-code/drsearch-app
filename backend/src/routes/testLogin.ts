@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { z } from "zod";
-import { randomBytes } from "node:crypto";
+import { rateLimit } from "express-rate-limit";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { pool, query } from "../db.js";
-import { hashPassword, signToken } from "../auth/auth.js";
+import { hashPassword, signToken, testCodeTag } from "../auth/auth.js";
 import { config } from "../config.js";
 import { HttpError } from "../lib/http.js";
 
@@ -10,6 +11,7 @@ import { HttpError } from "../lib/http.js";
  * TEST VERSION ONLY: one-tap sign-in as an admin, a DR.SEARCH team member or a business owner whose plan
  * needs no payment, so every screen can be tried without paying. Switched on only by TEST_LOGINS=true,
  * which is set on the test server and never on the live one; anywhere else this route answers 404.
+ * With real Google data (GBP_MODE=live) it also needs TEST_LOGIN_CODE, so nobody else can reach a real profile.
  * Remove it, with the buttons in the app, before the app is finished.
  */
 export const testLoginRouter = Router();
@@ -57,11 +59,17 @@ async function ensureTestAccounts() {
   }
 }
 
-testLoginRouter.post("/test-login", async (req, res) => {
+const digest = (s: string) => createHash("sha256").update(s).digest();
+
+testLoginRouter.post("/test-login", rateLimit({ windowMs: 15 * 60_000, limit: 10, skipSuccessfulRequests: true }), async (req, res) => {
   if (!config.testLogins) throw new HttpError(404, "Not found");
-  const { role } = z.object({ role: z.enum(["super_admin", "employee", "client"]) }).parse(req.body);
+  const { role, code } = z.object({ role: z.enum(["super_admin", "employee", "client"]), code: z.string().max(200).optional() }).parse(req.body);
+  const expected = config.testLoginCode;
+  if (config.gbpMode === "live" && expected.length < 8)
+    throw new HttpError(403, "Test logins are off: set TEST_LOGIN_CODE (8 or more characters) on the test server first");
+  if (expected && !timingSafeEqual(digest(code ?? ""), digest(expected))) throw new HttpError(403, "Wrong test code");
   await ensureTestAccounts();
   const u = (await query("SELECT * FROM users WHERE lower(email)=lower($1)", [ACCOUNTS[role].email])).rows[0];
   const user = { id: u.id, role: u.role, organizationId: u.organization_id, clientId: u.client_id };
-  res.json({ token: signToken(user), user: { id: u.id, email: u.email, fullName: u.full_name, role: u.role, clientId: u.client_id } });
+  res.json({ token: signToken(user, { tlc: testCodeTag() }), user: { id: u.id, email: u.email, fullName: u.full_name, role: u.role, clientId: u.client_id } });
 });

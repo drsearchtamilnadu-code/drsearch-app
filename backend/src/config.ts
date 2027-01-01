@@ -15,6 +15,8 @@ export const config = {
   supportEmail: process.env.SUPPORT_EMAIL ?? "",
   /** TEST VERSION ONLY: one-tap test sign-ins (routes/testLogin.ts). Never set on the live server. */
   testLogins: process.env.TEST_LOGINS === "true",
+  /** Code the test logins ask for. Required (8+ characters) once GBP_MODE=live, because real profiles are then reachable. */
+  testLoginCode: process.env.TEST_LOGIN_CODE ?? "",
   gbpMode: (process.env.GBP_MODE ?? "mock") as "mock" | "live",
   razorpay: {
     keyId: process.env.RAZORPAY_KEY_ID ?? "",

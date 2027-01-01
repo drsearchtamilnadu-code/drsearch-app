@@ -12,7 +12,7 @@ const { migrate } = await import("../src/migrate.js");
 const { config } = await import("../src/config.js");
 const { createApp } = await import("../src/app.js");
 const app = createApp({} as any, {} as any);
-const login = (role: string) => request(app).post("/auth/test-login").send({ role });
+const login = (role: string, code?: string) => request(app).post("/auth/test-login").send({ role, code });
 
 before(async () => {
   await query("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
@@ -51,4 +51,25 @@ test("on the test server each role signs in, and the owner needs no payment", as
   assert.equal((await query("SELECT count(*)::int AS n FROM users")).rows[0].n, 3);
   assert.equal(admin.status, 200);
   assert.equal((await login("nobody")).status, 400);
+});
+
+test("with real Google data, test logins need the code and older sessions end", async () => {
+  const me = async (t: string) => (await request(app).get("/auth/me").set("Authorization", `Bearer ${t}`)).status;
+  const before = (await login("client")).body.token;
+  assert.equal(await me(before), 200);
+  config.gbpMode = "live";
+  try {
+    assert.equal(await me(before), 401, "a session from before the switch cannot reach real data");
+    assert.equal((await login("client")).status, 403, "off until a code is set");
+    config.testLoginCode = "short";
+    assert.equal((await login("client", "short")).status, 403);
+    config.testLoginCode = "correct-code";
+    assert.equal((await login("super_admin")).status, 403);
+    assert.equal((await login("super_admin", "wrong")).status, 403);
+    const ok = await login("client", "correct-code");
+    assert.equal(ok.status, 200);
+    assert.equal(await me(ok.body.token), 200);
+    config.testLoginCode = "another-code";
+    assert.equal(await me(ok.body.token), 401, "changing the code ends old sessions");
+  } finally { config.gbpMode = "mock"; config.testLoginCode = ""; }
 });

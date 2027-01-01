@@ -30,7 +30,7 @@ Both apps install side by side on one phone. Signing in to the test app creates 
 Google approved Business Profile API access for Cloud project `1043352127809` on 1 January 2027. Do this on the test server only; the live server stays on `GBP_MODE=mock` until it works here.
 1. In that project, switch on **My Business Account Management API**, **My Business Business Information API** and **Google My Business API**.
 2. Create a **Web application** OAuth client with the redirect URI `https://drsearch-app-staging.onrender.com/google/oauth/callback`.
-3. On the test server in Render set `GBP_MODE=live`, `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` and `GOOGLE_OAUTH_REDIRECT_URL` (the same address as in step 2). The owner types the secret; it never goes into chat or code.
+3. On the test server in Render set `TEST_LOGIN_CODE` (8 or more characters, chosen by the owner; the test logins ask for it and refuse to work without it), `GBP_MODE=live`, `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` and `GOOGLE_OAUTH_REDIRECT_URL` (the same address as in step 2). The owner types the secret; it never goes into chat or code.
 4. In the test app, connect as a business owner. Use the Google account that owns the Cloud project, or one listed as a test user on the consent screen. Replies and posts sent from here are **real and public**.
 
 Before real clients can connect: since July 2026 developers report that Google blocks everyone except the project's owner and test users for the `business.manage` permission, and gives no way to apply for verification. Check this is solved before setting the live server to `GBP_MODE=live`.

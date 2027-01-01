@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Test logins are locked with real Google data
+
+- Test version only: once the test server uses real Google data, the quick test logins need the owner's TEST_LOGIN_CODE. Changing the code ends earlier test sessions.
+
 ## Unreleased — Review writing rules from review.beingbrief.in
 
 - Web: after "Copy review and open Google", Google opens by itself in 2 seconds. Without a saved Google review link it opens Google Maps.
