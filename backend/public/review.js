@@ -45,14 +45,17 @@ function build() {
   $("areaBox").hidden = page.areas.length < 2; // one location needs no question
   $("topicBox").hidden = !page.topics.length;
   $("helpBox").hidden = !page.aiHelp;
+  $("language").value = page.language;
   $("status").hidden = true; $("form").hidden = false;
 }
 
 function openGoogle(message) {
   fetch(`${base}/opened-google`, { method: "POST" , keepalive: true }).catch(() => {});
-  if (page.googleReviewUrl) { show("done", message); location.href = page.googleReviewUrl; }
-  else show("done", page.sample ? `${message} This is a test page, so Google does not open here. On a real page, Google's review box opens now.`
-    : "The business has not added its Google link yet. Please search for them on Google Maps to post your review.");
+  // Without a review link: the business on Google Maps, or plain Google Maps for a made-up sample business.
+  const url = page.googleReviewUrl || (page.sample ? "https://www.google.com/maps" : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([page.title, page.areas[0]].filter(Boolean).join(" "))}`);
+  show("done", page.googleReviewUrl ? message : page.sample ? `${message} This is a sample business, so Google Maps opens instead of a review box.` : `${message} Find the business on Google Maps, then choose Write a review.`);
+  $("done").scrollIntoView({ block: "center" });
+  setTimeout(() => { location.href = url; }, 2000); // time to read what to do next
 }
 
 $("help").addEventListener("click", async (e) => {
@@ -61,8 +64,9 @@ $("help").addEventListener("click", async (e) => {
   if (!rating) return show("error", "Please choose your stars first.");
   const mark = (v) => page.topics.filter((_, i) => picked(`topic${i}`) === v);
   const body = { rating, service: picked("service"), area: page.areas.length > 1 ? picked("area") : undefined,
-    good: mark("good"), better: mark("better"), words: $("words").value.trim(), language: $("language").value };
+    good: mark("good"), better: mark("better"), words: $("words").value.trim(), language: $("language").value, length: $("length").value, confirmed: $("confirmed").checked };
   if (!body.good.length && !body.better.length && body.words.length < 3) return show("error", "Mark at least one point, or write a few words first.");
+  if (!body.confirmed) return show("error", "Please tick the box to confirm this is your own real experience.");
   $("help").disabled = true; $("help").textContent = "Writing…";
   try {
     const res = await fetch(`${base}/help`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -82,7 +86,7 @@ $("copy").addEventListener("click", async (e) => {
   let ok = true;
   try { await navigator.clipboard.writeText(text); } catch { $("draft").select(); ok = document.execCommand("copy"); }
   if (!ok) return show("error", "Couldn't copy. Press and hold the text to copy it, then use the button below.");
-  openGoogle("Copied. Paste it into Google, choose your stars and post.");
+  openGoogle("Copied. Opening Google. Paste your review there, choose your stars and post.");
 });
 $("skip").addEventListener("click", (e) => { e.preventDefault(); openGoogle("Opening Google…"); });
 

@@ -8,8 +8,10 @@ import { useAuth } from "../../lib/auth";
 import { radius, space, type, useTheme } from "../../lib/theme";
 import { Button, Card, Chips, Empty, ErrorNotice, Field, Loading, Notice, SectionHeader } from "../../components/ui";
 
+type Language = "en" | "ta" | "tanglish" | "hi";
+const LANGUAGES = [["en", "English"], ["ta", "தமிழ்"], ["tanglish", "Tanglish"], ["hi", "हिन्दी"]] as const;
 interface ReviewPage {
-  title: string; url: string; posterUrl: string; googleReviewUrl: string | null; services: string[]; topics: string[]; areas: string[];
+  title: string; url: string; posterUrl: string; googleReviewUrl: string | null; services: string[]; topics: string[]; areas: string[]; language: Language;
   isMock: boolean; last30Days: { opens: number; drafts: number; google: number };
 }
 const samplePoster = require("../../../assets/sample-poster.png");
@@ -50,7 +52,7 @@ export default function GetReviews() {
   const [loc, setLoc] = useState("");
   const [page, setPage] = useState<ReviewPage | null>(null);
   const [link, setLink] = useState("");
-  const [lists, setLists] = useState({ services: [] as string[], topics: [] as string[], areas: [] as string[] });
+  const [lists, setLists] = useState({ services: [] as string[], topics: [] as string[], areas: [] as string[], language: "en" as Language });
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState<string | null>("load");
   const [copied, setCopied] = useState(false);
@@ -61,7 +63,7 @@ export default function GetReviews() {
     setBusy(what); setError(null); setSaved(null);
     try { await fn(); } catch (e: any) { setError(e.message); } finally { setBusy(null); }
   };
-  const show = (p: ReviewPage) => { setPage(p); setLink(p.googleReviewUrl ?? ""); setLists({ services: p.services, topics: p.topics, areas: p.areas }); setDirty(false); };
+  const show = (p: ReviewPage) => { setPage(p); setLink(p.googleReviewUrl ?? ""); setLists({ services: p.services, topics: p.topics, areas: p.areas, language: p.language }); setDirty(false); };
   const open = async (id: string) => { setLoc(id); setPage(null); show(await api<ReviewPage>(`/locations/${id}/review-page`)); };
   const edit = (part: Partial<typeof lists>) => { setLists((l) => ({ ...l, ...part })); setDirty(true); setSaved(null); };
 
@@ -156,6 +158,10 @@ export default function GetReviews() {
         <SectionHeader title="Locations" />
         <Text style={[type.body, { color: t.muted }]}>Customers choose one when you list two or more.</Text>
         <EditList items={lists.areas} onChange={(areas) => edit({ areas })} placeholder="Add a branch or area" max={60} maxItems={30} />
+
+        <SectionHeader title="Review language" />
+        <Text style={[type.body, { color: t.muted }]}>Chosen first on your customer page. Customers can change it.</Text>
+        <Chips options={LANGUAGES} value={lists.language} onChange={(language) => edit({ language })} />
 
         <View style={{ height: space.sm }} />
         {error && dirty ? <ErrorNotice text={error} /> : null}

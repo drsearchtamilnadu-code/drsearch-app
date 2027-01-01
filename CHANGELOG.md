@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Review writing rules from review.beingbrief.in
+
+- Web: after "Copy review and open Google", Google opens by itself in 2 seconds. Without a saved Google review link it opens Google Maps.
+- Web: the customer confirms it is their real experience, and can choose the length as well as the language.
+- Server: casual local wording, varied openings, banned stock phrases, and no near-identical drafts for one business. See docs/REVIEW-RULES.md for the full list and what was left out.
+- App: "Review language" on Get reviews sets the language customers see first.
+
 ## Unreleased — Ready for real Google data
 
 - Connecting Google works in the test app: Google's page returns to the app that opened it (test or live).

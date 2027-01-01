@@ -303,7 +303,7 @@ export async function demoApi(method: string, path: string, body: any): Promise<
     const page = (reviewPages[p[1]] ??= { title: l.title, url: `https://drsearch-app-staging.onrender.com/r/${l.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, posterUrl: "", googleReviewUrl: null,
       services: catOf(p[1]) === "Bakery" ? ["Fresh bread", "Puffs and snacks"] : ["Teeth cleaning", "Root canal treatment"],
       topics: catOf(p[1]) === "Bakery" ? ["Taste", "Freshness", "Price", "Waiting time"] : ["Pain relief", "Waiting time", "Staff behaviour", "Cleanliness", "Explanation of treatment", "Price"],
-      areas: [l.address.split(",")[0]], isMock: true, last30Days: { opens: 24, drafts: 9, google: 15 } });
+      areas: [l.address.split(",")[0]], language: "en", isMock: true, last30Days: { opens: 24, drafts: 9, google: 15 } });
     if (p[3] === "suggest-topics") return { topics: ["Appointment booking", "Parking"].filter((x) => !page.topics.includes(x)) };
     if (method === "PUT") {
       if (body.googleReviewUrl && !/^https:\/\/(g\.page|search\.google\.com|maps\.app\.goo\.gl|www\.google\.com)\//.test(body.googleReviewUrl)) throw new Error("Paste the review link from Google. It usually starts with https://g.page/ or https://search.google.com/");
