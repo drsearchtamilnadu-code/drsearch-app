@@ -18,7 +18,7 @@ interface AuthState {
   signInWithGoogle(onStage?: (stage: "google" | "account" | "dashboard") => void): Promise<boolean>;
   signInDemo(role: Role): void;
   /** TEST APP ONLY: one-tap sign-in on the test server (no password, no payment). */
-  signInTest(role: Role): Promise<void>;
+  signInTest(role: Role, code?: string): Promise<void>;
   /** Demo of the new-client flow (Google sign-up, mobile number, plan). */
   signUpDemo(): void;
   /** Re-reads the account from the server, e.g. after the mobile number is saved or the plan starts. */
@@ -44,9 +44,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })();
   }, []);
 
-  async function signInTest(role: Role) {
+  async function signInTest(role: Role, code?: string) {
     if (Platform.OS === "web") return signInDemo(role); // the browser preview has no server: sample data
-    const r = await api<{ token: string; user: User }>("/auth/test-login", { method: "POST", body: { role } });
+    const r = await api<{ token: string; user: User }>("/auth/test-login", { method: "POST", body: { role, code } });
     setToken(r.token);
     await store.setItemAsync(KEY, JSON.stringify(r));
     setUser(r.user);

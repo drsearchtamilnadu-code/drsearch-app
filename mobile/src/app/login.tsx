@@ -26,10 +26,11 @@ const TEST_LOGINS = [
 export default function Login() {
   const t = useTheme();
   const { signIn, signInWithGoogle, signUpDemo, signInTest } = useAuth();
+  const [testCode, setTestCode] = useState("");
   const [testBusy, setTestBusy] = useState<string | null>(null);
   async function testLogin(role: (typeof TEST_LOGINS)[number][0]) {
     setTestBusy(role); setError(null);
-    try { await signInTest(role); router.replace("/"); }
+    try { await signInTest(role, testCode.trim() || undefined); router.replace("/"); }
     catch (e: any) { setError(e.message); }
     finally { setTestBusy(null); }
   }
@@ -120,6 +121,7 @@ export default function Login() {
                 </View>
                 <Text style={[type.label, { color: t.text }]}>Quick test logins</Text>
               </View>
+              <Field label="Test code" icon="key-outline" value={testCode} onChangeText={setTestCode} secure placeholder="Needed with real Google data" />
               {TEST_LOGINS.map(([role, title, icon]) => (
                 <SpringPressable key={role} onPress={() => testLogin(role)} disabled={!!testBusy} accessibilityRole="button" accessibilityLabel={`Test login: ${title}`}
                   style={{ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 48, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: t.borderStrong, backgroundColor: t.card, opacity: testBusy && testBusy !== role ? 0.5 : 1 }}>
