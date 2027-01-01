@@ -15,6 +15,19 @@ async function call(url: string, token: string, init: RequestInit = {}) {
   return r.json();
 }
 
+/** Reads every page of a Google list, up to maxPages. */
+async function listAll(url: string, token: string, key: string, maxPages: number): Promise<any[]> {
+  const out: any[] = [];
+  let pageToken = "";
+  for (let i = 0; i < maxPages; i++) {
+    const j = await call(pageToken ? `${url}${url.includes("?") ? "&" : "?"}pageToken=${encodeURIComponent(pageToken)}` : url, token);
+    out.push(...(j[key] ?? []));
+    pageToken = j.nextPageToken ?? "";
+    if (!pageToken) break;
+  }
+  return out;
+}
+
 const STARS: Record<string, 1 | 2 | 3 | 4 | 5> = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 };
 
 export class GoogleProvider implements GbpProvider {
@@ -57,21 +70,19 @@ export class GoogleProvider implements GbpProvider {
   }
 
   async listAccounts(token: string) {
-    const j = await call(ACCOUNTS, token);
-    return (j.accounts ?? []).map((a: any) => ({ name: a.name, displayName: a.accountName }));
+    return (await listAll(ACCOUNTS, token, "accounts", 10)).map((a: any) => ({ name: a.name, displayName: a.accountName }));
   }
 
   async listLocations(token: string, accountName: string) {
-    const j = await call(`${INFO}/${accountName}/locations?readMask=name,title,categories,storefrontAddress&pageSize=100`, token);
-    return (j.locations ?? []).map((l: any) => ({
+    return (await listAll(`${INFO}/${accountName}/locations?readMask=name,title,categories,storefrontAddress&pageSize=100`, token, "locations", 10)).map((l: any) => ({
       name: l.name, title: l.title, category: l.categories?.primaryCategory?.displayName,
       address: l.storefrontAddress?.addressLines?.join(", "),
     }));
   }
 
   async listReviews(token: string, accountName: string, locationName: string): Promise<GbpReview[]> {
-    const j = await call(`${V4}/${accountName}/${locationName}/reviews?pageSize=50`, token);
-    return (j.reviews ?? []).map((r: any) => ({
+    // Newest first, at most 500 reviews per sync so one busy profile cannot use up the shared quota.
+    return (await listAll(`${V4}/${accountName}/${locationName}/reviews?pageSize=50`, token, "reviews", 10)).map((r: any) => ({
       name: r.name, reviewerName: r.reviewer?.displayName, starRating: STARS[r.starRating] ?? 3,
       comment: r.comment, createTime: r.createTime, replyComment: r.reviewReply?.comment,
     }));
@@ -97,11 +108,14 @@ export class GoogleProvider implements GbpProvider {
   async getServices(token: string, locationName: string): Promise<GbpServiceSection> {
     const l = await call(`${INFO}/${locationName}?readMask=categories,serviceItems`, token);
     const cat = (c: any) => ({ name: c.name, displayName: c.displayName });
+    // Google's predefined services carry only an id; their readable names are listed under the categories.
+    const names = new Map<string, string>([l.categories?.primaryCategory, ...(l.categories?.additionalCategories ?? [])]
+      .flatMap((c: any) => c?.serviceTypes ?? []).map((t: any) => [t.serviceTypeId, t.displayName]));
     return {
       primaryCategory: l.categories?.primaryCategory ? cat(l.categories.primaryCategory) : undefined,
       additionalCategories: (l.categories?.additionalCategories ?? []).map(cat),
       services: (l.serviceItems ?? []).map((s: any): GbpService => s.structuredServiceItem
-        ? { displayName: s.structuredServiceItem.serviceTypeId, serviceTypeId: s.structuredServiceItem.serviceTypeId, description: s.structuredServiceItem.description }
+        ? { displayName: names.get(s.structuredServiceItem.serviceTypeId) ?? s.structuredServiceItem.serviceTypeId, serviceTypeId: s.structuredServiceItem.serviceTypeId, description: s.structuredServiceItem.description }
         : { displayName: s.freeFormServiceItem?.label?.displayName ?? "", description: s.freeFormServiceItem?.label?.description, category: s.freeFormServiceItem?.category }),
     };
   }

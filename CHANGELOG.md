@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Ready for real Google data
+
+- Connecting Google works in the test app: Google's page returns to the app that opened it (test or live).
+- Server: reads every page of accounts, locations and reviews (up to 500 reviews per sync) instead of only the first page.
+- Server: a reply written directly on Google is noticed at the next sync, so the app no longer offers to overwrite it.
+- Server: a client's sample data is removed when they connect a real Google account. Sample accounts are ignored in live mode.
+- Server: a Google API that is not switched on is reported as a setup problem, not as the client removing access.
+- Services: Google's predefined services show their name instead of an id.
+
 ## Unreleased — Get reviews (review link, QR poster, AI help)
 
 - App (client): a QR button on Reviews opens "Get reviews": poster to download, review link to copy or share, and editable services, experiences and locations for each business.

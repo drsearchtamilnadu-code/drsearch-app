@@ -60,6 +60,8 @@ export class GoogleApiError extends Error {
   /** Refresh token no longer valid: user must reconnect. */
   get isExpiredGrant() { return this.status === 400 && this.body.includes("invalid_grant"); }
   get isUnauthorized() { return this.status === 401; }
-  get isPermissionDenied() { return this.status === 403; }
+  /** Our own Google Cloud project is missing an API: a setup fault, not the client removing access. */
+  get isApiDisabled() { return this.status === 403 && /SERVICE_DISABLED|accessNotConfigured/.test(this.body); }
+  get isPermissionDenied() { return this.status === 403 && !this.isApiDisabled; }
   get isRetryable() { return this.status === 429 || this.status >= 500; }
 }

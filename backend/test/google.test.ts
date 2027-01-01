@@ -15,22 +15,23 @@ const { createApp } = await import("../src/app.js");
 const { setProviderForTests } = await import("../src/google/index.js");
 const { GoogleApiError } = await import("../src/google/provider.js");
 const { withGoogle, getAccessToken } = await import("../src/services/googleAuth.js");
+const { syncLocationReviews } = await import("../src/services/reviews.js");
 const jwt = (await import("jsonwebtoken")).default;
 
 /** Fake live Google: every behaviour is controlled per test. */
 const g = {
   refreshCalls: 0, revoked: [] as string[], refreshFails: null as null | GoogleApiError,
-  listFails: [] as GoogleApiError[], locations: [{ name: "locations/1", title: "Real Clinic" }, { name: "locations/2", title: "Branch" }],
+  listFails: [] as GoogleApiError[], exchangeFails: null as null | GoogleApiError, reviews: [] as any[], locations: [{ name: "locations/1", title: "Real Clinic" }, { name: "locations/2", title: "Branch" }],
 };
 setProviderForTests({
   mode: "live",
   authUrl: (state: string) => `https://accounts.google.com/o/oauth2/v2/auth?state=${state}`,
-  exchangeCode: async () => ({ accessToken: "at-1", refreshToken: "rt-1", expiresAt: new Date(Date.now() + 3600_000) }),
+  exchangeCode: async () => { if (g.exchangeFails) throw g.exchangeFails; return { accessToken: "at-1", refreshToken: "rt-1", expiresAt: new Date(Date.now() + 3600_000) }; },
   refreshAccessToken: async () => { g.refreshCalls++; if (g.refreshFails) throw g.refreshFails; return { accessToken: `at-r${g.refreshCalls}`, expiresAt: new Date(Date.now() + 3600_000) }; },
   revoke: async (t: string) => { g.revoked.push(t); },
   listAccounts: async () => [{ name: "accounts/9", displayName: "Real Group" }],
   listLocations: async () => { const f = g.listFails.shift(); if (f) throw f; return g.locations; },
-  listReviews: async () => [],
+  listReviews: async () => g.reviews,
   replyToReview: async () => ({ ok: true as const, raw: {} }),
 } as any);
 
@@ -70,6 +71,30 @@ test("OAuth callback stores encrypted tokens and redirects to the app", async ()
   assert.ok(t.refresh_token_enc && !t.refresh_token_enc.includes("rt-1"), "refresh token stored encrypted");
 });
 
+test("test app gets its own return link, also when the client cancels or Google fails", async () => {
+  const h = { Authorization: `Bearer ${token}` };
+  const connect = async (scheme?: string) => new URL((await request(app).post("/google/connect").set(h).send(scheme ? { scheme } : {}).expect(200)).body.authUrl).searchParams.get("state");
+  const cb = async (q: string) => (await request(app).get(`/google/oauth/callback?${q}`).expect(302)).headers.location;
+  const test = await connect("drsearchtest");
+  assert.equal(await cb(`error=access_denied&state=${test}`), "drsearchtest://google-connected?error=access_denied");
+  assert.equal(await cb(`code=c&state=${await connect("https://evil.example")}`), "drsearch://google-connected");
+  g.exchangeFails = new GoogleApiError(403, "SERVICE_DISABLED");
+  assert.equal(await cb(`code=c&state=${test}`), "drsearchtest://google-connected?error=google_error");
+  g.exchangeFails = null;
+  assert.equal(await cb(`code=c&state=${test}`), "drsearchtest://google-connected");
+});
+
+test("connecting a real account removes the client's sample data", async () => {
+  const mock = (await query("INSERT INTO google_accounts(client_id, google_account_name, is_mock) VALUES ($1,'accounts/mock-100',true) RETURNING id", [clientId])).rows[0].id;
+  await query("INSERT INTO business_locations(client_id, google_account_id, google_location_name, title, is_mock) VALUES ($1,$2,'locations/mock-201','[MOCK]',true)", [clientId, mock]);
+  const r = await request(app).get("/google/available-locations").set({ Authorization: `Bearer ${token}` }).expect(200);
+  assert.deepEqual(r.body.map((a: any) => a.isMock), [false], "sample accounts are ignored in live mode");
+  const state = jwt.sign({ uid: userId, cid: clientId, purpose: "gbp_oauth" }, process.env.JWT_SECRET ?? "dev-only-secret");
+  await request(app).get(`/google/oauth/callback?code=c&state=${state}`).expect(302);
+  const n = (await query("SELECT (SELECT count(*) FROM google_accounts WHERE is_mock)::int a, (SELECT count(*) FROM business_locations WHERE is_mock)::int l")).rows[0];
+  assert.deepEqual(n, { a: 0, l: 0 });
+});
+
 test("access token is reused until near expiry, then refreshed", async () => {
   assert.equal(await getAccessToken(accountId), "at-1");
   assert.equal(g.refreshCalls, 0);
@@ -100,6 +125,45 @@ test("client can only select locations Google lists for them", async () => {
   assert.equal(r.body.managed, 1);
   const rows = (await query("SELECT google_location_name, is_managed FROM business_locations ORDER BY 1")).rows;
   assert.deepEqual(rows, [{ google_location_name: "locations/1", is_managed: true }, { google_location_name: "locations/2", is_managed: false }]);
+});
+
+test("a reply written on Google is picked up at the next sync", async () => {
+  const loc = (await query("SELECT id FROM business_locations WHERE google_location_name='locations/1'")).rows[0].id;
+  const review = { name: "accounts/9/locations/1/reviews/r1", starRating: 5, createTime: new Date().toISOString() };
+  const status = async () => (await query("SELECT reply_status FROM business_reviews WHERE google_review_name=$1", [review.name])).rows[0].reply_status;
+  g.reviews = [review];
+  await syncLocationReviews(loc);
+  assert.equal(await status(), "pending");
+  g.reviews = [{ ...review, replyComment: "Thank you" }];
+  assert.equal((await syncLocationReviews(loc)).added, 0);
+  assert.equal(await status(), "published");
+});
+
+test("a switched-off Google API is a setup fault, not revoked access", async () => {
+  g.listFails = [new GoogleApiError(403, '{"error":{"details":[{"reason":"SERVICE_DISABLED"}]}}')];
+  const r = await request(app).get("/google/available-locations").set({ Authorization: `Bearer ${token}` }).expect(502);
+  assert.match(r.body.error, /not switched on/);
+  assert.equal((await query("SELECT status FROM google_accounts WHERE id=$1", [accountId])).rows[0].status, "api_error");
+  await query("UPDATE google_accounts SET status='connected'");
+});
+
+test("live provider reads every page and names predefined services", async () => {
+  const { GoogleProvider } = await import("../src/google/googleProvider.js");
+  const real = globalThis.fetch, urls: string[] = [];
+  globalThis.fetch = (async (u: string) => {
+    urls.push(String(u));
+    const body = String(u).includes("serviceItems")
+      ? { categories: { primaryCategory: { name: "categories/d", displayName: "Dentist", serviceTypes: [{ serviceTypeId: "job_type_id:x", displayName: "Root canal" }] } },
+          serviceItems: [{ structuredServiceItem: { serviceTypeId: "job_type_id:x" } }, { structuredServiceItem: { serviceTypeId: "job_type_id:y" } }] }
+      : String(u).includes("pageToken=p%2F2") ? { reviews: [{ name: "b", starRating: "TWO" }] } : { reviews: [{ name: "a", starRating: "FIVE" }], nextPageToken: "p/2" };
+    return new Response(JSON.stringify(body));
+  }) as any;
+  try {
+    const p = new GoogleProvider();
+    assert.deepEqual((await p.listReviews("t", "accounts/9", "locations/1")).map((r) => [r.name, r.starRating]), [["a", 5], ["b", 2]]);
+    assert.equal(urls.length, 2);
+    assert.deepEqual((await p.getServices("t", "locations/1")).services.map((s) => s.displayName), ["Root canal", "job_type_id:y"]);
+  } finally { globalThis.fetch = real; }
 });
 
 test("403 marks permission revoked and stops calling Google", async () => {
