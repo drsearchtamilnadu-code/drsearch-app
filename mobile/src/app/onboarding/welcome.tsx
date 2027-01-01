@@ -35,7 +35,7 @@ export default function Welcome() {
         </Animated.View>
       </View>
       <FadeIn delay={300}><Text style={[type.display, { color: t.white, textAlign: "center", marginTop: space.xl }]}>You're all set{user?.fullName ? `, ${user.fullName.split(" ")[0]}` : ""}!</Text></FadeIn>
-      <FadeIn delay={420}><Text style={[type.body, { color: t.onHeroMuted, textAlign: "center", marginTop: space.sm }]}>Your DR.SEARCH plan is active. Now connect your business: sign in on Google's page, then choose your business from the list.</Text></FadeIn>
+      <FadeIn delay={420}><Text style={[type.body, { color: t.onHeroMuted, textAlign: "center", marginTop: space.sm }]}>Your DR.SEARCH AI plan is active. Now connect your business: sign in on Google's page, then choose your business from the list.</Text></FadeIn>
       <FadeIn delay={560} style={{ alignSelf: "stretch", marginTop: space.xxl }}>
         <Button title="Connect your business" icon="storefront-outline" onPress={async () => { router.replace("/home"); await connectAndChooseBusiness(); }} />
         <Pressable onPress={() => router.replace("/home")} accessibilityRole="button" style={{ alignSelf: "center", padding: space.md, marginTop: space.sm }}>

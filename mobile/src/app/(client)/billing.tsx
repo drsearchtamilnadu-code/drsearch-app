@@ -48,7 +48,7 @@ export default function Billing() {
           </View>
         ) : null}
       </Card>
-      <WhatsAppCard title="Questions about your plan?" subtitle="Chat with DR.SEARCH on WhatsApp" message="Hi DR.SEARCH, I have a question about my plan." />
+      <WhatsAppCard title="Questions about your plan?" subtitle="Chat with DR.SEARCH AI on WhatsApp" message="Hi DR.SEARCH AI, I have a question about my plan." />
     </ScrollView>
   );
 }

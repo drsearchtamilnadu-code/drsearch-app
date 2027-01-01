@@ -49,7 +49,7 @@ export default function PickLocations() {
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} colors={[t.primary]} />}>
       {groups.some((g) => g.isMock) ? <MockBanner /> : null}
       {error ? <ErrorNotice text={error} /> : null}
-      <Text style={[type.body, { color: t.muted }]}>Turn on the business you want DR.SEARCH to manage. We only read reviews and post for the ones you turn on.</Text>
+      <Text style={[type.body, { color: t.muted }]}>Turn on the business you want DR.SEARCH AI to manage. We only read reviews and post for the ones you turn on.</Text>
       {!loading && groups.length === 0 && !error ? <Empty title="No connected Google accounts" hint="Connect Google from the Home tab first." /> : null}
       {groups.map((g) => (
         <Card key={g.accountId}>

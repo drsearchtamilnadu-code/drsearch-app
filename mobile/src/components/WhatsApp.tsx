@@ -9,7 +9,7 @@ const NUMBER = (Constants.expoConfig?.extra as { whatsapp?: string } | undefined
 export const WHATSAPP_GREEN = "#25D366";
 export const whatsappDisplay = `+91 ${NUMBER.slice(2, 7)} ${NUMBER.slice(7)}`;
 
-export function openWhatsApp(message = "Hi DR.SEARCH, I need help with my Business Profile app.") {
+export function openWhatsApp(message = "Hi DR.SEARCH AI, I need help with my Business Profile app.") {
   const url = `https://wa.me/${NUMBER}?text=${encodeURIComponent(message)}`;
   Linking.openURL(url).catch(() => {});
 }
@@ -35,7 +35,7 @@ export function WhatsAppCard({ title = "Chat with us on WhatsApp", subtitle, mes
 /** Compact round WhatsApp button for headers. */
 export function WhatsAppIconButton({ message }: { message?: string }) {
   return (
-    <SpringPressable onPress={() => openWhatsApp(message)} accessibilityRole="link" accessibilityLabel={`Chat with DR.SEARCH on WhatsApp, ${whatsappDisplay}`} scaleTo={0.9} hitSlop={8}
+    <SpringPressable onPress={() => openWhatsApp(message)} accessibilityRole="link" accessibilityLabel={`Chat with DR.SEARCH AI on WhatsApp, ${whatsappDisplay}`} scaleTo={0.9} hitSlop={8}
       style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: WHATSAPP_GREEN, alignItems: "center", justifyContent: "center" }}>
       <Ionicons name="logo-whatsapp" size={24} color="#FFFFFF" />
     </SpringPressable>

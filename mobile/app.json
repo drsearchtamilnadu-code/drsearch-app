@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "DR.SEARCH",
+    "name": "DR.SEARCH AI",
     "slug": "drsearch",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -12,6 +12,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
         "backgroundColor": "#073B8F"
       },
       "predictiveBackGestureEnabled": false,
@@ -71,6 +72,6 @@
       "whatsapp": "919080886965"
     },
     "owner": "drsearchtamilnadu",
-    "description": "Manage your Google Business Profile reviews, AI replies, posts and services with DR.SEARCH."
+    "description": "Manage your Google Business Profile reviews, AI replies, posts and services with DR.SEARCH AI."
   }
 }

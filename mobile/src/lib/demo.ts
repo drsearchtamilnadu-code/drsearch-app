@@ -89,7 +89,7 @@ function draft(r: Rev, business: string): Reply {
 const users: Record<Role, User> = {
   client: { id: "u-client", email: "owner@smiledental.in", fullName: "Dr. Lakshmi (demo client)", role: "client", clientId: "c-smile" },
   employee: { id: "u-emp", email: "staff@drsearch.in", fullName: "Vignesh (demo employee)", role: "employee", clientId: null },
-  super_admin: { id: "u-admin", email: "admin@drsearch.in", fullName: "DR.SEARCH Admin (demo)", role: "super_admin", clientId: null },
+  super_admin: { id: "u-admin", email: "admin@drsearch.in", fullName: "DR.SEARCH AI Admin (demo)", role: "super_admin", clientId: null },
 };
 let current: User | null = null;
 export const demoSignIn = (role: Role) => { current = users[role]; return current; };
@@ -132,7 +132,7 @@ function aiPost(c: any, topic: string, brief: string) {
 const reviewPages: Record<string, any> = {};
 const phonesByClient: Record<string, number> = { "c-smile": 1, "c-bakery": 2 };
 let notifications: any[] = [
-  { id: "n-1", client_id: null, business_name: null, title: "Welcome to DR.SEARCH", body: "Reply to your new reviews this week to keep your profile active.", devices: 3, sent: 3, failed: 0, error: null, created_at: new Date(now - 2 * day).toISOString() },
+  { id: "n-1", client_id: null, business_name: null, title: "Welcome to DR.SEARCH AI", body: "Reply to your new reviews this week to keep your profile active.", devices: 3, sent: 3, failed: 0, error: null, created_at: new Date(now - 2 * day).toISOString() },
 ];
 
 export async function demoApi(method: string, path: string, body: any): Promise<any> {

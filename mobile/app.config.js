@@ -14,13 +14,13 @@ module.exports = ({ config }) => {
   // the test app builds without Firebase and simply cannot receive notifications.
   const stagingFirebase = path.join(__dirname, "google-services.staging.json");
   const android = { ...config.android, package: "in.drsearch.app.staging",
-    adaptiveIcon: { ...config.android.adaptiveIcon, backgroundColor: "#FF7900" } };
+    adaptiveIcon: { ...config.android.adaptiveIcon, backgroundImage: undefined, backgroundColor: "#FF7900" } };
   if (fs.existsSync(stagingFirebase)) android.googleServicesFile = "./google-services.staging.json";
   else delete android.googleServicesFile;
 
   return {
     ...config,
-    name: "DR.SEARCH Test",
+    name: "DR.SEARCH AI Test",
     scheme: "drsearchtest",
     android,
     extra: { ...config.extra, apiUrl: STAGING_API, variant: "staging" },

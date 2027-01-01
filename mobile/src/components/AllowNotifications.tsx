@@ -43,7 +43,7 @@ export function AllowNotificationsCard({ dismissible }: { dismissible?: boolean 
         <View style={{ flex: 1 }}>
           <Text style={[type.heading, { color: t.text }]}>{state === "blocked" ? "Notifications are off" : "Get updates on your phone"}</Text>
           <Text style={[type.caption, { color: t.muted, marginTop: 2 }]}>
-            {state === "blocked" ? "Turn them on in your phone's settings to get news and offers from DR.SEARCH." : "News and offers from DR.SEARCH, even when the app is closed."}
+            {state === "blocked" ? "Turn them on in your phone's settings to get news and offers from DR.SEARCH AI." : "News and offers from DR.SEARCH AI, even when the app is closed."}
           </Text>
         </View>
       </View>

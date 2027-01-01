@@ -24,7 +24,7 @@ export default function Notifications() {
       data={items ?? []} keyExtractor={(n) => n.id}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} colors={[t.primary]} />}
       ListHeaderComponent={<>{error ? <ErrorNotice text={error} /> : null}<AllowNotificationsCard /></>}
-      ListEmptyComponent={items && !error ? <Empty icon="notifications-outline" title="No notifications yet" hint="Messages from DR.SEARCH will appear here." /> : undefined}
+      ListEmptyComponent={items && !error ? <Empty icon="notifications-outline" title="No notifications yet" hint="Messages from DR.SEARCH AI will appear here." /> : undefined}
       renderItem={({ item: n }) => (
         <Card>
           <Text style={[type.heading, { color: t.text }]}>{n.title}</Text>

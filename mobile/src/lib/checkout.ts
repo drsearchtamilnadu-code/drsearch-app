@@ -22,7 +22,7 @@ export async function payWithRazorpay(phone?: string | null): Promise<PayResult>
   if (isDemo()) { await api("/demo/pay", { method: "POST" }); return "active"; }
   const s = await api<{ keyId: string; subscriptionId: string; name: string; email: string }>("/pay/subscribe", { method: "POST", body: { plan: PLAN_CODE, cycle: "monthly" } });
   const r = await razorpayCheckout({
-    key: s.keyId, subscription_id: s.subscriptionId, name: "DR.SEARCH", description: "DR.SEARCH plan · ₹999 per month",
+    key: s.keyId, subscription_id: s.subscriptionId, name: "DR.SEARCH AI", description: "DR.SEARCH AI plan · ₹999 per month",
     prefill: { name: s.name, email: s.email, contact: phone ?? "" }, theme: { color: palette.royal },
   });
   if (!r) return "cancelled";

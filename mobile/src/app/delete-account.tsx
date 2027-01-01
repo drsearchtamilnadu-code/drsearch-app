@@ -45,8 +45,8 @@ export default function DeleteAccount() {
       <Card>
         <Text style={[type.body, { color: t.text }]}>
           {client
-            ? "This permanently deletes your DR.SEARCH account and your business workspace: the Google connection, synced locations and reviews, replies, posts, keywords and services."
-            : "This permanently deletes your DR.SEARCH staff account. Client businesses are not affected."}
+            ? "This permanently deletes your DR.SEARCH AI account and your business workspace: the Google connection, synced locations and reviews, replies, posts, keywords and services."
+            : "This permanently deletes your DR.SEARCH AI staff account. Client businesses are not affected."}
         </Text>
         <Text style={[type.caption, { color: t.muted, marginTop: space.sm }]}>
           Anything already published on Google stays on your Google Business Profile. Backups are cleared within 30 days.

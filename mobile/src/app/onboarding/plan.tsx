@@ -17,7 +17,7 @@ const FEATURES: [IconName, string][] = [
   ["sparkles-outline", "AI replies to reviews, approved by you"],
   ["megaphone-outline", "AI posts for your profile, with scheduling"],
   ["pricetags-outline", "Services and keyword suggestions"],
-  ["people-outline", "Help from the DR.SEARCH team"],
+  ["people-outline", "Help from the DR.SEARCH AI team"],
 ];
 type Method = "razorpay" | "play";
 
@@ -123,13 +123,13 @@ export default function ChoosePlan() {
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}>
               <Ionicons name="shield-checkmark-outline" size={14} color={t.muted} />
               <Text style={[type.caption, { color: t.muted, textAlign: "center" }]}>
-                Secure payment by {method === "play" ? "Google Play" : "Razorpay"}. DR.SEARCH never sees your card details.
+                Secure payment by {method === "play" ? "Google Play" : "Razorpay"}. DR.SEARCH AI never sees your card details.
               </Text>
             </View>
           </>
         )}
 
-        <WhatsAppCard title="Questions? Chat with us" message="Hi DR.SEARCH, I have a question about the ₹999 plan." />
+        <WhatsAppCard title="Questions? Chat with us" message="Hi DR.SEARCH AI, I have a question about the ₹999 plan." />
         <Pressable onPress={async () => { await signOut(); router.replace("/login"); }} accessibilityRole="button" style={{ alignSelf: "center", padding: space.md }}>
           <Text style={[type.label, { color: t.muted }]}>Sign out</Text>
         </Pressable>
