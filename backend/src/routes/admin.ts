@@ -111,7 +111,14 @@ const GoogleConfig = z.object({
 
 async function loadGoogleConfig() {
   const { rows } = await query("SELECT value FROM app_settings WHERE key='google_api'");
-  return GoogleConfig.parse(rows[0]?.value ?? {});
+  const c = GoogleConfig.parse(rows[0]?.value ?? {});
+  // This server publishes its own public pages (routes/public.ts), so use them when no other address was saved.
+  return {
+    ...c,
+    privacyPolicyUrl: c.privacyPolicyUrl || `${config.publicUrl}/privacy`,
+    termsUrl: c.termsUrl || `${config.publicUrl}/terms`,
+    deletionInstructionsUrl: c.deletionInstructionsUrl || `${config.publicUrl}/delete-account`,
+  };
 }
 
 /** API configuration page data. Secrets are never returned, only whether they are set. */

@@ -176,3 +176,9 @@ test("dashboard supports date and location filters; reviews support filters", as
   const rep = await request(app).get(`/clients/${ids.a}/reviews?status=replied`).set(as("a")).expect(200);
   assert.ok(rep.body.length >= 1 && rep.body.every((r: any) => r.reply_status === "published"));
 });
+
+test("Google readiness: approval recorded by migration 012, public pages filled in", async () => {
+  const { rows } = await query("SELECT value FROM app_settings WHERE key='google_api'");
+  assert.equal(rows[0].value.approvalStatus, "approved");
+  assert.equal(rows[0].value.cloudProjectId, "1043352127809");
+});

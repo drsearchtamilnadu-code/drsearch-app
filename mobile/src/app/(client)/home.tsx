@@ -7,7 +7,7 @@ import { useAuth } from "../../lib/auth";
 import { connectAndChooseBusiness } from "../../lib/google";
 import { palette, radius, space, type, useTheme } from "../../lib/theme";
 import { planBadge } from "../../lib/plan";
-import { Button, Card, Chips, MenuGroup, MenuRow, MockBanner, SectionHeader, Segmented, Stars, StatRow, type IconName } from "../../components/ui";
+import { Button, Card, Chips, MenuGroup, MenuRow, MockBanner, SectionHeader, Segmented, Stars, StatRow, type IconName, StatusBarShield } from "../../components/ui";
 import { SpringPressable, useCountUp } from "../../lib/motion";
 import { AllowNotificationsCard } from "../../components/AllowNotifications";
 import { ShopHeader } from "../../components/ShopHeader";
@@ -67,6 +67,8 @@ export default function Home() {
   );
 
   return (
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+    <StatusBarShield color={palette.royal} />
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: space.xxl }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} colors={[t.primary]} />}>
       <ShopHeader title={biz?.business_name ?? " "} subtitle={greeting()} right={
@@ -135,5 +137,6 @@ export default function Home() {
         <WhatsAppCard title="Need help?" subtitle="Chat with the DR.SEARCH AI team" />
       </View>
     </ScrollView>
+    </View>
   );
 }
