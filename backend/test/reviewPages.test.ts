@@ -18,9 +18,10 @@ const { MockProvider } = await import("../src/google/mockProvider.js");
 
 let drafts: (string | Error)[] = [];
 let seen: any[] = [];
+let openingsSeen: string[] = [];
 let topics: string[] | Error = ["Waiting time", "Friendly staff", "waiting time", "Pain relief", "Cleanliness"];
 const help = {
-  async write(a: any) { seen.push(a); const d = drafts.shift() ?? "The waiting time could be better."; if (d instanceof Error) throw d; return { text: d, inputTokens: 10, outputTokens: 5 }; },
+  async write(a: any, opening: string) { seen.push(a); openingsSeen.push(opening); const d = drafts.shift() ?? "The waiting time could be better."; if (d instanceof Error) throw d; return { text: d, inputTokens: 10, outputTokens: 5 }; },
   async suggestTopics() { if (topics instanceof Error) throw topics; return { topics, inputTokens: 10, outputTokens: 5 }; },
 };
 const make = () => createApp({ async generate() { throw new Error("unused"); } } as any, {} as any, { reviewHelp: help });
@@ -35,7 +36,7 @@ const connect = async (who: string) => {
   await request(app).put("/google/locations").set(as(who)).send({ selected: a.body[0].locations.map((l: any) => l.name) }).expect(200);
   return (await request(app).get(`/clients/${ids[who]}/locations`).set(as(who)).expect(200)).body.find((l: any) => l.google_location_name.endsWith("201")).id as string;
 };
-const answers = { rating: 2, service: "Teeth cleaning", good: ["Cleanliness"], better: ["Waiting time"], words: "" };
+const answers = { rating: 2, service: "Teeth cleaning", good: ["Cleanliness"], better: ["Waiting time"], words: "", confirmed: true };
 const count = async (kind: string) => (await query("SELECT count(*)::int n FROM review_page_events WHERE kind=$1", [kind])).rows[0].n;
 
 before(async () => {
@@ -51,7 +52,7 @@ before(async () => {
   }
   ids.loc = await connect("a");
 });
-beforeEach(() => { app = make(); seen = []; drafts = []; }); // fresh rate limits
+beforeEach(() => { app = make(); seen = []; openingsSeen = []; drafts = []; }); // fresh rate limits
 after(async () => { setProviderForTests(null); await pool.end(); });
 
 const SLUG = "smile-dental-clinic-madurai";
@@ -119,26 +120,26 @@ test("the AI gets only what the customer gave, including a low rating", async ()
   drafts = ["The clinic was clean but the waiting time could be better."];
   const r = await request(app).post(`/r/${SLUG}/help`).send({ ...answers, good: ["Cleanliness", "Made up topic"], service: "Not a service" }).expect(200);
   assert.deepEqual(r.body, { text: "The clinic was clean but the waiting time could be better.", ai: true });
-  assert.deepEqual(seen[0], { rating: 2, service: undefined, area: undefined, good: ["Cleanliness"], better: ["Waiting time"], words: "", language: "en" });
+  assert.deepEqual(seen[0], { rating: 2, service: undefined, area: undefined, good: ["Cleanliness"], better: ["Waiting time"], words: "", language: "en", length: "medium" });
 });
 
 test("a draft with invented details is never shown", async () => {
-  drafts = ["Went last Tuesday, very clean.", "My neighbour told me about them. Clean place."];
+  drafts = ["Went last Tuesday, very clean.", "My neighbour told me about them. Clean place.", "Great experience, clean place."];
   const r = await request(app).post(`/r/${SLUG}/help`).send(answers).expect(200);
-  assert.equal(seen.length, 2);
-  assert.deepEqual(r.body, { text: "Service: Teeth cleaning. Good: cleanliness. Could be better: waiting time.", ai: false });
+  assert.equal(seen.length, 3);
+  assert.deepEqual(r.body, { text: "I came for Teeth cleaning. Cleanliness was good. Waiting time could be better.", ai: false });
 });
 
 test("if the AI is down the customer still gets their own answers", async () => {
   drafts = [new Error("down")];
   const r = await request(app).post(`/r/${SLUG}/help`).send({ ...answers, words: "Doctor explained well" }).expect(200);
   assert.equal(r.body.ai, false);
-  assert.match(r.body.text, /Doctor explained well\.$/);
+  assert.match(r.body.text, /Doctor explained well\./);
 });
 
 test("writing help needs a rating and at least one real answer", async () => {
   await request(app).post(`/r/${SLUG}/help`).send({ ...answers, rating: undefined }).expect(400);
-  await request(app).post(`/r/${SLUG}/help`).send({ rating: 5 }).expect(400);
+  await request(app).post(`/r/${SLUG}/help`).send({ rating: 5, confirmed: true }).expect(400);
   assert.equal(seen.length, 0);
 });
 
@@ -192,7 +193,7 @@ test("helpers", () => {
   assert.match(checkHelp("Highly recommend!", a)!, /praise/);
   assert.match(checkHelp("They took 45 minutes.", a)!, /number/);
   assert.match(checkHelp("Call 9876543210", a)!, /contact/);
-  assert.equal(plainDraft({ ...a, words: "", good: ["Price", "Staff behaviour", "Communication"] }), "Good: price, staff behaviour and communication.");
+  assert.equal(plainDraft({ ...a, words: "", good: ["Price", "Staff behaviour", "Communication"] }), "Price, staff behaviour and communication were good.");
   assert.deepEqual(cleanTopics(DEFAULT_TOPICS), DEFAULT_TOPICS);
   assert.equal(slugBase("[MOCK] A&B  Café, Trichy"), "a-and-b-cafe-trichy");
   assert.match(slugBase("முருகன்"), /^review-[0-9a-f]{6}$/);
@@ -201,4 +202,39 @@ test("helpers", () => {
   const len = (s: string) => s.length;
   assert.deepEqual(wrapWords("Sri Murugan Auto Works".split(" "), 12, 3, len), ["Sri Murugan", "Auto Works"]);
   assert.equal(wrapWords(["Coimbatore"], 5, 3, len), null);
+});
+
+test("the customer must confirm it is their own experience", async () => {
+  const r = await request(app).post(`/r/${SLUG}/help`).send({ ...answers, confirmed: false }).expect(400);
+  assert.match(JSON.stringify(r.body), /real experience/);
+  assert.equal(seen.length, 0);
+});
+
+test("a near copy of an earlier draft is written again with another opening, and no text is stored", async () => {
+  await query("DELETE FROM review_draft_prints");
+  const one = "The clinic was clean but the waiting time could be better.", two = "Waited longer than I liked for my teeth cleaning, though everything there looked clean.";
+  drafts = [one];
+  await request(app).post(`/r/${SLUG}/help`).send(answers).expect(200);
+  drafts = ["The clinic was very clean but the waiting time could be better.", two]; openingsSeen = [];
+  assert.equal((await request(app).post(`/r/${SLUG}/help`).send(answers).expect(200)).body.text, two);
+  assert.equal(new Set(openingsSeen).size, 2);
+  drafts = [one, one, one]; // still alike after every try: the customer gets it anyway
+  assert.deepEqual((await request(app).post(`/r/${SLUG}/help`).send(answers).expect(200)).body, { text: one, ai: true });
+  const { rows } = await query("SELECT * FROM review_draft_prints");
+  assert.equal(rows.length, 3);
+  assert.doesNotMatch(JSON.stringify(rows), /clean|waiting/i);
+});
+
+test("the business chooses the language customers see first, and older apps don't reset it", async () => {
+  const lists = { googleReviewUrl: "", services: ["Teeth cleaning"], topics: ["Waiting time", "Cleanliness"], areas: [] };
+  assert.equal((await page({ ...lists, language: "ta" }).expect(200)).body.language, "ta");
+  assert.equal((await page(lists).expect(200)).body.language, "ta");
+  assert.equal((await request(app).get(`/r/${SLUG}/data`).expect(200)).body.language, "ta");
+  await page({ ...lists, language: "fr" }).expect(400);
+});
+
+test("stock phrases and local time words are caught unless the customer wrote them", () => {
+  const a = { rating: 4, good: ["Price"], better: [], words: "", language: "en", length: "medium" } as any;
+  for (const t of ["Great experience, price was good.", "Price was good yaar.", "நேற்று போனேன், விலை நன்று.", "Pona vaaram ponen, price ok."]) assert.ok(checkHelp(t, a), t);
+  assert.equal(checkHelp("Great experience, price was good.", { ...a, words: "great experience" }), null);
 });
