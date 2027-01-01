@@ -5,12 +5,12 @@ import { router, useFocusEffect } from "expo-router";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { TOPIC_LABEL, when } from "../../lib/posts";
-import { FadeIn, SpringPressable, stagger, useLoop } from "../../lib/motion";
-import { Animated } from "react-native";
+import { FadeIn, SpringPressable, stagger } from "../../lib/motion";
 import { radius, shadow, space, type, useTheme } from "../../lib/theme";
-import { Badge, Card, Chips, Empty, ErrorNotice, Notice } from "../../components/ui";
+import { Badge, Card, Chips, Empty, ErrorNotice, Notice, type IconName } from "../../components/ui";
 
 const FILTERS = [["all", "All"], ["draft", "Drafts"], ["scheduled", "Scheduled"], ["published", "Published"], ["failed", "Failed"]] as const;
+const TOPIC_ICON: Record<string, IconName> = { STANDARD: "megaphone-outline", OFFER: "pricetag-outline", EVENT: "calendar-outline" };
 const STATUS: Record<string, { label: string; tone: "primary" | "attention" | "rating" | "success" | "brand" }> = {
   draft: { label: "Draft", tone: "brand" }, scheduled: { label: "Scheduled", tone: "rating" }, publishing: { label: "Publishing", tone: "primary" },
   published: { label: "Published", tone: "success" }, failed: { label: "Failed", tone: "attention" },
@@ -23,7 +23,6 @@ export default function Posts() {
   const [items, setItems] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const glow = useLoop(2400);
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -39,7 +38,7 @@ export default function Posts() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} colors={[t.primary]} />}
         ListHeaderComponent={<View style={{ gap: space.sm }}>
           <Chips options={FILTERS} value={f} onChange={setF} />
-          {items.some((p) => p.is_mock) ? <Notice icon="flask-outline" text="Sample data: posts are not sent to Google until API access is approved." /> : null}
+          {items.some((p) => p.is_mock) ? <Notice icon="flask-outline" text="Sample data. Posts are not sent to Google yet." /> : null}
           {error ? <ErrorNotice text={error} /> : null}
         </View>}
         ListEmptyComponent={refreshing ? undefined : <Empty icon="megaphone-outline" title={f === "all" ? "No posts yet" : "Nothing here"}
@@ -50,30 +49,25 @@ export default function Posts() {
             <FadeIn key={`${p.id}-${f}`} delay={stagger(index)}>
             <Card onPress={() => router.push({ pathname: "/post-editor", params: { id: p.id } })}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-                <Badge label={TOPIC_LABEL[p.topic_type] ?? "Update"} tone="brand" />
+                <Ionicons name={TOPIC_ICON[p.topic_type] ?? "megaphone-outline"} size={18} color={t.navActive} />
+                <Text style={[type.label, { color: t.navActive, flex: 1 }]}>{TOPIC_LABEL[p.topic_type] ?? "Update"}</Text>
                 <Badge label={p.needs_review_reason ? "Check needed" : st.label} tone={p.needs_review_reason ? "attention" : st.tone} />
-                {p.source === "ai" ? <Ionicons name="sparkles" size={14} color={t.navActive} accessibilityLabel="Written with AI" /> : null}
-                <View style={{ flex: 1 }} />
-                <Text style={[type.caption, { color: t.muted }]}>
-                  {p.status === "scheduled" ? when(p.scheduled_at) : p.status === "published" ? when(p.published_at) : when(p.created_at)}
-                </Text>
               </View>
               {p.event_title ? <Text style={[type.heading, { color: t.text, marginTop: space.sm }]}>{p.event_title}</Text> : null}
-              <Text style={[type.body, { color: t.text, marginTop: space.sm }]} numberOfLines={3}>{p.summary}</Text>
-              <Text style={[type.caption, { color: t.muted, marginTop: space.sm }]} numberOfLines={1}>{p.location_title}</Text>
+              <Text style={[type.body, { color: t.text, marginTop: space.xs }]} numberOfLines={3}>{p.summary}</Text>
+              <Text style={[type.caption, { color: t.muted, marginTop: space.sm }]} numberOfLines={2}>
+                {p.status === "scheduled" ? `Goes out ${when(p.scheduled_at)}` : p.status === "published" ? `Published ${when(p.published_at)}` : `Written ${when(p.created_at)}`}, {p.location_title}
+              </Text>
               {p.status === "failed" && p.error ? <View style={{ marginTop: space.sm }}><ErrorNotice text={p.error} /></View> : null}
             </Card>
             </FadeIn>
           );
         }} />
       <View style={{ position: "absolute", right: space.lg, bottom: space.lg }}>
-        <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: radius.pill, backgroundColor: t.primary,
-          opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0] }), transform: [{ scaleX: glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.18] }) }, { scaleY: glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.5] }) }] }} />
-        <SpringPressable onPress={() => router.push("/post-editor")} accessibilityRole="button" accessibilityLabel="New post" scaleTo={0.92}
-          style={[shadow, { shadowColor: t.primary, shadowOpacity: 0.3, flexDirection: "row", alignItems: "center", gap: space.sm,
-            backgroundColor: t.primary, borderRadius: radius.pill, paddingHorizontal: space.xl, paddingVertical: 14 }]}>
-          <Ionicons name="sparkles" size={20} color={t.onPrimary} />
-          <Text style={{ color: t.onPrimary, fontSize: 17, fontWeight: "700" }}>New post</Text>
+        <SpringPressable onPress={() => router.push("/post-editor")} accessibilityRole="button" accessibilityLabel="New post" scaleTo={0.96}
+          style={[shadow, { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 56, backgroundColor: t.primary, borderRadius: radius.lg, paddingHorizontal: 20 }]}>
+          <Ionicons name="add" size={24} color={t.onPrimary} />
+          <Text style={[type.heading, { color: t.onPrimary }]}>New post</Text>
         </SpringPressable>
       </View>
     </View>

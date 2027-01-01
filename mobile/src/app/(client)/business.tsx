@@ -4,7 +4,7 @@ import { useFocusEffect } from "expo-router";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { space, type, useTheme } from "../../lib/theme";
-import { Button, ErrorNotice, Field, Notice } from "../../components/ui";
+import { BottomBar, Button, ErrorNotice, Field, Notice } from "../../components/ui";
 
 const EMPTY = { business_name: "", business_category: "", city: "", phone: "", website: "", description: "" };
 
@@ -26,9 +26,10 @@ export default function BusinessInfo() {
   }
 
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, paddingTop: space.xs }} keyboardShouldPersistTaps="handled">
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+    <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: space.xs }} keyboardShouldPersistTaps="handled">
       <Text style={[type.body, { color: t.muted, marginBottom: space.lg }]}>
-        Used by the AI for replies, posts and keyword suggestions. Google profile fields sync only where the official API supports it.
+        AI uses these details when it writes replies, posts and keywords.
       </Text>
       <Field label="Business name" value={f.business_name} onChangeText={set("business_name")} />
       <Field label="Business category" value={f.business_category} onChangeText={set("business_category")} placeholder="e.g. Dentist" />
@@ -36,8 +37,11 @@ export default function BusinessInfo() {
       <Field label="Phone" value={f.phone} onChangeText={set("phone")} keyboardType="phone-pad" placeholder="+91 98765 43210" />
       <Field label="Website" value={f.website} onChangeText={set("website")} keyboardType="url" placeholder="https://" />
       <Field label="Business description" value={f.description} onChangeText={set("description")} multiline maxLength={750} hint={`${f.description.length} / 750`} />
-      {msg ? (msg.ok ? <Notice tone="success" text={msg.text} /> : <ErrorNotice text={msg.text} />) : null}
-      <View style={{ marginBottom: space.xxl }}><Button title={saving ? "Saving…" : "Save"} onPress={save} disabled={saving || f.business_name.trim().length < 2} /></View>
     </ScrollView>
+    <BottomBar>
+      {msg ? (msg.ok ? <Notice tone="success" icon="checkmark-circle" text={msg.text} /> : <ErrorNotice text={msg.text} />) : null}
+      <Button title={saving ? "Saving…" : "Save"} onPress={save} disabled={saving || f.business_name.trim().length < 2} />
+    </BottomBar>
+    </View>
   );
 }

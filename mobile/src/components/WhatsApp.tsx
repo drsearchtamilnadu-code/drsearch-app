@@ -1,7 +1,7 @@
 import { Linking, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Constants from "expo-constants";
-import { radius, shadow, space, type, useTheme } from "../lib/theme";
+import { radius, space, type, useTheme } from "../lib/theme";
 import { SpringPressable } from "../lib/motion";
 
 /** DR.SEARCH support on WhatsApp. WhatsApp's own green is used only for its logo, as WhatsApp's brand rules ask. */
@@ -14,23 +14,20 @@ export function openWhatsApp(message = "Hi DR.SEARCH, I need help with my Busine
   Linking.openURL(url).catch(() => {});
 }
 
-/** Card: WhatsApp logo, number and a "Chat" pill. */
+/** Card: WhatsApp logo, title and number. */
 export function WhatsAppCard({ title = "Chat with us on WhatsApp", subtitle, message }: { title?: string; subtitle?: string; message?: string }) {
   const t = useTheme();
   return (
     <SpringPressable onPress={() => openWhatsApp(message)} accessibilityRole="link" accessibilityLabel={`${title}, ${whatsappDisplay}`} scaleTo={0.97}
-      style={[shadow, { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: t.card }]}>
-      <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: WHATSAPP_GREEN, alignItems: "center", justifyContent: "center" }}>
-        <Ionicons name="logo-whatsapp" size={28} color="#FFFFFF" />
+      style={{ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
+      <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: WHATSAPP_GREEN, alignItems: "center", justifyContent: "center" }}>
+        <Ionicons name="logo-whatsapp" size={26} color="#FFFFFF" />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[type.heading, { color: t.text }]}>{title}</Text>
         <Text style={[type.caption, { color: t.muted, marginTop: 2 }]}>{subtitle ?? whatsappDisplay}</Text>
       </View>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: t.subtle, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 8 }}>
-        <Text style={[type.caption, { color: t.navActive, fontWeight: "700" }]}>Chat</Text>
-        <Ionicons name="arrow-forward" size={14} color={t.navActive} />
-      </View>
+      <Ionicons name="chevron-forward" size={18} color={t.muted} />
     </SpringPressable>
   );
 }

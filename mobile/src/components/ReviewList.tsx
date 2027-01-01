@@ -3,11 +3,11 @@ import { Alert, FlatList, RefreshControl, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { api, type Review } from "../lib/api";
 import { radius, space, type, useTheme } from "../lib/theme";
-import { Avatar, Badge, Button, Card, Chips, Empty, ErrorNotice, MockBanner, Stars } from "./ui";
+import { Badge, Button, Card, Chips, Empty, ErrorNotice, MockBanner, Stars } from "./ui";
 import { FadeIn, stagger } from "../lib/motion";
 import { ReportAi } from "./ReportAi";
 
-const FILTERS = [["all", "All"], ["pending", "Pending"], ["negative", "Negative"], ["replied", "Replied"]] as const;
+const FILTERS = [["all", "All"], ["pending", "No reply yet"], ["negative", "1 and 2 stars"], ["replied", "Replied"]] as const;
 
 const STATUS: Record<string, { label: string; tone: "primary" | "attention" | "rating" | "success" }> = {
   pending: { label: "New", tone: "primary" },
@@ -24,13 +24,14 @@ function ago(iso: string) {
 }
 
 /** Shared by client (read-only) and staff (draft + approve) screens. */
-export function ReviewList({ clientId, canReply, bottomSpace = 0 }: { clientId: string; canReply: boolean; /** Room for a floating button. */ bottomSpace?: number }) {
+export function ReviewList({ clientId, canReply, bottomSpace = 0, show, showKey }: { clientId: string; canReply: boolean; /** Room for a floating button. */ bottomSpace?: number; /** Filter to open with. */ show?: string; /** Changes each time `show` is asked for again. */ showKey?: string }) {
   const t = useTheme();
   const [items, setItems] = useState<Review[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>("all");
+  useEffect(() => { const f = FILTERS.find(([k]) => k === show); if (f) setFilter(f[0]); }, [show, showKey]);
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -65,22 +66,20 @@ export function ReviewList({ clientId, canReply, bottomSpace = 0 }: { clientId: 
         return (
           <FadeIn key={`${r.id}-${filter}`} delay={stagger(index)}>
           <Card>
-            {negative ? <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 4, backgroundColor: t.orange }} /> : null}
-            <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-              <Avatar name={r.reviewer_name} size={42} />
-              <View style={{ flex: 1 }}>
+            <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.sm }}>
+              <View style={{ flex: 1, gap: 3 }}>
                 <Text style={[type.heading, { color: t.text }]} numberOfLines={1}>{r.reviewer_name ?? "Customer"}</Text>
-                <Text style={[type.caption, { color: t.muted, marginTop: 1 }]} numberOfLines={1}>{ago(r.review_time)} · {r.location_title}</Text>
+                <View style={{ alignSelf: "flex-start", ...(negative ? { backgroundColor: t.tint(t.orange), borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 3, marginLeft: -8 } : null) }}><Stars n={r.star_rating} size={18} /></View>
               </View>
               <Badge label={st.label} tone={st.tone} />
             </View>
-            <View style={{ marginTop: space.md }}><Stars n={r.star_rating} /></View>
-            {r.comment ? <Text style={[type.body, { color: t.text, marginTop: space.sm }]}>{r.comment}</Text> : null}
+            {r.comment ? <Text style={[type.body, { color: t.text, fontSize: 17, lineHeight: 26, marginTop: space.md }]}>{r.comment}</Text> : null}
+            <Text style={[type.caption, { color: t.muted, marginTop: space.sm }]}>{ago(r.review_time)}, {r.location_title}</Text>
             {r.latest_reply ? (
               <View style={{ marginTop: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: t.subtle }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                   <Ionicons name={r.latest_reply.status === "published" ? "arrow-undo" : "sparkles"} size={14} color={t.navActive} />
-                  <Text style={[type.caption, { color: t.navActive, fontWeight: "700" }]}>
+                  <Text style={[type.label, { color: t.navActive }]}>
                     {r.latest_reply.status === "published" ? "Your reply" : "AI draft"}
                   </Text>
                 </View>

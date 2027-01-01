@@ -4,8 +4,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Redirect, router } from "expo-router";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
-import { palette, radius, shadow, space, type, useTheme } from "../../lib/theme";
-import { FadeIn } from "../../lib/motion";
+import { palette, radius, space, type, useTheme } from "../../lib/theme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, ErrorNotice, Field, StatusBarShield } from "../../components/ui";
 import { OnboardingHeader } from "../../components/OnboardingHeader";
@@ -40,9 +39,9 @@ export default function CreateAccount() {
       <StatusBarShield color={palette.royal} />
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom }} keyboardShouldPersistTaps="handled">
         <OnboardingHeader step={1} title="Create your account" subtitle={`Welcome${user.fullName ? `, ${user.fullName.split(" ")[0]}` : ""}! Tell us about your business.`} />
-        <FadeIn delay={200} distance={40} style={{ flex: 1, marginTop: -36, backgroundColor: t.bg, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space.xl }}>
-          <View style={[shadow, { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.lg, backgroundColor: t.card, marginBottom: space.xl }]}>
-            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.subtle, alignItems: "center", justifyContent: "center" }}>
+        <View style={{ flex: 1, padding: space.lg, paddingTop: space.xl }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: t.subtle, marginBottom: space.xl }}>
+            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}>
               <Ionicons name="logo-google" size={20} color={t.navActive} />
             </View>
             <View style={{ flex: 1 }}>
@@ -61,7 +60,7 @@ export default function CreateAccount() {
           <Pressable onPress={async () => { await signOut(); router.replace("/login"); }} accessibilityRole="button" style={{ alignSelf: "center", padding: space.md, marginTop: space.sm }}>
             <Text style={[type.label, { color: t.muted }]}>Use a different Google account</Text>
           </Pressable>
-        </FadeIn>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );

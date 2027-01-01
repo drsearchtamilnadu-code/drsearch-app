@@ -45,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function signInTest(role: Role) {
+    if (Platform.OS === "web") return signInDemo(role); // the browser preview has no server: sample data
     const r = await api<{ token: string; user: User }>("/auth/test-login", { method: "POST", body: { role } });
     setToken(r.token);
     await store.setItemAsync(KEY, JSON.stringify(r));
