@@ -14,6 +14,7 @@ import { HttpError } from "../lib/http.js";
 import { draftReply, getSettings, publishReply, syncLocationReviews } from "../services/reviews.js";
 import { currentSubscription, paymentHistory } from "../services/billing.js";
 import { paymentsEnabled } from "../services/razorpay.js";
+import { monthlyPriceInr } from "../services/pricing.js";
 import type { AiClient } from "../ai/reviewReply.js";
 import { requirePlan } from "../services/signup.js";
 
@@ -80,7 +81,7 @@ export function clientsRouter(ai: AiClient) {
   // ---- Plans and subscription (paid on the web page in routes/pay.ts; nothing activates without a payment Razorpay confirms) ----
   r.get("/plans", async (_req, res) => {
     const { rows } = await query("SELECT code, name, monthly_price_inr, annual_price_inr, location_limit, features FROM subscription_plans WHERE active ORDER BY sort");
-    res.json(rows);
+    res.json(rows.map((p) => ({ ...p, monthly_price_inr: monthlyPriceInr(p.monthly_price_inr) })));
   });
 
   r.get("/clients/:id/subscription", async (req, res) => {

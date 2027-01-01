@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — ₹5 plan in the test version
+
+- Test version only: the plan costs ₹5 a month, so payments can be tried with a small amount. Needs TEST_LOGINS=true and never applies with live Razorpay keys. Change it with TEST_PLAN_PRICE_INR.
+- App: the sign-in and plan screens show the price the server charges instead of a fixed ₹999. With Google Play chosen, the button names no price, because Play Console sets that one.
+
 ## Unreleased — Test logins are locked with real Google data
 
 - Test version only: once the test server uses real Google data, the quick test logins need the owner's TEST_LOGIN_CODE. Changing the code ends earlier test sessions.

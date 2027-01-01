@@ -150,6 +150,7 @@ export async function demoApi(method: string, path: string, body: any): Promise<
     current = { ...current!, fullName: body.fullName, phone: `+91${digits}`, needsProfile: false };
     return current;
   }
+  if (path === "/pricing") return { monthlyPriceInr: 999 };
   if (path === "/billing/options") return { googlePlay: { enabled: true, productId: "drsearch_plan_999" }, priceInr: 999 };
   if (path === "/demo/pay") {
     demoSub = { status: "active", plan_name: "Starter", plan_code: "starter", billing_cycle: "monthly", current_period_end: new Date(now + 30 * day).toISOString(), cancel_at_period_end: false };

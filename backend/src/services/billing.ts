@@ -1,5 +1,6 @@
 import { pool, query } from "../db.js";
 import { HttpError } from "../lib/http.js";
+import { monthlyPriceInr } from "./pricing.js";
 import { paymentsMode, razorpay, RazorpayError, type RzpPayment, type RzpSubscription } from "./razorpay.js";
 
 export type Cycle = "monthly" | "annual";
@@ -86,7 +87,7 @@ export async function startSubscription(clientId: string, planCode: string, cycl
 
     const plan = (await query("SELECT * FROM subscription_plans WHERE code=$1 AND active", [planCode])).rows[0];
     if (!plan) throw new HttpError(404, "Plan not found");
-    const amount: number | null = cycle === "monthly" ? plan.monthly_price_inr : plan.annual_price_inr;
+    const amount: number | null = cycle === "monthly" ? monthlyPriceInr(plan.monthly_price_inr) : plan.annual_price_inr;
     if (!amount) throw new HttpError(404, "This plan has no yearly option");
 
     let reuse: string | null = null;

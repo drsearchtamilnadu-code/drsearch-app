@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { useAuth } from "../lib/auth";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as WebBrowser from "expo-web-browser";
+import { rupees, usePlanPrice } from "../lib/price";
 import { LEGAL } from "../lib/api";
 import { FONT, palette, radius, space, type, useTheme } from "../lib/theme";
 import { Button, ErrorNotice, Field, StatusBarShield } from "../components/ui";
@@ -35,6 +36,7 @@ export default function Login() {
     finally { setTestBusy(null); }
   }
   const insets = useSafeAreaInsets();
+  const price = usePlanPrice();
   const [staff, setStaff] = useState(false);
   const [gBusy, setGBusy] = useState(false);
   const [slow, setSlow] = useState(false);
@@ -93,7 +95,7 @@ export default function Login() {
 
           <View style={{ marginTop: space.xxl, gap: space.lg }}>
             <Text style={[type.heading, { color: t.text }]}>What happens next</Text>
-            {(["Add your mobile number", "Start the plan, ₹999 a month", "Connect your Google Business Profile"] as const).map((text, i) => (
+            {(["Add your mobile number", price ? `Start the plan, ${rupees(price)} a month` : "Start your plan", "Connect your Google Business Profile"]).map((text, i) => (
               <View key={text} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
                 <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: t.tint(t.electric), alignItems: "center", justifyContent: "center" }}>
                   <Text style={[type.label, { color: t.navActive }]}>{i + 1}</Text>

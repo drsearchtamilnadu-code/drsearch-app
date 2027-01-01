@@ -6,6 +6,7 @@ import { config } from "../config.js";
 import { query } from "../db.js";
 import { requireAuth, requireRole } from "../auth/auth.js";
 import { audit } from "../lib/audit.js";
+import { appPriceInr } from "../services/pricing.js";
 import { HttpError } from "../lib/http.js";
 import { refreshPlayPurchase, verifyPlayPurchase, type PlayApi } from "../services/playBilling.js";
 
@@ -20,9 +21,12 @@ async function hasRunningPlan(clientId: string) {
 export function playBillingRouter(play: PlayApi) {
   const r = Router();
 
+  /** The plan's monthly price. Public, because the sign-in screen shows it. */
+  r.get("/pricing", async (_req, res) => { res.json({ monthlyPriceInr: await appPriceInr() }); });
+
   /** What the app needs to offer Google Play next to Razorpay. */
-  r.get("/billing/options", requireAuth, (_req, res) => {
-    res.json({ googlePlay: { enabled: !!config.play.serviceAccountJson, productId: config.play.productId }, priceInr: 999 });
+  r.get("/billing/options", requireAuth, async (_req, res) => {
+    res.json({ googlePlay: { enabled: !!config.play.serviceAccountJson, productId: config.play.productId }, priceInr: await appPriceInr() });
   });
 
   /** Guard in front of the Razorpay checkout: no second plan when one is already running (e.g. bought through Google Play). */
