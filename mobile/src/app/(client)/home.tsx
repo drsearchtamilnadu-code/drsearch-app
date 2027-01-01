@@ -4,7 +4,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect, type Href } from "expo-router";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
-import { connectGoogle } from "../../lib/google";
+import { connectAndChooseBusiness } from "../../lib/google";
 import { palette, radius, space, type, useTheme } from "../../lib/theme";
 import { planBadge } from "../../lib/plan";
 import { Button, Card, Chips, MenuGroup, MenuRow, MockBanner, SectionHeader, Segmented, Stars, StatRow, type IconName } from "../../components/ui";
@@ -40,7 +40,7 @@ export default function Home() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   async function connect() {
-    try { if (await connectGoogle()) router.push("/locations"); } catch (e: any) { Alert.alert("Could not connect", e.message); }
+    await connectAndChooseBusiness();
   }
 
   const avg = d?.average_rating ? Number(d.average_rating) : 0;

@@ -3,7 +3,7 @@ import { Alert, Platform, RefreshControl, ScrollView, Text, View } from "react-n
 import { router, useFocusEffect } from "expo-router";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
-import { ACCOUNT_STATUS, connectGoogle } from "../../lib/google";
+import { ACCOUNT_STATUS, connectAndChooseBusiness } from "../../lib/google";
 import { space, type, useTheme } from "../../lib/theme";
 import { Badge, Button, Card, IconWell } from "../../components/ui";
 
@@ -20,7 +20,7 @@ export default function GoogleConnection() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   async function reconnect() {
-    try { if (await connectGoogle()) router.push("/locations"); } catch (e: any) { Alert.alert("Could not connect", e.message); }
+    await connectAndChooseBusiness();
   }
   function disconnect() {
     const run = async () => { await api("/google/disconnect", { method: "POST" }); await load(); };

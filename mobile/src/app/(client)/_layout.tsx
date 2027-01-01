@@ -31,7 +31,7 @@ export default function ClientTabs() {
       <Tabs.Screen name="posts" options={{ title: "Posts", tabBarIcon: icon("megaphone", t.tint(t.electric)) }} />
       <Tabs.Screen name="services" options={{ title: "Services", tabBarIcon: icon("pricetags", t.tint(t.electric)) }} />
       <Tabs.Screen name="profile" options={{ title: "Profile", tabBarIcon: icon("person-circle", t.tint(t.electric)) }} />
-      <Tabs.Screen name="locations" options={{ ...hidden("Choose locations"), headerLeft: () => <BackButton to="/google" /> }} />
+      <Tabs.Screen name="locations" options={{ ...hidden("Choose your business"), headerLeft: () => <BackButton to="/google" /> }} />
       <Tabs.Screen name="business" options={hidden("Business information")} />
       <Tabs.Screen name="google" options={hidden("Google connection")} />
       <Tabs.Screen name="automation" options={hidden("Reply automation")} />
