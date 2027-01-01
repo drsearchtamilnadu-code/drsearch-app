@@ -58,6 +58,9 @@ export const razorpay = {
   getSubscription: (id: string) => call<RzpSubscription>("GET", `/subscriptions/${encodeURIComponent(id)}`),
   cancelSubscription: (id: string, atCycleEnd: boolean) =>
     call<RzpSubscription>("POST", `/subscriptions/${encodeURIComponent(id)}/cancel`, { cancel_at_cycle_end: atCycleEnd }),
+  /** Invoices of one subscription. The first-month amount and every renewal each have one, with the payment that settled it. */
+  subscriptionInvoices: (id: string) =>
+    call<{ items: { payment_id: string | null; status: string }[] }>("GET", `/invoices?subscription_id=${encodeURIComponent(id)}`),
   getPayment: (id: string) => call<RzpPayment>("GET", `/payments/${encodeURIComponent(id)}`),
 };
 

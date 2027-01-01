@@ -20,8 +20,10 @@ const { reconcileSubscriptions } = await import("../src/services/billing.js");
 // ---- A small in-memory Razorpay ----
 const subs: Record<string, any> = {};
 const payments: Record<string, any> = {};
+const invoices: Record<string, any[]> = {}; // by subscription
 const calls: { method: string; path: string; body: any; auth: string }[] = [];
 let down = false;
+let invoicesDown = false;
 const realFetch = globalThis.fetch;
 const reply = (status: number, data: unknown) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
 globalThis.fetch = (async (url: string, init: any) => {
@@ -34,6 +36,10 @@ globalThis.fetch = (async (url: string, init: any) => {
     const s = { id: `sub_${Object.keys(subs).length + 1}`, status: "created", current_end: null, plan_id: body.plan_id };
     subs[s.id] = s;
     return reply(200, s);
+  }
+  if (path.startsWith("/invoices?")) {
+    if (invoicesDown) return reply(500, {});
+    return reply(200, { items: invoices[new URLSearchParams(path.split("?")[1]).get("subscription_id")!] ?? [] });
   }
   const [, kind, id, action] = path.split("/");
   if (kind === "payments") return payments[id!] ? reply(200, payments[id!]) : reply(400, { error: { description: "no payment" } });
@@ -299,4 +305,35 @@ test("if the second-month payment fails, the plan shows as past due", async () =
   subs[id].status = "pending";
   await webhook("subscription.pending", id).expect(200);
   assert.equal((await status("n3")).subscription.status, "past_due");
+});
+
+test("the first payment is recorded even when the webhook does not bring it", async () => {
+  await addClient("n4");
+  const id = (await subscribe("n4").expect(200)).body.subscriptionId;
+  subs[id].status = "authenticated";
+  const payment = pay("pay_n4", 500);
+  invoices[id] = [{ payment_id: null, status: "issued" }, { payment_id: "pay_n4", status: "paid" }];
+  await webhook("subscription.authenticated", id).expect(200); // no payment inside
+  await webhook("subscription.authenticated", id, payment).expect(200); // a later copy does not add it twice
+  assert.deepEqual((await status("n4")).payments.map((p: any) => [p.id, p.amount_paise]), [["pay_n4", 500]]);
+});
+
+test("a payment that is not captured yet is recorded by the next check, and the plan works meanwhile", async () => {
+  await addClient("n5");
+  const id = (await subscribe("n5").expect(200)).body.subscriptionId;
+  subs[id].status = "authenticated";
+  const payment = pay("pay_n5", 500);
+  payment.status = "authorized";
+  invoices[id] = [{ payment_id: "pay_n5", status: "paid" }];
+  invoicesDown = true;
+  await webhook("subscription.authenticated", id, payment).expect(200);
+  invoicesDown = false;
+  let s = await status("n5");
+  assert.deepEqual([s.subscription.status, s.payments.length], ["active", 0]);
+  await reconcileSubscriptions();
+  assert.equal((await status("n5")).payments.length, 0); // still only authorized
+  payment.status = "captured";
+  await reconcileSubscriptions();
+  s = await status("n5");
+  assert.deepEqual(s.payments.map((p: any) => p.amount_paise), [500]);
 });

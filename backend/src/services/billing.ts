@@ -57,6 +57,7 @@ export async function syncSubscription(razorpayId: string): Promise<RzpSubscript
     `UPDATE subscriptions SET razorpay_status=$2, status=$3, current_period_end=COALESCE($4, current_period_end),
        cancel_at_period_end=cancel_at_period_end OR $5, updated_at=now()
      WHERE razorpay_subscription_id=$1`, [razorpayId, s.status, status, end, endsAfterIntro]);
+  if (status === "active") await recordFirstPayment(razorpayId);
   return { ...s, ourStatus: status };
 }
 
@@ -67,6 +68,21 @@ export async function recordPayment(razorpaySubscriptionId: string, p: RzpPaymen
      SELECT id, $2, $3, $4, $5, to_timestamp($6) FROM subscriptions WHERE razorpay_subscription_id=$1
      ON CONFLICT (razorpay_payment_id) DO NOTHING`,
     [razorpaySubscriptionId, p.id, p.amount, p.currency, p.method ?? null, p.created_at]);
+}
+
+/**
+ * A plan can start without us hearing which payment started it: the webhook may carry no payment, or one that is not
+ * captured yet, and the payment page may be closed early. So while none is recorded, ask Razorpay.
+ * It never throws, because a plan that is paid for must work even if this history entry has to wait for the next check.
+ */
+async function recordFirstPayment(razorpayId: string) {
+  try {
+    const known = await query(
+      "SELECT 1 FROM subscription_payments y JOIN subscriptions s ON s.id=y.subscription_id WHERE s.razorpay_subscription_id=$1 LIMIT 1", [razorpayId]);
+    if (known.rowCount) return;
+    const { items } = await razorpay.subscriptionInvoices(razorpayId);
+    for (const i of items) if (i.status === "paid" && i.payment_id) await recordPayment(razorpayId, await razorpay.getPayment(i.payment_id));
+  } catch (e) { console.error("first payment not recorded yet", razorpayId, e); }
 }
 
 async function unfinished(clientId: string) {
@@ -194,5 +210,12 @@ export async function reconcileSubscriptions() {
   for (const r of rows) {
     try { await syncSubscription(r.id); } catch (e) { console.error("subscription reconcile", r.id, e); }
   }
+  // Started plans whose payment is still not in our list. After a week it needs a person, so stop asking.
+  const unpaid = await query(
+    `SELECT razorpay_subscription_id AS id FROM subscriptions s WHERE mode=$1 AND razorpay_subscription_id IS NOT NULL
+       AND current_period_end IS NOT NULL AND created_at > now() - interval '7 days'
+       AND NOT EXISTS (SELECT 1 FROM subscription_payments y WHERE y.subscription_id=s.id)
+     ORDER BY created_at LIMIT 100`, [paymentsMode()]);
+  for (const r of unpaid.rows) await recordFirstPayment(r.id);
   return rows.length;
 }
