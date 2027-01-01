@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — New reviews arrive by themselves
+
+- Server: with real Google data, each selected business is checked for new reviews about every 3 hours. Before, reviews were only read when the business choice was saved. The check never writes or sends a reply.
+
 ## Unreleased — ₹5 for the first month, then ₹999 a month
 
 - New clients pay ₹5 for the first month. From the second month Razorpay takes ₹999 every month until they cancel. Once per business, with Razorpay only.

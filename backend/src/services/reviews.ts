@@ -43,7 +43,36 @@ export async function syncLocationReviews(locationId: string) {
       "UPDATE business_reviews SET reply_status='published' WHERE location_id=$1 AND google_review_name=$2 AND reply_status<>'published'",
       [locationId, r.name]);
   }
+  await query("UPDATE business_locations SET reviews_checked_at=now() WHERE id=$1", [locationId]);
   return { fetched: reviews.length, added };
+}
+
+export const REVIEW_CHECK_HOURS = 3;
+
+/**
+ * Regular review check: reads new reviews for selected real locations not checked in the last 3 hours.
+ * It only stores reviews. It never drafts or publishes a reply, whatever the client's auto-reply settings are.
+ * Each location is claimed before the call to Google, so overlapping runs don't repeat it and one that
+ * keeps failing waits its turn like the rest. Clients whose plan is not running, and accounts that must be
+ * reconnected, are skipped.
+ */
+export async function syncDueReviews(limit = 10) {
+  const { rows } = await query(
+    `UPDATE business_locations SET reviews_checked_at=now() WHERE id IN (
+       SELECT l.id FROM business_locations l
+       JOIN google_accounts g ON g.id=l.google_account_id AND NOT g.is_mock AND g.status IN ('connected','api_error')
+       JOIN clients c ON c.id=l.client_id AND c.status='active'
+       WHERE l.is_managed AND NOT l.is_mock
+         AND (l.reviews_checked_at IS NULL OR l.reviews_checked_at < now() - make_interval(hours => $2))
+         AND (NOT c.requires_payment OR EXISTS (SELECT 1 FROM subscriptions s WHERE s.client_id=c.id AND s.status IN ('active','past_due')))
+       ORDER BY l.reviews_checked_at NULLS FIRST LIMIT $1 FOR UPDATE OF l SKIP LOCKED)
+     RETURNING id`, [limit, REVIEW_CHECK_HOURS]);
+  let added = 0, failed = 0;
+  for (const l of rows) {
+    try { added += (await syncLocationReviews(l.id)).added; }
+    catch (e) { failed++; console.error("review check", l.id, String((e as Error).message)); }
+  }
+  return { checked: rows.length, added, failed };
 }
 
 async function loadReview(reviewId: string) {
