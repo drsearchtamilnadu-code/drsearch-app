@@ -4,8 +4,8 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
-import { space, type, useTheme } from "../../lib/theme";
-import { Badge, Card, IconWell, MenuGroup, MenuRow, ProgressBar, SectionHeader, StatRow } from "../../components/ui";
+import { palette, space, type, useTheme } from "../../lib/theme";
+import { Badge, Card, IconWell, MenuGroup, MenuRow, ProgressBar, SectionHeader, StatRow, StatusBarShield } from "../../components/ui";
 import { ShopHeader } from "../../components/ShopHeader";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -38,6 +38,8 @@ export default function Dashboard() {
   const [steps, setSteps] = useState(false);
 
   return (
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+    <StatusBarShield color={palette.royal} />
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: space.xxl }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} colors={[t.primary]} />}>
       <ShopHeader title={`Hi, ${user?.fullName?.split(" ")[0] ?? ""}`} subtitle={admin ? "Admin" : "DR.SEARCH AI team"} />
@@ -88,5 +90,6 @@ export default function Dashboard() {
 
       </View>
     </ScrollView>
+    </View>
   );
 }
