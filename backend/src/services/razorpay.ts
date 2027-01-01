@@ -6,6 +6,8 @@ const API = "https://api.razorpay.com/v1";
 
 /** Only the fields we use. Times are Unix seconds. */
 export interface RzpSubscription { id: string; status: string; current_end: number | null }
+/** First-month offer: amount taken at checkout, and the Unix time of the first normal payment. */
+export interface Intro { amountInr: number; startAt: number }
 export interface RzpPayment { id: string; amount: number; currency: string; status: string; method?: string; created_at: number }
 
 export class RazorpayError extends HttpError {
@@ -49,8 +51,10 @@ export const razorpay = {
       period: cycle === "monthly" ? "monthly" : "yearly", interval: 1,
       item: { name, amount: amountInr * 100, currency: "INR" },
     }),
-  createSubscription: (planId: string, totalCount: number, expireBy: number, notes: Record<string, string>) =>
-    call<RzpSubscription>("POST", "/subscriptions", { plan_id: planId, total_count: totalCount, expire_by: expireBy, customer_notify: true, notes }),
+  createSubscription: (planId: string, totalCount: number, expireBy: number, notes: Record<string, string>, intro?: Intro | null) =>
+    call<RzpSubscription>("POST", "/subscriptions", { plan_id: planId, total_count: totalCount, expire_by: expireBy, customer_notify: true, notes,
+      ...(intro ? { start_at: intro.startAt, addons: [{ item: { name: "First month", amount: intro.amountInr * 100, currency: "INR" } }] } : {}),
+    }),
   getSubscription: (id: string) => call<RzpSubscription>("GET", `/subscriptions/${encodeURIComponent(id)}`),
   cancelSubscription: (id: string, atCycleEnd: boolean) =>
     call<RzpSubscription>("POST", `/subscriptions/${encodeURIComponent(id)}/cancel`, { cancel_at_cycle_end: atCycleEnd }),

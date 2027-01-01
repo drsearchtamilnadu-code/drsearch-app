@@ -145,6 +145,21 @@ test("scheduled posts are published by the scheduler at their time, once", async
   await request(app).delete(`/posts/${ids.post}`).set(as("a")).expect(409);
 });
 
+test("once the server uses real Google, sample-location posts are never sent", async () => {
+  const c = await request(app).post(`/clients/${ids.a}/posts`).set(as("a")).send({ locationId: ids.loc, summary: "Free dental check-up camp this Sunday at our Anna Nagar clinic." }).expect(201);
+  await request(app).post(`/posts/${c.body.id}/publish`).set(as("a")).send({ scheduledAt: new Date(Date.now() + 3600_000).toISOString() }).expect(200);
+  const live = Object.create(new MockProvider(), { mode: { value: "live" } });
+  setProviderForTests(live);
+  try {
+    assert.deepEqual(await runDuePosts(new Date(Date.now() + 2 * 3600_000)), { published: 0, failed: 0 });
+    assert.equal((await query("SELECT status FROM posts WHERE id=$1", [c.body.id])).rows[0].status, "scheduled");
+    await request(app).post(`/posts/${c.body.id}/unschedule`).set(as("a")).expect(200);
+    const r = await request(app).post(`/posts/${c.body.id}/publish`).set(as("a")).send({}).expect(409);
+    assert.match(r.body.error, /sample location/);
+  } finally { setProviderForTests(null); }
+  await request(app).delete(`/posts/${c.body.id}`).set(as("a")).expect(200);
+});
+
 test("manual posts can be created, unscheduled and deleted", async () => {
   const c = await request(app).post(`/clients/${ids.a}/posts`).set(as("a")).send({ locationId: ids.loc, summary: "New clinic timings from Monday: 9 am to 8 pm." }).expect(201);
   await request(app).post(`/posts/${c.body.id}/publish`).set(as("a")).send({ scheduledAt: new Date(Date.now() + 86_400_000).toISOString() }).expect(200);

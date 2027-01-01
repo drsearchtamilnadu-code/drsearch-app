@@ -9,7 +9,6 @@ Changes are made and checked in a separate **test version** first. Only when the
 | Server | https://drsearch-app.onrender.com | https://drsearch-app-staging.onrender.com |
 | Database | Neon `production` branch | Neon `staging` branch, empty: no real client data is copied |
 | Payments | Razorpay live keys | Razorpay **test** keys only (no real money) |
-| Plan price | ₹999 a month | ₹5 a month (`TEST_PLAN_PRICE_INR`, default 5; ignored with live keys) |
 | Google Business Profile | as configured | sample data (`GBP_MODE=mock`) |
 
 Both apps install side by side on one phone. Signing in to the test app creates a separate test account in the test database.

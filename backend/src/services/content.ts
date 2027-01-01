@@ -71,6 +71,11 @@ export function validateForPublish(p: any) {
 
 /** Publish one post to Google now. Safe to call from the scheduler: the row is locked while it is sent. */
 export async function publishPost(postId: string, actorId: string | null) {
+  // Sample (mock) locations can't be published to real Google once the server uses real data.
+  if (getProvider().mode === "live") {
+    const mock = (await query("SELECT l.is_mock FROM posts p JOIN business_locations l ON l.id=p.location_id WHERE p.id=$1", [postId])).rows[0]?.is_mock;
+    if (mock) throw new HttpError(409, "This post belongs to a sample location. Connect your real Google Business Profile first.");
+  }
   const client = await pool.connect();
   let post: any;
   try {
@@ -108,7 +113,8 @@ export async function publishPost(postId: string, actorId: string | null) {
 /** Scheduler tick: publishes every post whose time has come. publishPost's row lock makes sure each post is sent once. */
 export async function runDuePosts(now = new Date()) {
   const { rows } = await query(
-    `SELECT id FROM posts WHERE status='scheduled' AND scheduled_at <= $1 ORDER BY scheduled_at LIMIT 20`, [now]);
+    `SELECT p.id FROM posts p JOIN business_locations l ON l.id=p.location_id
+     WHERE p.status='scheduled' AND p.scheduled_at <= $1 AND NOT (l.is_mock AND $2) ORDER BY p.scheduled_at LIMIT 20`, [now, getProvider().mode === "live"]);
   let published = 0, failed = 0;
   for (const r of rows) {
     try { await publishPost(r.id, null); published++; } catch { failed++; }

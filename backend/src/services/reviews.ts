@@ -88,6 +88,7 @@ export async function publishReply(replyId: string, actorId: string | null, edit
   const review = await loadReview(reply.review_id);
   if (review.reply_status === "published") throw new HttpError(409, "Review already has a published reply");
   const text = editedText ?? reply.reply_text;
+  if (review.is_mock && getProvider().mode === "live") throw new HttpError(409, "This is a sample review. Connect your real Google Business Profile to reply to real reviews.");
 
   const db = await pool.connect();
   try {

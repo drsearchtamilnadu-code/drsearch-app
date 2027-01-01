@@ -5,7 +5,7 @@ import { Redirect, router } from "expo-router";
 import { api, isDemo } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { payWithGooglePlay, payWithRazorpay, waitForActive, type PayResult } from "../../lib/checkout";
-import { rupees, usePlanPrice } from "../../lib/price";
+import { priceLine, rupees, usePlanPrice } from "../../lib/price";
 import { palette, radius, space, type, useTheme } from "../../lib/theme";
 import { FadeIn, SpringPressable, stagger } from "../../lib/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,7 +18,7 @@ const FEATURES: [IconName, string][] = [
   ["sparkles-outline", "AI replies to reviews, approved by you"],
   ["megaphone-outline", "AI posts for your profile, with scheduling"],
   ["pricetags-outline", "Services and keyword suggestions"],
-  ["people-outline", "Help from the DR.SEARCH team"],
+  ["people-outline", "Help from the DR.SEARCH AI team"],
 ];
 type Method = "razorpay" | "play";
 
@@ -27,7 +27,7 @@ export default function ChoosePlan() {
   const t = useTheme();
   const { user, refresh, signOut } = useAuth();
   const insets = useSafeAreaInsets();
-  const price = usePlanPrice();
+  const price = usePlanPrice(true);
   const [method, setMethod] = useState<Method>("razorpay");
   const [play, setPlay] = useState<{ enabled: boolean; productId: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -91,10 +91,13 @@ export default function ChoosePlan() {
       <View style={{ paddingTop: space.lg, paddingHorizontal: space.lg, gap: space.lg, paddingBottom: space.xxl }}>
         <View style={{ borderRadius: radius.lg, backgroundColor: t.card, borderWidth: 1, borderColor: t.border, padding: space.xl }}>
           <View style={{ flexDirection: "row", alignItems: "flex-end" }}>
-            <Text style={{ fontFamily: type.display.fontFamily, color: t.text, fontSize: 52, lineHeight: 58, fontWeight: "700", letterSpacing: -1 }}>{price ? rupees(price) : "…"}</Text>
-            <Text style={[type.body, { color: t.muted, marginBottom: 9, marginLeft: 6 }]}>a month</Text>
+            <Text style={{ fontFamily: type.display.fontFamily, color: t.text, fontSize: 52, lineHeight: 58, fontWeight: "700", letterSpacing: -1 }}>{price ? rupees(price.intro ?? price.monthly) : "…"}</Text>
+            <Text style={[type.body, { color: t.muted, marginBottom: 9, marginLeft: 6 }]}>{price?.intro ? "for the first month" : "a month"}</Text>
           </View>
-          <Text style={[type.body, { color: t.muted }]}>Renews every month. Cancel anytime.</Text>
+          {price?.intro ? <Text style={[type.heading, { color: t.text, marginTop: 2 }]}>Then {rupees(price.monthly)} a month</Text> : null}
+          <Text style={[type.body, { color: t.muted, marginTop: 2 }]}>
+            {price?.intro ? `${rupees(price.monthly)} is taken automatically every month from the second month, until you cancel. Cancel anytime under Profile, Your plan.` : "Renews every month. Cancel anytime under Profile, Your plan."}
+          </Text>
           <View style={{ height: 1, backgroundColor: t.border, marginVertical: space.lg }} />
           <View style={{ gap: space.md }}>
             {FEATURES.map(([icon, text]) => (
@@ -118,20 +121,23 @@ export default function ChoosePlan() {
             <Text style={[type.title, { color: t.text, marginTop: space.sm }]}>Choose how to pay</Text>
             <View style={{ gap: space.sm }}>
               {option("razorpay", "flash-outline", "Razorpay", "UPI, cards, net banking and wallets", 0)}
-              {playOk ? option("play", "logo-google-playstore", "Google Play", "Pay with your Google Play account", 1) : null}
+              {playOk ? option("play", "logo-google-playstore", "Google Play", price?.intro ? "Google Play shows its own price. The first-month offer is with Razorpay only." : "Pay with your Google Play account", 1) : null}
             </View>
             {error ? <ErrorNotice text={error} /> : null}
-            <Button title={busy ? "Opening payment…" : method === "play" ? "Continue with Google Play" : price ? `Pay ${rupees(price)} and start` : "Pay and start"} icon="lock-closed" onPress={pay} disabled={busy} />
+            <Button title={busy ? "Opening payment…" : method === "play" ? "Continue with Google Play" : price ? `Pay ${rupees(price.intro ?? price.monthly)} and start` : "Pay and start"} icon="lock-closed" onPress={pay} disabled={busy} />
+            {price?.intro && method === "razorpay" ? (
+              <Text style={[type.label, { color: t.text, textAlign: "center" }]}>{priceLine(price)}</Text>
+            ) : null}
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}>
               <Ionicons name="shield-checkmark-outline" size={14} color={t.muted} />
               <Text style={[type.caption, { color: t.muted, textAlign: "center" }]}>
-                Secure payment by {method === "play" ? "Google Play" : "Razorpay"}. DR.SEARCH never sees your card details.
+                Secure payment by {method === "play" ? "Google Play" : "Razorpay"}. DR.SEARCH AI never sees your card details.
               </Text>
             </View>
           </>
         )}
 
-        <WhatsAppCard title="Questions? Chat with us" message="Hi DR.SEARCH, I have a question about the plan." />
+        <WhatsAppCard title="Questions? Chat with us" message="Hi DR.SEARCH AI, I have a question about the plan." />
         <Pressable onPress={async () => { await signOut(); router.replace("/login"); }} accessibilityRole="button" style={{ alignSelf: "center", padding: space.md }}>
           <Text style={[type.label, { color: t.muted }]}>Sign out</Text>
         </Pressable>

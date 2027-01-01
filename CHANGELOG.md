@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased — ₹5 plan in the test version
+## Unreleased — ₹5 for the first month, then ₹999 a month
 
-- Test version only: the plan costs ₹5 a month, so payments can be tried with a small amount. Needs TEST_LOGINS=true and never applies with live Razorpay keys. Change it with TEST_PLAN_PRICE_INR.
-- App: the sign-in and plan screens show the price the server charges instead of a fixed ₹999. With Google Play chosen, the button names no price, because Play Console sets that one.
+- New clients pay ₹5 for the first month. From the second month Razorpay takes ₹999 every month until they cancel. Once per business, with Razorpay only.
+- App: the sign-in, plan and payment screens show both prices before payment, read from the server. Your plan shows the next price and date, and has a Cancel plan button.
+- Cancelling in the first month stops all later payments, and the paid month stays usable.
+- To change or stop the offer, change intro_price_inr of the starter plan (empty switches it off).
 
 ## Unreleased — Test logins are locked with real Google data
 

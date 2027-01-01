@@ -21,7 +21,7 @@ export async function playSubscribe(productId: string, accountId: string) {
   await initConnection();
   const products = await fetchProducts({ skus: [productId], type: "subs" }) as any[];
   const product = products?.find((p) => p.id === productId);
-  if (!product) throw new Error("The DR.SEARCH plan isn't available on Google Play yet. Please choose Razorpay or message us on WhatsApp.");
+  if (!product) throw new Error("The DR.SEARCH AI plan isn't available on Google Play yet. Please choose Razorpay or message us on WhatsApp.");
   const offer = (product.subscriptionOffers ?? [])[0];
   return new Promise<{ productId: string; purchaseToken: string; finish(): Promise<void> } | null>((resolve, reject) => {
     const ok = purchaseUpdatedListener((p: Purchase) => {

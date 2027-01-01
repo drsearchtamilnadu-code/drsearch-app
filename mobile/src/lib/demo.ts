@@ -89,7 +89,7 @@ function draft(r: Rev, business: string): Reply {
 const users: Record<Role, User> = {
   client: { id: "u-client", email: "owner@smiledental.in", fullName: "Dr. Lakshmi (demo client)", role: "client", clientId: "c-smile" },
   employee: { id: "u-emp", email: "staff@drsearch.in", fullName: "Vignesh (demo employee)", role: "employee", clientId: null },
-  super_admin: { id: "u-admin", email: "admin@drsearch.in", fullName: "DR.SEARCH Admin (demo)", role: "super_admin", clientId: null },
+  super_admin: { id: "u-admin", email: "admin@drsearch.in", fullName: "DR.SEARCH AI Admin (demo)", role: "super_admin", clientId: null },
 };
 let current: User | null = null;
 export const demoSignIn = (role: Role) => { current = users[role]; return current; };
@@ -132,7 +132,7 @@ function aiPost(c: any, topic: string, brief: string) {
 const reviewPages: Record<string, any> = {};
 const phonesByClient: Record<string, number> = { "c-smile": 1, "c-bakery": 2 };
 let notifications: any[] = [
-  { id: "n-1", client_id: null, business_name: null, title: "Welcome to DR.SEARCH", body: "Reply to your new reviews this week to keep your profile active.", devices: 3, sent: 3, failed: 0, error: null, created_at: new Date(now - 2 * day).toISOString() },
+  { id: "n-1", client_id: null, business_name: null, title: "Welcome to DR.SEARCH AI", body: "Reply to your new reviews this week to keep your profile active.", devices: 3, sent: 3, failed: 0, error: null, created_at: new Date(now - 2 * day).toISOString() },
 ];
 
 export async function demoApi(method: string, path: string, body: any): Promise<any> {
@@ -150,10 +150,12 @@ export async function demoApi(method: string, path: string, body: any): Promise<
     current = { ...current!, fullName: body.fullName, phone: `+91${digits}`, needsProfile: false };
     return current;
   }
-  if (path === "/pricing") return { monthlyPriceInr: 999 };
-  if (path === "/billing/options") return { googlePlay: { enabled: true, productId: "drsearch_plan_999" }, priceInr: 999 };
+  if (path === "/pricing") return { monthlyPriceInr: 999, introPriceInr: 5 };
+  if (path === "/billing/options") return { googlePlay: { enabled: true, productId: "drsearch_plan_999" }, priceInr: 999, introPriceInr: 5 };
+  if (path === "/pay/cancel") { if (demoSub) demoSub = { ...demoSub, cancel_at_period_end: true }; return { ok: true }; }
   if (path === "/demo/pay") {
-    demoSub = { status: "active", plan_name: "Starter", plan_code: "starter", billing_cycle: "monthly", current_period_end: new Date(now + 30 * day).toISOString(), cancel_at_period_end: false };
+    demoSub = { status: "active", plan_name: "Starter", plan_code: "starter", billing_cycle: "monthly", current_period_end: new Date(now + 30 * day).toISOString(), cancel_at_period_end: false,
+      provider: "razorpay", amount_inr: 999, intro_amount_inr: 5, starts_at: new Date(now + 30 * day).toISOString() };
     current = { ...current!, needsPlan: false };
     return { active: true };
   }

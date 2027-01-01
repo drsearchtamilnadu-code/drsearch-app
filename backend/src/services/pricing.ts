@@ -1,20 +1,24 @@
 import { query } from "../db.js";
-import { config } from "../config.js";
 import { paymentsMode } from "./razorpay.js";
 
-/**
- * The small price used only in the test version, or null for the normal price in the database.
- * It needs TEST_LOGINS=true (test server only) and is ignored with live Razorpay keys, so real clients never get it.
- */
-export function testPriceInr(): number | null {
-  return config.testLogins && paymentsMode() !== "live" ? config.testPlanPriceInr : null;
+export interface Price { monthlyPriceInr: number; introPriceInr: number | null }
+
+/** The price of the one plan the app sells, as a new client sees it. */
+export async function newClientPrice(): Promise<Price> {
+  const { rows } = await query("SELECT monthly_price_inr, intro_price_inr FROM subscription_plans WHERE code='starter'");
+  return { monthlyPriceInr: rows[0].monthly_price_inr, introPriceInr: rows[0].intro_price_inr };
 }
 
-/** A plan's monthly price as charged by this server. */
-export const monthlyPriceInr = (databasePrice: number): number => testPriceInr() ?? databasePrice;
+/** The first-month offer is for new clients: once any plan of theirs has run, they pay the normal price. */
+export async function canHaveIntro(clientId: string): Promise<boolean> {
+  const { rowCount } = await query(
+    `SELECT 1 FROM subscriptions WHERE client_id=$1 AND current_period_end IS NOT NULL
+       AND (provider <> 'razorpay' OR $2::text IS NULL OR mode=$2) LIMIT 1`, [clientId, paymentsMode()]);
+  return !rowCount;
+}
 
-/** The monthly price of the one plan the app sells. */
-export async function appPriceInr(): Promise<number> {
-  const { rows } = await query("SELECT monthly_price_inr FROM subscription_plans WHERE code='starter'");
-  return monthlyPriceInr(rows[0].monthly_price_inr);
+/** The price this client pays if they start the plan now. */
+export async function priceFor(clientId: string | null | undefined): Promise<Price> {
+  const price = await newClientPrice();
+  return clientId && !(await canHaveIntro(clientId)) ? { ...price, introPriceInr: null } : price;
 }

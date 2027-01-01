@@ -8,6 +8,8 @@ import { FadeIn } from "../../lib/motion";
 import { palette, space, type, useTheme } from "../../lib/theme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../../components/ui";
+import { connectAndChooseBusiness } from "../../lib/google";
+import { Pressable } from "react-native";
 
 /** Shown once the plan is confirmed: a short celebration, then the dashboard. */
 export default function Welcome() {
@@ -33,9 +35,12 @@ export default function Welcome() {
         </Animated.View>
       </View>
       <FadeIn delay={300}><Text style={[type.display, { color: t.white, textAlign: "center", marginTop: space.xl }]}>You're all set{user?.fullName ? `, ${user.fullName.split(" ")[0]}` : ""}!</Text></FadeIn>
-      <FadeIn delay={420}><Text style={[type.body, { color: t.onHeroMuted, textAlign: "center", marginTop: space.sm }]}>Your DR.SEARCH plan is active. Connect your Google Business Profile to see your reviews.</Text></FadeIn>
+      <FadeIn delay={420}><Text style={[type.body, { color: t.onHeroMuted, textAlign: "center", marginTop: space.sm }]}>Your DR.SEARCH AI plan is active. Now connect your business: sign in on Google's page, then choose your business from the list.</Text></FadeIn>
       <FadeIn delay={560} style={{ alignSelf: "stretch", marginTop: space.xxl }}>
-        <Button title="Open my dashboard" icon="arrow-forward" onPress={() => router.replace("/home")} />
+        <Button title="Connect your business" icon="storefront-outline" onPress={async () => { router.replace("/home"); await connectAndChooseBusiness(); }} />
+        <Pressable onPress={() => router.replace("/home")} accessibilityRole="button" style={{ alignSelf: "center", padding: space.md, marginTop: space.sm }}>
+          <Text style={[type.body, { color: t.onHeroMuted }]}>Later, open my dashboard</Text>
+        </Pressable>
       </FadeIn>
     </View>
   );

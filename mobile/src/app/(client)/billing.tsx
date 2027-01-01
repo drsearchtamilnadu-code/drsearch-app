@@ -5,26 +5,38 @@ import { useFocusEffect } from "expo-router";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { space, type, useTheme } from "../../lib/theme";
-import { Badge, Card } from "../../components/ui";
+import { rupees } from "../../lib/price";
+import { Badge, Button, Card, ErrorNotice } from "../../components/ui";
 import { WhatsAppCard } from "../../components/WhatsApp";
 import { planBadge } from "../../lib/plan";
 
-/**
- * Shows the client's current DR.SEARCH service plan.
- * Plans are agreed directly with DR.SEARCH (a business service), so the app shows no prices
- * and takes no payments. If in-app purchases are ever added, they must use Google Play Billing.
- */
+const day = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+
+/** Shows the client's plan, what is taken next and when, and lets them cancel an autopay made with Razorpay. */
 export default function Billing() {
   const t = useTheme();
   const { user } = useAuth();
   const [plans, setPlans] = useState<any[]>([]);
   const [info, setInfo] = useState<any>(null);
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const load = useCallback(() => api(`/clients/${user!.clientId}/subscription`).then(setInfo).catch(() => {}), [user]);
   useFocusEffect(useCallback(() => {
     api<any[]>("/plans").then(setPlans).catch(() => {});
-    api(`/clients/${user!.clientId}/subscription`).then(setInfo).catch(() => {});
-  }, [user]));
+    load();
+  }, [load]));
+  async function cancel() {
+    setBusy(true); setError("");
+    try { await api("/pay/cancel", { method: "POST", body: {} }); setAsking(false); await load(); }
+    catch (e: any) { setError(e?.message ?? "Couldn't cancel. Please try again."); }
+    finally { setBusy(false); }
+  }
   const sub = info?.subscription;
   const plan = sub ? plans.find((p) => p.code === sub.plan_code || p.name === sub.plan_name) : null;
+
+  const renews = sub?.status === "active" && !sub.cancel_at_period_end;
+  const canCancel = sub?.provider === "razorpay" && (renews || sub.status === "past_due");
 
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, paddingTop: space.xs, gap: space.md }}>
@@ -37,6 +49,13 @@ export default function Billing() {
         {sub?.current_period_end ? (
           <Text style={[type.caption, { color: t.muted, marginTop: 2 }]}>{sub.status === "active" && !sub.cancel_at_period_end ? "Renews" : sub.status === "active" || new Date(sub.current_period_end) > new Date() ? "Ends" : "Ended"} {new Date(sub.current_period_end).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</Text>
         ) : null}
+        {renews && sub.amount_inr ? (
+          <Text style={[type.body, { color: t.text, marginTop: 2 }]}>
+            {sub.intro_amount_inr && new Date(sub.starts_at) > new Date()
+              ? `First month ${rupees(sub.intro_amount_inr)}. From ${day(sub.starts_at)}, ${rupees(sub.amount_inr)} a month is taken automatically.`
+              : `${rupees(sub.amount_inr)} a month, taken automatically.`}
+          </Text>
+        ) : null}
         {plan?.features?.length ? (
           <View style={{ marginTop: space.md, gap: 6 }}>
             {plan.features.map((f: string) => (
@@ -48,7 +67,21 @@ export default function Billing() {
           </View>
         ) : null}
       </Card>
-      <WhatsAppCard title="Questions about your plan?" subtitle="Chat with DR.SEARCH on WhatsApp" message="Hi DR.SEARCH, I have a question about my plan." />
+      {error ? <ErrorNotice text={error} /> : null}
+      {canCancel && !asking ? <Button title="Cancel plan" variant="secondary" onPress={() => setAsking(true)} /> : null}
+      {canCancel && asking ? (
+        <Card>
+          <Text style={[type.heading, { color: t.text }]}>Cancel your plan?</Text>
+          <Text style={[type.body, { color: t.muted, marginTop: space.sm, marginBottom: space.md }]}>
+            {renews ? `No more payments will be taken. You can use DR.SEARCH AI until ${day(sub.current_period_end)}.` : "Your plan and its automatic payments will stop now."}
+          </Text>
+          <View style={{ gap: space.sm }}>
+            <Button title="Keep my plan" onPress={() => setAsking(false)} disabled={busy} />
+            <Button title={busy ? "Cancelling…" : "Yes, cancel my plan"} variant="secondary" onPress={cancel} disabled={busy} />
+          </View>
+        </Card>
+      ) : null}
+      <WhatsAppCard title="Questions about your plan?" subtitle="Chat with DR.SEARCH AI on WhatsApp" message="Hi DR.SEARCH AI, I have a question about my plan." />
     </ScrollView>
   );
 }

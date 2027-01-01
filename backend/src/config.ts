@@ -17,8 +17,6 @@ export const config = {
   testLogins: process.env.TEST_LOGINS === "true",
   /** Code the test logins ask for. Required (8+ characters) once GBP_MODE=live, because real profiles are then reachable. */
   testLoginCode: process.env.TEST_LOGIN_CODE ?? "",
-  /** Monthly plan price in rupees on the test server, so payments can be tried with a small amount (services/pricing.ts). */
-  testPlanPriceInr: Math.max(1, Math.floor(Number(process.env.TEST_PLAN_PRICE_INR)) || 5),
   gbpMode: (process.env.GBP_MODE ?? "mock") as "mock" | "live",
   razorpay: {
     keyId: process.env.RAZORPAY_KEY_ID ?? "",

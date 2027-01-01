@@ -3,7 +3,7 @@ import { Alert, Platform, RefreshControl, ScrollView, Text, View } from "react-n
 import { router, useFocusEffect } from "expo-router";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
-import { ACCOUNT_STATUS, connectGoogle } from "../../lib/google";
+import { ACCOUNT_STATUS, connectAndChooseBusiness } from "../../lib/google";
 import { space, type, useTheme } from "../../lib/theme";
 import { Badge, Button, Card, IconWell } from "../../components/ui";
 
@@ -20,13 +20,13 @@ export default function GoogleConnection() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   async function reconnect() {
-    try { if (await connectGoogle()) router.push("/locations"); } catch (e: any) { Alert.alert("Could not connect", e.message); }
+    await connectAndChooseBusiness();
   }
   function disconnect() {
     const run = async () => { await api("/google/disconnect", { method: "POST" }); await load(); };
     if (Platform.OS === "web") return void run(); // browser preview: no native confirm dialog
     Alert.alert("Disconnect Google?",
-      "DR.SEARCH will revoke its Google access and delete your synced locations, reviews and reply history from DR.SEARCH. Your Google profile itself is not changed.", [
+      "DR.SEARCH AI will revoke its Google access and delete your synced locations, reviews and reply history from DR.SEARCH AI. Your Google profile itself is not changed.", [
       { text: "Cancel", style: "cancel" },
       { text: "Disconnect", style: "destructive", onPress: async () => { await api("/google/disconnect", { method: "POST" }); await load(); } },
     ]);
@@ -62,7 +62,7 @@ export default function GoogleConnection() {
           {accounts.length ? <Button icon="unlink-outline" variant="ghost" title="Disconnect Google" onPress={disconnect} /> : null}
         </View>
       </Card>
-      <Text style={[type.caption, { color: t.muted }]}>DR.SEARCH uses Google's official sign-in and only the Business Profile permission. We never see your Google password.</Text>
+      <Text style={[type.caption, { color: t.muted }]}>DR.SEARCH AI uses Google's official sign-in and only the Business Profile permission. We never see your Google password.</Text>
     </ScrollView>
   );
 }

@@ -103,7 +103,7 @@ export function SignInLoader({ stage, slow }: { stage: SignInStage; slow: boolea
 
         {slow ? (
           <Text style={[type.caption, { color: "#D6E4FB", marginTop: space.xl, textAlign: "center", maxWidth: 300 }]}>
-            Starting up the DR.SEARCH server. The first sign-in after a quiet spell can take up to a minute.
+            Starting up the DR.SEARCH AI server. The first sign-in after a quiet spell can take up to a minute.
           </Text>
         ) : null}
       </LinearGradient>
