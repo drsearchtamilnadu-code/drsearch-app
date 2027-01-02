@@ -4,7 +4,8 @@
  * GoogleProvider uses official endpoints only: no scraping, no browser automation.
  */
 export interface GbpAccount { name: string; displayName: string }
-export interface GbpLocation { name: string; title: string; category?: string; address?: string; locality?: string }
+/** `verified` = Google has verified the profile and it is in good standing ("Voice of Merchant"), so it can be managed. */
+export interface GbpLocation { name: string; title: string; category?: string; address?: string; locality?: string; verified: boolean }
 /** One day of Business Profile performance. `day` is YYYY-MM-DD. */
 export interface GbpDailyMetrics { day: string; impressions: number; calls: number; directions: number; websiteClicks: number }
 export interface GbpPhotos { logoUrl?: string; coverUrl?: string }

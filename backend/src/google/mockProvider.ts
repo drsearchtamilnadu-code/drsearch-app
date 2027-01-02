@@ -24,8 +24,8 @@ export class MockProvider implements GbpProvider {
   async listAccounts() { return [{ name: "accounts/mock-100", displayName: "[MOCK] Sample Dental Group" }]; }
   async listLocations() {
     return [
-      { name: "locations/mock-201", title: "[MOCK] Smile Dental Clinic - Madurai", category: "Dentist", address: "Anna Nagar, Madurai", locality: "Madurai" },
-      { name: "locations/mock-202", title: "[MOCK] Smile Dental Clinic - Trichy", category: "Dentist", address: "Thillai Nagar, Trichy", locality: "Trichy" },
+      { name: "locations/mock-201", title: "[MOCK] Smile Dental Clinic - Madurai", category: "Dentist", address: "Anna Nagar, Madurai", locality: "Madurai", verified: true },
+      { name: "locations/mock-202", title: "[MOCK] Smile Dental Clinic - Trichy", category: "Dentist", address: "Thillai Nagar, Trichy", locality: "Trichy", verified: true },
     ];
   }
   async listReviews(_t: string, _a: string, locationName: string) {

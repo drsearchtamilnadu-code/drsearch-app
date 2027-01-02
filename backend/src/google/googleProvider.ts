@@ -81,9 +81,10 @@ export class GoogleProvider implements GbpProvider {
   }
 
   async listLocations(token: string, accountName: string) {
-    return (await listAll(`${INFO}/${accountName}/locations?readMask=name,title,categories,storefrontAddress&pageSize=100`, token, "locations", 10)).map((l: any) => ({
+    return (await listAll(`${INFO}/${accountName}/locations?readMask=name,title,categories,storefrontAddress,metadata&pageSize=100`, token, "locations", 10)).map((l: any) => ({
       name: l.name, title: l.title, category: l.categories?.primaryCategory?.displayName,
       address: l.storefrontAddress?.addressLines?.join(", "), locality: l.storefrontAddress?.locality,
+      verified: l.metadata?.hasVoiceOfMerchant === true, // Google leaves the field out when it is false
     }));
   }
 

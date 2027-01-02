@@ -21,7 +21,7 @@ const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString
 const g = { revoked: [] as string[], metricsFail: null as null | GoogleApiError, metricCalls: 0, rankCalls: 0, rankOn: true };
 setProviderForTests({
   mode: "live", revoke: async (t: string) => { g.revoked.push(t); },
-  listLocations: async () => [{ name: "locations/1", title: "Shed Work", locality: "Madurai" }, { name: "locations/2", title: "Sri Enterprises", category: "Supplier", address: "Arasur Road", locality: "Coimbatore" }, { name: "locations/3", title: "Third" }],
+  listLocations: async () => [{ name: "locations/1", title: "Shed Work", locality: "Madurai", verified: true }, { name: "locations/2", title: "Sri Enterprises", category: "Supplier", address: "Arasur Road", locality: "Coimbatore", verified: true }, { name: "locations/3", title: "Third", verified: true }],
   listReviews: async () => [{ name: "r1", starRating: 5, createTime: new Date().toISOString() }],
   getPhotos: async () => ({ logoUrl: "https://lh3.googleusercontent.com/logo", coverUrl: "javascript:alert(1)" }),
   getPlace: async () => ({ placeId: "P1", latitude: 9.9, longitude: 78.1, locality: "Madurai" }),

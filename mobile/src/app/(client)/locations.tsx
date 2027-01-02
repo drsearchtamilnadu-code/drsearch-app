@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { RefreshControl, ScrollView, Switch, Text, View } from "react-native";
+import { Linking, RefreshControl, ScrollView, Switch, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
@@ -12,7 +12,7 @@ import { Sheet } from "../../components/BusinessBar";
 
 type State = "selected" | "covered" | "free" | "other" | "needs_plan";
 interface Loc { name: string; title: string; category?: string; address?: string; selected: boolean; state: State; businessId: string | null }
-interface Group { accountId: string; accountName: string; isMock: boolean; locations: Loc[] }
+interface Group { accountId: string; accountName: string; isMock: boolean; hidden?: number; locations: Loc[] }
 
 /** Choose the Google profile for this plan. Any further profile is added as a business with its own plan. */
 export default function PickLocations() {
@@ -38,6 +38,8 @@ export default function PickLocations() {
   const chosen = all.filter((l) => l.state === "selected").map((l) => l.name);
   // Only clients from before the one-profile rule can have more than one on a plan. They switch each on or off.
   const several = all.filter((l) => l.state === "selected" || l.state === "covered").length > 1;
+  // The server leaves out profiles Google has not verified and only counts them.
+  const noneVerified = all.length === 0 && groups.some((g) => g.hidden);
   const first = !all.some((l) => l.state === "selected" || l.state === "covered" || l.state === "needs_plan");
 
   async function run(work: () => Promise<void>) {
@@ -76,10 +78,16 @@ export default function PickLocations() {
       <Text style={[type.body, { color: t.muted }]}>{first ? "Choose the business for your plan. One plan covers one Google Business Profile."
         : "One plan covers one Google Business Profile. Add another business to start a plan for it."}</Text>
       {loaded && groups.length === 0 ? <Empty title="No connected Google accounts" hint="Connect the Google account that manages your business." /> : null}
-      {groups.map((g) => (
+      {noneVerified ? (
+        <View style={{ gap: space.md }}>
+          <Empty icon="shield-checkmark-outline" title="No verified business found"
+            hint="Google has not verified your business yet, or has paused it. Finish the verification on Google, then pull down here to refresh. Your plan stays active." />
+          <Button title="Open Google Business Profile" icon="open-outline" onPress={() => Linking.openURL("https://business.google.com/locations")} />
+        </View>
+      ) : groups.map((g) => (
         <Card key={g.accountId}>
           <Text style={[type.label, { color: t.muted, marginBottom: space.sm }]}>{g.accountName}</Text>
-          {g.locations.length === 0 ? <Text style={[type.body, { color: t.muted }]}>This Google account has no business locations.</Text> : null}
+          {g.locations.length === 0 ? <Text style={[type.body, { color: t.muted }]}>{g.hidden ? "This Google account has no verified business." : "This Google account has no business locations."}</Text> : null}
           {g.locations.map((l, i) => (
             <View key={l.name} style={{ flexDirection: "row", alignItems: "center", paddingVertical: space.md, gap: space.md, borderTopWidth: i ? 1 : 0, borderTopColor: t.border }}>
               <View style={{ flex: 1 }}>

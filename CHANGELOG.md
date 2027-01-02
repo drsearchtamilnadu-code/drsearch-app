@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Only verified Google profiles
+
+- After connecting Google, the business list shows only profiles Google has verified and not paused. The server also refuses to connect or add an unverified one.
+- When no profile is verified, the app says why and opens Google Business Profile to finish the verification.
+- A profile already on a client's plan stays in the list even if Google pauses it later.
+
 ## Unreleased — ₹5 for a 3-day trial, then ₹999 a month
 
 - Replaces the ₹5 first month for new clients. After 3 days Razorpay takes ₹999, and then every month until they cancel. Clients who already paid ₹5 keep their dates.
