@@ -51,5 +51,5 @@ export interface User {
 export interface Review {
   id: string; reviewer_name: string | null; star_rating: number; comment: string | null; review_time: string;
   reply_status: string; location_title: string; is_mock: boolean;
-  latest_reply: { id: string; reply_text: string; status: string; needs_review_reason: string | null } | null;
+  latest_reply: { id: string; reply_text: string; status: string; needs_review_reason: string | null; published_at?: string | null } | null;
 }

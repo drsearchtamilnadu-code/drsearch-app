@@ -62,7 +62,7 @@ before(async () => {
   }
   await request(app).post("/google/connect").set(as("a")).expect(200);
   const avail = await request(app).get("/google/available-locations").set(as("a")).expect(200);
-  await request(app).put("/google/locations").set(as("a")).send({ selected: avail.body[0].locations.map((l: any) => l.name) }).expect(200);
+  await request(app).put("/google/locations").set(as("a")).send({ selected: [avail.body[0].locations[0].name] }).expect(200);
   const locs = await request(app).get(`/clients/${ids.a}/locations`).set(as("a")).expect(200);
   ids.loc = locs.body.find((l: any) => l.is_managed).id;
 });

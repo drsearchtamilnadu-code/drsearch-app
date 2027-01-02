@@ -38,7 +38,7 @@ const reason = (r: PushResult) => r.details?.error ?? r.message ?? "Unknown erro
 export async function deliver(api: PushApi, n: { id: string; organization_id: string; client_id: string | null; title: string; body: string }) {
   const { rows } = await query<{ token: string }>(
     `SELECT d.token FROM push_devices d JOIN users u ON u.id=d.user_id
-     WHERE u.organization_id=$1 AND u.role='client' AND u.status='active' AND ($2::uuid IS NULL OR u.client_id=$2)`,
+     WHERE u.organization_id=$1 AND u.role='client' AND u.status='active' AND ($2::uuid IS NULL OR EXISTS (SELECT 1 FROM client_members m WHERE m.user_id=u.id AND m.client_id=$2))`,
     [n.organization_id, n.client_id]);
   let sent = 0, failed = 0, error: string | null = null;
   for (let i = 0; i < rows.length; i += 100) {

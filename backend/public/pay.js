@@ -58,7 +58,7 @@
     $("signout").hidden = false;
     $("current").hidden = !s;
     if (s) {
-      $("cur-name").textContent = s.plan_name;
+      $("cur-name").textContent = `${state.business}: ${s.plan_name}`;
       $("cur-text").textContent = planText(s);
       $("cancel-area").hidden = !running || s.cancel_at_period_end;
       $("cancel").hidden = false;
@@ -69,7 +69,7 @@
     }
     $("choose").hidden = running || state.confirming || !state.enabled;
     $("cycle").hidden = !plans.some((p) => p.annual_price_inr);
-    $("choose-title").textContent = plans.length === 1 ? "Start your plan" : "Choose your plan";
+    $("choose-title").textContent = (plans.length === 1 ? "Start the plan for " : "Choose the plan for ") + state.business;
     $("plans").replaceChildren(...plans.filter(offered).map(planCard));
     $("history").hidden = !state.payments.length;
     $("rows").replaceChildren(...state.payments.map((p) => {

@@ -18,3 +18,14 @@ Do these in order, and save once at the end so the server restarts one time.
 5. Last: `GBP_MODE=live`. Then save.
 
 Never set `TEST_LOGINS` or `TEST_LOGIN_CODE` on the live server.
+
+## Home dashboard (impressions, calls and ranking)
+1. **Impressions and calls:** in the Google Cloud project that has Business Profile access, enable **Business Profile Performance API**. Until then the two cards say "Not available yet".
+2. **Ranking:** Google's Business Profile APIs have no ranking figure, so the server looks the business up in Google's Places search for up to 5 keywords the client has chosen, once a day.
+   Enable **Places API (New)** (the project needs a billing account), create an API key restricted to that API, and set it as `GOOGLE_MAPS_API_KEY` in Render.
+   The server asks only for place IDs, which Google lists as free with no limit. The position is close to Google Maps, not identical, because Maps also looks at who is searching and where.
+
+## One plan, one Google Business Profile
+- The first profile a client chooses is fixed to their plan. Another profile becomes a new business with its own plan at the normal price.
+- Clients who managed more than one profile before this rule keep them on their current plan (`plan_profiles` is filled from what they had selected).
+- Chosen by mistake? An admin opens `<server>/staff` and presses **Let them choose again**.

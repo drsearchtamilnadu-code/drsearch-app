@@ -18,13 +18,15 @@ import { playBillingRouter } from "./routes/playBilling.js";
 import { googlePlayApi, type PlayApi } from "./services/playBilling.js";
 import { googleSignInRouter } from "./routes/googleSignIn.js";
 import { testLoginRouter } from "./routes/testLogin.js";
+import { businessesRouter } from "./routes/businesses.js";
+import type { RankApi } from "./google/ranking.js";
 import { pushRouter } from "./routes/push.js";
 import { expoPushApi, type PushApi } from "./services/push.js";
 import { ClaudeReviewHelp, type ReviewHelpAi } from "./ai/reviewHelp.js";
 import { publicReviewRouter, reviewPagesRouter } from "./routes/reviewPages.js";
 import { verifyGoogleIdToken, type VerifyGoogle } from "./services/signup.js";
 
-export interface AppDeps { play?: PlayApi; verifyGoogle?: VerifyGoogle; push?: PushApi; reviewHelp?: ReviewHelpAi }
+export interface AppDeps { play?: PlayApi; verifyGoogle?: VerifyGoogle; push?: PushApi; reviewHelp?: ReviewHelpAi; ranks?: RankApi }
 
 export function createApp(ai: AiClient = new ClaudeClient(), content: ContentAi = new ClaudeContent(), deps: AppDeps = {}) {
   const app = express();
@@ -46,9 +48,10 @@ export function createApp(ai: AiClient = new ClaudeClient(), content: ContentAi 
   app.use("/auth", authRouter);
   app.use("/auth", testLoginRouter); // 404 unless TEST_LOGINS=true (test server only)
   app.use(pushRouter(deps.push ?? expoPushApi)); // guards its own paths; before the routers that need sign-in for everything
+  app.use(businessesRouter); // guards its own paths
   app.use("/admin", adminRouter);
   app.use(oauthCallbackRouter());
-  app.use(clientsRouter(ai));
+  app.use(clientsRouter(ai, deps.ranks));
   app.use(contentRouter(content));
   app.use(accountRouter);
   app.use(errorHandler);

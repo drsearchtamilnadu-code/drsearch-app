@@ -1,4 +1,4 @@
-import type { GbpPostInput, GbpProvider, GbpReview, GbpService } from "./provider.js";
+import type { GbpDailyMetrics, GbpPhotos, GbpPlace, GbpPostInput, GbpProvider, GbpReview, GbpService } from "./provider.js";
 
 /** Clearly-labelled sample data for development. Never shown as real Google data. */
 const reviews: GbpReview[] = [
@@ -24,8 +24,8 @@ export class MockProvider implements GbpProvider {
   async listAccounts() { return [{ name: "accounts/mock-100", displayName: "[MOCK] Sample Dental Group" }]; }
   async listLocations() {
     return [
-      { name: "locations/mock-201", title: "[MOCK] Smile Dental Clinic - Madurai", category: "Dentist", address: "Anna Nagar, Madurai" },
-      { name: "locations/mock-202", title: "[MOCK] Smile Dental Clinic - Trichy", category: "Dentist", address: "Thillai Nagar, Trichy" },
+      { name: "locations/mock-201", title: "[MOCK] Smile Dental Clinic - Madurai", category: "Dentist", address: "Anna Nagar, Madurai", locality: "Madurai" },
+      { name: "locations/mock-202", title: "[MOCK] Smile Dental Clinic - Trichy", category: "Dentist", address: "Thillai Nagar, Trichy", locality: "Trichy" },
     ];
   }
   async listReviews(_t: string, _a: string, locationName: string) {
@@ -46,6 +46,15 @@ export class MockProvider implements GbpProvider {
     };
   }
   async getReviewUrl(): Promise<string | null> { return null; } // sample locations are not on Google
+  async getDailyMetrics(_t: string, _l: string, from: string, to: string): Promise<GbpDailyMetrics[]> {
+    const out: GbpDailyMetrics[] = [];
+    // Like Google, the sample numbers stop three days ago.
+    for (let t = Date.parse(from), n = 0; t <= Date.parse(to) - 3 * 86_400_000; t += 86_400_000, n++)
+      out.push({ day: new Date(t).toISOString().slice(0, 10), impressions: 40 + (n % 7) * 3 + Math.floor(n / 10), calls: 1 + (n % 3), directions: n % 4, websiteClicks: n % 5 });
+    return out;
+  }
+  async getPhotos(): Promise<GbpPhotos> { return {}; } // no sample pictures: the app shows initials
+  async getPlace(_t: string, locationName: string): Promise<GbpPlace> { return { placeId: `mock-${locationName}`, latitude: 9.92, longitude: 78.12 }; }
   async updateServices(_t: string, locationName: string, list: GbpService[]) {
     services.set(locationName, list.map((s) => ({ ...s })));
   }
