@@ -1,19 +1,24 @@
-# DR.SEARCH: Google Play Console answer sheet
+# DR.SEARCH AI: Google Play Console answer sheet
 
-Release 1.0.0 (version code 2) · package `in.drsearch.app` · prepared 26 December 2026.
-Built from commit `15913d8` of `drsearch-app` (Expo SDK 58, React Native 0.88, target API 36, min API 24).
+Release 1.0.0 · package `in.drsearch.app` · updated 2 January 2027 for the launch build (version code and commit are in the evidence log).
+Expo SDK 58, React Native 0.88, target API 36, min API 24. Developer account type: **organisation**.
 The status column says **Proposed** until you tell me you've saved it in Console.
 
 ---
 
-## 0. Things only you can do first (owner checklist)
+## 0. Things only you can do (owner checklist, in order)
 
 | # | What | Why |
 |---|---|---|
-| 1 | **Choose a public support email** and add it on Render as the env var `SUPPORT_EMAIL` (Render → drsearch-app → Environment → Add → Save, it redeploys). | Shown on the privacy, terms and deletion pages, and needed in Store settings. The pages work without it, but Google wants a contact. |
-| 2 | **Create the reviewer account on the live server**: open the app, sign in as admin, go to Clients → add client. Use a business name like "Play Review Demo", email `playreview@` + your domain (or any inbox you own) and a strong password. | Google's reviewers must be able to sign in. Keep the password private; you type it only into Console's App access fields. |
-| 3 | **Decide trader status** (Section 7). | It's a legal statement about your business. |
-| 4 | **Google OAuth app verification** for the `business.manage` scope (Google Cloud Console → OAuth consent screen). Use the privacy URL below. | Separate from Play. Until it's approved the app stays in sample data mode, which is fine for the first Play review. |
+| 1 | **Buy Claude credit**: console.anthropic.com → Settings → Billing → Buy credits. | AI posts, replies, services and customer review help fail with "no credit left" until you do. Reviewers will try "Write with AI". |
+| 2 | **Enable the two Google APIs** the Home dashboard uses: in Google Cloud project 1043352127809 → APIs & Services → Library, enable **Business Profile Performance API** and **Places API (New)**. Then add `GOOGLE_MAPS_API_KEY` on Render (drsearch-app → Environment). | Without them the dashboard cards say "Not available yet". That isn't a blocker, but it looks unfinished to reviewers. |
+| 3 | **Create the Google Play subscription**: Monetize → Products → Subscriptions → product ID `drsearch_plan_999` → base plan monthly ₹999, auto-renewing → offer for new customers: **₹5 for the first month** (introductory price, 1 billing period) → Activate. | The app offers Google Play next to Razorpay. Without the product, only Razorpay shows. |
+| 4 | **Enrol in user choice billing (India)**: Play Console → Settings (developer account) → **Alternative billing** / user choice billing → enrol the app, accept the terms, choose India. | Required because the app sells its own digital subscription through Razorpay next to Google Play. Skipping it risks rejection under the Payments policy. |
+| 5 | **Create the reviewer account**: in the app, use the team login (admin) → Clients → add client, for example "Play Review Demo", with an email you own and a strong password. Staff-added clients don't have to pay. Then sign in as that client once and **connect a real Google Business Profile you manage** (for example DR.SEARCH's own). | Google's reviewers can't connect their own business, so the account must already show real reviews. Keep the password private; type it only into App access. |
+| 6 | **Send Claude the Play app-signing SHA-1** after the first upload: Protected with Play → Play Store protection → Manage Play app signing → App signing key certificate → SHA-1. | Google sign-in only works for Play-installed copies once that SHA-1 has its own Android OAuth client. Without it, "Sign in with Google" fails for everyone who installs from Play. |
+| 7 | **Google OAuth consent screen**: Google Cloud → Google Auth Platform → Branding / Audience → check the status and submit verification for the `business.manage` scope if Google asks. | Separate from Play. Until verified, Google shows an "unverified app" warning during Connect, and there's a 100-user cap. |
+| 8 | **Support email**: add `SUPPORT_EMAIL` on Render. | The public pages show WhatsApp +91 90808 86965 until then, which is acceptable. An email is still better for Store settings. |
+| 9 | **Decide trader status** (section 7). | It's a legal statement about your business. |
 
 ---
 
@@ -23,10 +28,10 @@ Play Console → **All apps** → check there's no draft already → **Create ap
 
 | Field | Value |
 |---|---|
-| App name | `DR.SEARCH Business Profile` (26 of 30 characters) |
+| App name | `DR.SEARCH AI Business Profile` (29 of 30 characters) |
 | Default language | English (United States) – en-US |
 | App or game | App |
-| Free or paid | Free |
+| Free or paid | **Free** (the plan is a subscription inside the app) |
 | Package name | `in.drsearch.app`. It comes from the uploaded bundle and **can't be changed later**. |
 | Declarations | Tick Developer Program Policies and US export laws, after reading them. |
 
@@ -37,66 +42,72 @@ Grow users → Store presence → **Store settings**.
 | Field | Value |
 |---|---|
 | App category | **Business** |
-| Tags | Pick up to 5 from the picker that match, for example "Business", "Marketing", "Productivity" (use the exact labels shown). |
-| Email | Your public support email (owner item 1) |
-| Phone | Optional, international format, e.g. `+91 …` |
-| Website | Leave empty unless you have a DR.SEARCH website |
+| Tags | Up to 5 that match in the picker, for example "Business", "Marketing", "Productivity" (use the exact labels shown) |
+| Email | Your public support email (owner item 8) |
+| Phone | `+91 90808 86965` |
+| Website | `https://drsearch.in` if it's live and yours, otherwise leave empty |
 | External marketing | Your preference (on is fine) |
 
 ## 3. Main store listing
 
 Grow users → Store presence → **Main store listing**.
 
-**App name:** `DR.SEARCH Business Profile`
+**App name:** `DR.SEARCH AI Business Profile`
 
-**Short description** (77 of 80):
+**Short description** (79 of 80):
 ```
-Manage your Google Business Profile: reviews, AI replies, posts and services.
+Google reviews, AI replies, posts and a review QR code for your local business.
 ```
 
-**Full description** (about 1,450 of 4,000):
+**Full description** (about 1,550 of 4,000):
 ```
-DR.SEARCH Business Profile helps local businesses that work with DR.SEARCH look after their Google Business Profile from their phone.
+DR.SEARCH AI helps local businesses in India look after their Google Business Profile from their phone.
+
+GET STARTED IN MINUTES
+• Sign in with Google and add your mobile number.
+• Start with ₹5 for the first month, then ₹999 a month. Cancel any time in the app.
+• Connect your Google Business Profile and choose the business you want to manage.
 
 REVIEWS AND AI REPLIES
-• See new reviews from all your locations in one list.
+• See new reviews from your locations in one list, with the time each was written.
 • Get a polite, personal reply drafted by AI in seconds.
-• Every reply is checked and approved before it is posted to Google.
-• Negative reviews are flagged so you can respond first.
+• Nothing is posted to Google until you approve it.
+• Low ratings are flagged so you can respond first.
 
-POSTS
+GET MORE REVIEWS
+• Share your own review link or print a QR poster for your counter.
+• Customers pick what they liked, and AI helps them put it into their own words in English, Tamil or Tanglish. They always post the review themselves on Google.
+
+POSTS, SERVICES AND KEYWORDS
 • Tell the AI what's happening in a few words and get a ready-to-edit post.
 • Share updates, offers and events, and schedule them for later.
+• Get suggestions for the services and keywords your customers search for.
 
-SERVICES AND KEYWORDS
-• Get suggestions for the services your customers search for.
-• Keep your services list on Google accurate and complete.
-
-FOR THE DR.SEARCH TEAM
-• Staff and admins manage all client businesses, approve replies and track progress.
+YOUR DASHBOARD
+• Rating, reviews and replies at a glance for each business.
 
 PRIVATE AND SAFE
 • You choose which Google locations to connect, and you can disconnect at any time.
 • No ads and no tracking.
 • Delete your account from the app whenever you want.
 
-Accounts are created by DR.SEARCH for its clients. You can try the app with sample data using the demo buttons on the sign-in screen.
+Questions? Chat with the DR.SEARCH AI team on WhatsApp from inside the app.
 
 Google and Google Business Profile are trademarks of Google LLC. This app is not made or endorsed by Google.
 ```
 
-**Graphics** (all in `docs/play-store/`, already checked for size and format):
+**Graphics** (in the `play-store` folder, checked for size and format):
 
 | Slot | File | Check |
 |---|---|---|
-| App icon | `icon-512.png` | 512 × 512, 32-bit PNG with alpha |
-| Feature graphic | `feature-graphic-1024x500.png` | 1024 × 500, 24-bit RGB |
-| Phone screenshots (in this order) | `phone-screenshots/1-home.png`, `2-reviews.png`, `3-ai-reply.png`, `4-ai-post.png`, `5-services.png`, `6-admin.png`, `7-sign-in.png` | 1080 × 1920 (9:16), 24-bit RGB |
+| App icon | `icon-512.png` | 512 × 512, 32-bit PNG with alpha, new DR.SEARCH AI mascot |
+| Feature graphic | `feature-graphic-1024x500.png` | 1024 × 500, 24-bit RGB, new icon |
+| Phone screenshots (in this order) | `phone-screenshots/` (see the evidence log for the set that matches the launch build) | 1080 × 1920 (9:16), 24-bit RGB |
 | Tablet screenshots | Skip. Only phone is required. | |
 
-The screenshots are captures of the real app screens running with the built-in sample data. Each one shows a "Sample data" notice, so they don't claim to be real Google data.
+The screenshots are captures of the real app screens running with the built-in sample data, and each one shows a "Sample data" notice.
 
-**AI asset declaration** (if Console asks): the screenshots are ordinary captures of the app. The feature graphic was put together from the app logo and a real screenshot. The listing text was written with an AI assistant (Claude) and reviewed by you, so tick the text label if Console offers one.
+**AI asset declaration** (if Console asks): the screenshots are ordinary captures of the app. The icon and feature graphic are built from your mascot artwork; if that artwork was made with an AI image tool, tick the AI label for graphics. The listing text was drafted with an AI assistant (Claude) and reviewed by you, so tick the text label if Console offers one.
 
 **Store listing translations:** optional. Skip them for the first release.
 
@@ -111,22 +122,22 @@ The screenshots are captures of the real app screens running with the built-in s
 | Field | Value |
 |---|---|
 | Name | `Business owner (client)` |
-| Username | the reviewer email from owner item 2 |
-| Password | the reviewer password from owner item 2 |
+| Username | the reviewer email from owner item 5 |
+| Password | the reviewer password from owner item 5 |
 | Any other information | paste the text below |
 
 ```
-Sign in with the email and password above (Business owner role). Google Business Profile access is not approved yet, so the app shows clearly labelled sample data. No real Google account is needed.
-Main areas: Home, Reviews (AI reply drafts), Posts (New post > Write with AI), Services, Profile > Privacy policy / Delete account.
-Staff and admin roles can be viewed without credentials: on the sign-in screen scroll to "Or explore the demo" and tap "Employee" or "Admin".
+On the sign-in screen tap "DR.SEARCH AI team login" (small link under the Google button) and sign in with the email and password above. This business owner account is already paid for and connected to a real Google Business Profile, so no payment or Google account is needed.
+Main areas: Home (dashboard), Reviews (AI reply drafts; nothing is posted without approval), Posts > New post > Write with AI, Services, Get reviews (QR poster and review link), Profile > Your plan / Privacy policy / Delete account.
+New customers sign in with Google, add a mobile number and choose Razorpay or Google Play for the plan (₹5 the first month, then ₹999 a month).
 ```
-Tick "Allow Android to use these credentials…" only if you want to. Check the full-access statement once you've signed in with the reviewer account on the Play build yourself.
+Check the full-access statement only after you've signed in with the reviewer account on the Play build yourself.
 
 ### Ads
 **No, my app does not contain ads.** (No ad SDKs in the bundle.)
 
 ### Advertising ID
-**No.** From the version with notifications, the manifest has `INTERNET`, `POST_NOTIFICATIONS`, `VIBRATE`, `RECEIVE_BOOT_COMPLETED` and what Firebase messaging adds. None needs a declaration form. There's no `AD_ID` permission and no ads or analytics SDK.
+**No.** The manifest has `INTERNET`, `POST_NOTIFICATIONS`, `VIBRATE`, `RECEIVE_BOOT_COMPLETED`, the Google Play billing permission and what Firebase messaging adds. There's no `AD_ID` permission and no ads or analytics SDK.
 
 ### Content rating
 Start questionnaire → Email: your support email → Category: **All Other App Types** (use the exact label in your list).
@@ -134,15 +145,15 @@ Start questionnaire → Email: your support email → Category: **All Other App 
 | Section | Question (as Console words it, roughly) | Answer | Evidence |
 |---|---|---|---|
 | Downloaded app | Violence, fear, sexuality, language, controlled substances, crude humour, gambling | No to each | Business tool, no such content |
-| User content sharing | Can users share content with or interact with other users in the app? | **No** | Users only see their own business. Replies and posts go to their own Google profile, not to other app users. |
-| Online content | Does the app show online content that isn't in the download? | **Yes** | Reviews, dashboard and AI drafts come from the server. Follow-ups: the content is business data and Google reviews, not unrated media. |
+| User content sharing | Can users share content with or interact with other users in the app? | **No** | Each business sees only its own data. Replies and posts go to its own Google profile, not to other app users. |
+| Online content | Does the app show online content that isn't in the download? | **Yes** | Reviews, dashboard and AI drafts come from the server. The content is business data and Google reviews. |
 | Age-restricted products | Promotes or sells alcohol, tobacco, weapons, gambling and so on? | No | |
 | Miscellaneous | Shares the user's current physical location with other users? | No | No location permission |
-| Miscellaneous | Lets users buy digital goods? | No | No payments in the app |
+| Miscellaneous | Lets users purchase digital goods? | **Yes** | The monthly plan is a digital subscription (Razorpay or Google Play). |
 | Miscellaneous | Is the app primarily a news or educational product? | No | Business management tool |
-| Miscellaneous | Web browsing / search engine? | No | |
+| Miscellaneous | Web browsing or search engine? | No | |
 
-→ Next → Summary → **Save** → **Submit**. Expected rating: Everyone / PEGI 3 / IARC 3+.
+→ Next → Summary → **Save** → **Submit**. Expected rating: Everyone / PEGI 3 / IARC 3+ (digital purchases are shown as an interactive element).
 
 ### Target audience and content
 Age groups: **18 and over** only. Not designed for children. Choose "No" for unintentional appeal to children.
@@ -150,20 +161,17 @@ Age groups: **18 and over** only. Not designed for children. Choose "No" for uni
 ### News app
 No.
 
-### COVID-19 contact tracing / status
-My app is not a publicly available COVID-19 contact tracing or status app.
-
-### Data safety
-See section 5.
-
 ### Government apps
 No.
 
 ### Financial features
-Tick **My app doesn't provide any financial features** on its own → Next → leave Documentation empty → **Save**. (The plan screen only shows the current plan, with no prices or payments.)
+Tick **My app doesn't provide any financial features** on its own → Next → leave Documentation empty → **Save**. (Paying for the app's own plan isn't a financial feature. There's no banking, lending, trading, wallet or money transfer.)
 
 ### Health
-Tick **My app does not have any health features** → Save. (A dental clinic can be a client, but the app handles reviews and posts, not health data.)
+Tick **My app does not have any health features** → Save. (A clinic can be a client, but the app handles reviews and posts, not health data.)
+
+### Data safety
+See section 5.
 
 ## 5. Data safety
 
@@ -174,60 +182,64 @@ Tick **My app does not have any health features** → Save. (A dental clinic can
 | Question | Answer |
 |---|---|
 | Does your app collect or share any of the required user data types? | **Yes** |
-| Is all of the user data encrypted in transit? | **Yes** (HTTPS only, to `drsearch-app.onrender.com`) |
-| Which account creation methods does your app support? | **Username and password** (accounts are created by DR.SEARCH staff in the app) |
+| Is all of the user data encrypted in transit? | **Yes** (HTTPS only) |
+| Which account creation methods does your app support? | **OAuth** (Sign in with Google) and **Username and password** (accounts the team creates) |
 | Delete account URL | `https://drsearch-app.onrender.com/delete-account` |
-| Do you provide a way for users to request that some or all of their data is deleted, without deleting their account? | **Yes**. Same page, "Only some data" option. You can also give `https://drsearch-app.onrender.com/delete-account` as the data deletion URL. |
+| Do you provide a way for users to request that some or all of their data is deleted, without deleting their account? | **Yes**. Same page, "Only some data" option. |
 | Independent security review / UPI badge | No |
 
 **Step 3 – Data types: tick exactly these**
 
 | Category | Tick | Why |
 |---|---|---|
-| Personal info | **Name**, **Email address**, **Phone number**, **Address** | Account name and email. Business phone and address in Business information. |
+| Personal info | **Name**, **Email address**, **Phone number**, **Address** | Name and email from Google sign-in, the mobile number asked after sign-in, business address in Business information |
+| Financial info | **User payment info**, **Purchase history** | Razorpay's checkout runs inside the app (card, UPI, netbanking). The server keeps plan payments and their dates. |
 | App activity | **Other user-generated content** | Review replies, posts, keywords and services you write or approve |
-| Device or other IDs | **Device or other IDs** | The phone's notification ID, saved only if the user allows notifications (from the version with notifications) |
+| Device or other IDs | **Device or other IDs** | The phone's notification ID, if notifications are allowed, and the device details Razorpay's checkout uses against fraud |
 
-Leave every other category empty: Location, Financial info, Health and fitness, Messages, Photos and videos, Audio, Files and docs, Calendar, Contacts, Web browsing, App info and performance.
+Leave every other category empty: Location, Health and fitness, Messages, Photos and videos, Audio, Files and docs, Calendar, Contacts, Web browsing, App info and performance.
 
-**Step 4 – Data usage and handling** (the same answers for every ticked type)
+**Step 4 – Data usage and handling**
 
 | Type | Collected | Shared | Processed ephemerally | Required or optional | Purposes |
 |---|---|---|---|---|---|
 | Name, Email address | Yes | No | No | Required | App functionality, Account management |
-| Phone number, Address | Yes | No | No | Optional | App functionality |
+| Phone number | Yes | No | No | Required | App functionality, Account management |
+| Address | Yes | No | No | Optional | App functionality |
+| User payment info | Yes | No | Yes | Required (to pay) | App functionality, Fraud prevention, security and compliance |
+| Purchase history | Yes | No | No | Required | App functionality, Account management |
 | Other user-generated content | Yes | No | No | Required | App functionality |
-| Device or other IDs | Yes | No | No | Optional | App functionality, Developer communications, Advertising or marketing (offers are sent as notifications) |
+| Device or other IDs | Yes | No | No | Optional | App functionality, Developer communications, Fraud prevention, security and compliance |
 
-Why "Shared: No": publishing a reply or post to Google happens because the user approves it (a user-initiated transfer), and Anthropic (AI drafts), Render, Neon, Expo and Google Firebase (notifications) act only as service providers. Google's form doesn't count either of these as sharing.
+Why "Shared: No": publishing a reply or post to Google happens because the user approves it (a user-initiated transfer). Anthropic (AI drafts), Razorpay and Google Play (payments), Render and Neon (hosting), and Expo and Firebase (notifications) act only as service providers. Google's form doesn't count either of these as sharing.
 
-**Step 5 – Preview:** check that it shows 4 Personal info types, 1 App activity type and 1 Device or other IDs type, "Data is encrypted in transit" and "You can request that data be deleted". Then **Save**.
+**Step 5 – Preview:** check that it shows 4 Personal info types, 2 Financial info types, 1 App activity type and 1 Device or other IDs type, "Data is encrypted in transit" and "You can request that data be deleted". Then **Save**.
 
 ## 6. Testing and release
 
-DR.SEARCH publishes from an **organisation** developer account, so the "12 testers for 14 days" closed-test rule (personal accounts only) does not apply. You can release straight to Production. A short **Internal testing** release first is still recommended, so you can install the Play-signed build and check Google sign-in and payments before the public sees it.
+DR.SEARCH publishes from an **organisation** developer account, so the "12 testers for 14 days" closed-test rule (personal accounts only) doesn't apply. You can release straight to Production. Do a short **Internal testing** release first anyway, because Google sign-in needs the Play signing SHA-1 (owner item 6).
 
-1. Optional check: Test and release → Testing → **Internal testing** → Testers: add your own Gmail addresses → release the `.aab` there and install it from the opt-in link. Then copy the **App signing key certificate SHA-1** (Protected with Play → Play Store protection → Manage Play app signing) and send it to Claude, so Google sign-in also works for Play installs.
-2. Test and release → **Production** → **Create new release** → upload the `.aab` (link in the chat) → Release name `1.0.0 (2)`.
-3. Release notes:
+1. Test and release → Testing → **Internal testing** → Testers: create a list with your own Gmail addresses → **Create new release** → upload the `.aab` from the chat → release name `1.0.0 (<version code>)` → notes below → **Save** → **Review release** → **Start rollout**.
+2. Copy the opt-in link, accept it on your phone and install from Play. Send Claude the **App signing key certificate SHA-1** (owner item 6). Wait for Claude to say Google sign-in is fixed, then test: Google sign-in → mobile → plan (both Razorpay and Google Play choices) → Connect your business → Home.
+3. Test and release → **Production** → **Create new release** → **Add from library** → pick the same version code → same notes → Countries: **India** → **Save** → **Publishing overview** → **Send changes for review**.
+
+Release notes:
 ```
 <en-US>
-First release of DR.SEARCH Business Profile.
+First release of DR.SEARCH AI.
+• Sign in with Google and start at ₹5 for the first month
 • Review list with AI reply drafts you approve
-• AI post writer with scheduling
-• Services and keyword suggestions
-• Privacy policy and in-app account deletion
+• Get reviews: QR poster and review link with AI writing help
+• AI post writer with scheduling, services and keyword suggestions
+• Dashboard for each business
 </en-US>
 ```
-4. Countries: **India** (add more later if you serve clients elsewhere).
-5. **Save** → **Review release** → fix anything flagged → **Start rollout**.
-6. After the testing period: Production → **Create new release** → **Add from library** → pick version code 2 → same notes → Countries: India → Save → Send for review in **Publishing overview**.
 
 **Play App Signing:** accept Google-managed signing when asked. Your EAS keystore becomes the upload key.
 
 ## 7. App-level trader status (if shown)
 
-DR.SEARCH offers the app as part of a paid business service, so it's a **trader**. Your developer account's trader details (name, address, phone, email) will be shown in the EU. If you only distribute in India this matters less, but Console may still ask. Terms URL if asked: `https://drsearch-app.onrender.com/terms`.
+DR.SEARCH sells the app's plan as a paid business service, so it's a **trader**. Your developer account's trader details (name, address, phone, email) are shown in the EU. If you only distribute in India this matters less, but Console may still ask. Terms URL if asked: `https://drsearch-app.onrender.com/terms`.
 
 ---
 
@@ -235,10 +247,10 @@ DR.SEARCH offers the app as part of a paid business service, so it's a **trader*
 
 | Date | Check | Result |
 |---|---|---|
-| 26 Dec 2026 | Merged manifest (expo prebuild) | Only `INTERNET`. Storage, overlay and vibrate permissions are removed with `tools:node="remove"`. |
-| 26 Dec 2026 | Target / min SDK | 36 / 24 (React Native 0.88 defaults). Meets Play's API 36 rule for new apps since 31 Aug 2026. |
-| 26 Dec 2026 | Server tests | 40/40 pass, including the new policy pages, web deletion form, AI reports and account deletion |
-| 26 Dec 2026 | App type check and preview run | No errors. Delete account, plan screen and Report AI content checked at phone size. |
-| 26 Dec 2026 | Production AAB | EAS build `2e722a7a…` finished: version code 2, signed with the same EAS keystore as the earlier APKs. Download: https://expo.dev/artifacts/eas/kLFCC8OZSKg_t1q_RZ4E29sgnID_e7tiZvufnh1pNbw.aab |
-| 26 Dec 2026 | Live pages on Render | /privacy loads with the new policy (last updated 26 Dec 2026) |
-| Pending | Signed AAB installed through a Play test track | To do once the closed track is live |
+| 26 Dec 2026 | Merged manifest (expo prebuild) | `tools:node="remove"` strips storage, overlay and other unneeded permissions |
+| 26 Dec 2026 | Target / min SDK | 36 / 24. Meets Play's API 36 rule for new apps since 31 Aug 2026. |
+| 1 Jan 2027 | Live server | `GBP_MODE=live`, real Google OAuth client for drsearch-app, Razorpay live keys report OK |
+| 1 Jan 2027 | AI | Claude key and model accepted (`/health/ai`). Calls failed with "credit balance is too low" (owner item 1). |
+| 2 Jan 2027 | Public pages | /privacy, /terms, /delete-account updated for DR.SEARCH AI, Google sign-in, mobile number, Razorpay and Google Play, profile photos and statistics, and delete-by-typing-DELETE |
+| Pending | Launch AAB | Version code and commit added when the build with the last four changes finishes |
+| Pending | Play-signed install | After the internal testing release and the Play SHA-1 OAuth client |
