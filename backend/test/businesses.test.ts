@@ -86,7 +86,7 @@ test("another profile becomes a business with its own plan at the normal price",
   await request(app).get(`/clients/${second}/dashboard`).set(h()).expect(402);
   await request(app).post("/businesses").set(h()).send({ accountId: account, locationName: "locations/3" }).expect(402);
   const price = (await request(app).get("/billing/options").set(h()).expect(200)).body;
-  assert.deepEqual([price.priceInr, price.introPriceInr], [999, null]);
+  assert.deepEqual([price.priceInr, price.trialPriceInr, price.trialDays], [999, null, null]);
   const list = (await request(app).get("/businesses").set(h()).expect(200)).body;
   assert.deepEqual(list.map((b: any) => [b.business_name, b.current, b.needs_plan, b.can_remove]), [["Sri Enterprises", true, true, true], ["Shed Work", false, false, false]]);
 });

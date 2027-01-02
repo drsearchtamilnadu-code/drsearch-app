@@ -31,7 +31,7 @@ export function playBillingRouter(play: PlayApi) {
     const used = await query(
       `SELECT 1 FROM subscriptions s JOIN client_members m ON m.client_id=s.client_id
        WHERE m.user_id=$1 AND s.client_id IS DISTINCT FROM $2 AND s.provider='google_play' AND s.status IN ('active','past_due','paused') LIMIT 1`, [req.user!.id, req.user!.clientId]);
-    res.json({ googlePlay: { enabled: !!config.play.serviceAccountJson && !used.rowCount, productId: config.play.productId }, priceInr: price.monthlyPriceInr, introPriceInr: price.introPriceInr });
+    res.json({ googlePlay: { enabled: !!config.play.serviceAccountJson && !used.rowCount, productId: config.play.productId }, priceInr: price.monthlyPriceInr, introPriceInr: null, trialPriceInr: price.trialPriceInr, trialDays: price.trialDays });
   });
 
   /** Guard in front of the Razorpay checkout: no second plan when one is already running (e.g. bought through Google Play). */

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — ₹5 for a 3-day trial, then ₹999 a month
+
+- Replaces the ₹5 first month for new clients. After 3 days Razorpay takes ₹999, and then every month until they cancel. Clients who already paid ₹5 keep their dates.
+- App and payment page: the trial price, its length and the normal price are shown before payment. Needs app version 11.
+- App versions up to 10 can't show the trial, so they show and charge ₹999 a month without it.
+- A trial checkout can be paid for an hour, so the 3 days are never cut short.
+- The first payment is always added to the client's payment list. If Razorpay's message doesn't bring it, the server asks Razorpay, again every hour for a week.
+- To change or stop the offer, change intro_price_inr and intro_days of the starter plan (empty switches it off).
+
 ## Unreleased — One plan per Google profile, and a dashboard on Home
 
 - One plan covers one Google Business Profile. Choosing another adds it as a new business, and the plan screen opens for it (₹999 a month from the first day). Clients who already manage more than one keep them.
@@ -12,7 +21,6 @@
 - New clients pay ₹5 for the first month. From the second month Razorpay takes ₹999 every month until they cancel. Once per business, with Razorpay only.
 - App: the sign-in, plan and payment screens show both prices before payment, read from the server. Your plan shows the next price and date, and has a Cancel plan button.
 - Cancelling in the first month stops all later payments, and the paid month stays usable.
-- To change or stop the offer, change intro_price_inr of the starter plan (empty switches it off).
 
 ## Unreleased — Test logins are locked with real Google data
 

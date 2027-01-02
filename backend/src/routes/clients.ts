@@ -91,9 +91,12 @@ export function clientsRouter(ai: AiClient, ranks?: RankApi) {
 
   // ---- Plans and subscription (paid on the web page in routes/pay.ts; nothing activates without a payment Razorpay confirms) ----
   r.get("/plans", async (req, res) => {
-    const { rows } = await query("SELECT code, name, monthly_price_inr, annual_price_inr, intro_price_inr, location_limit, features FROM subscription_plans WHERE active ORDER BY sort");
+    const { rows } = await query("SELECT code, name, monthly_price_inr, annual_price_inr, intro_price_inr, intro_days, location_limit, features FROM subscription_plans WHERE active ORDER BY sort");
     const intro = !req.user!.clientId || await canHaveIntro(req.user!.clientId);
-    res.json(rows.map((p) => ({ ...p, intro_price_inr: intro ? p.intro_price_inr : null })));
+    res.json(rows.map(({ intro_price_inr, intro_days, ...p }) => {
+      const offer = intro && intro_price_inr && intro_days;
+      return { ...p, trial_price_inr: offer ? intro_price_inr : null, trial_days: offer ? intro_days : null };
+    }));
   });
 
   r.get("/clients/:id/subscription", async (req, res) => {
