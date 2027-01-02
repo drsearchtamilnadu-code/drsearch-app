@@ -46,6 +46,17 @@
       const tr = document.createElement("tr");
       for (const v of [c.business_name, c.city || "", c.status === "active" ? "Active" : "Suspended", s ? `${s.plan_name} (${STATUS[s.status] || s.status})` : "No plan"])
         tr.append(Object.assign(document.createElement("td"), { textContent: v }));
+      const again = Object.assign(document.createElement("button"), { type: "button", textContent: "Let them choose again" });
+      again.addEventListener("click", async () => {
+        if (!confirm(`${c.business_name}: remove the chosen Google profile, with its reviews and posts in the app, so they can choose another one on the same plan?`)) return;
+        again.disabled = true;
+        try { await api(`/admin/clients/${c.id}/release-profile`, {}); say(`${c.business_name} can now choose a Google profile again.`, "ok"); }
+        catch (e) { say(e.message, "error"); }
+        again.disabled = false;
+      });
+      const td = document.createElement("td");
+      td.append(again);
+      tr.append(td);
       return tr;
     }));
   }

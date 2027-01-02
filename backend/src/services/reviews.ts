@@ -43,6 +43,7 @@ export async function syncLocationReviews(locationId: string) {
       "UPDATE business_reviews SET reply_status='published' WHERE location_id=$1 AND google_review_name=$2 AND reply_status<>'published'",
       [locationId, r.name]);
   }
+  await query("UPDATE business_locations SET reviews_checked_at=now() WHERE id=$1", [locationId]);
   return { fetched: reviews.length, added };
 }
 

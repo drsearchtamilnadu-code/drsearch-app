@@ -33,7 +33,7 @@ const login = async (email: string) => (await request(app).post("/auth/login").s
 const connect = async (who: string) => {
   await request(app).post("/google/connect").set(as(who)).expect(200);
   const a = await request(app).get("/google/available-locations").set(as(who)).expect(200);
-  await request(app).put("/google/locations").set(as(who)).send({ selected: a.body[0].locations.map((l: any) => l.name) }).expect(200);
+  await request(app).put("/google/locations").set(as(who)).send({ selected: [a.body[0].locations[0].name] }).expect(200);
   return (await request(app).get(`/clients/${ids[who]}/locations`).set(as(who)).expect(200)).body.find((l: any) => l.google_location_name.endsWith("201")).id as string;
 };
 const answers = { rating: 2, service: "Teeth cleaning", good: ["Cleanliness"], better: ["Waiting time"], words: "", confirmed: true };

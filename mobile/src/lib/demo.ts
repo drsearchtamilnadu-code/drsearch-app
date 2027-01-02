@@ -54,7 +54,10 @@ const defaultSettings = { auto_reply: false, reply_positive: true, reply_neutral
 const plans = [
   { code: "starter", name: "Starter", monthly_price_inr: 999, annual_price_inr: null, location_limit: 1, features: ["1 business location", "Review monitoring", "AI reply generation", "Basic post management"] },
 ];
-let demoSub: any = null;
+const subs: Record<string, any> = {}; // plan of each business
+/** Businesses of the demo client, each with the one profile its plan is for. */
+let mine: string[] = ["c-smile"];
+const profileOf: Record<string, string | undefined> = {};
 
 function manage(clientId: string, names: string[]) {
   for (const a of available[clientId] ?? []) {
@@ -69,7 +72,7 @@ function sync(locId: string) {
   for (const r of sampleReviews[l.google_location_name === "locations/202" ? "Dentist-2" : l.category] ?? []) {
     if (reviews.some((x) => x.location_id === locId && x.reviewer_name === r.reviewer_name)) continue;
     reviews.push({ id: id(), location_id: locId, reviewer_name: r.reviewer_name, star_rating: r.star_rating, comment: r.comment,
-      review_time: new Date(now - r.ago * day).toISOString(), reply_status: "pending", is_mock: true });
+      review_time: new Date(now - r.ago * day - r.star_rating * 47 * 60_000).toISOString(), reply_status: "pending", is_mock: true });
     added++;
   }
   return { added };
@@ -95,7 +98,7 @@ let current: User | null = null;
 export const demoSignIn = (role: Role) => { current = users[role]; return current; };
 /** Demo of a brand-new client who just signed in with Google. */
 export const demoSignUp = () => {
-  demoSub = null;
+  delete subs["c-smile"];
   current = { id: "u-new", email: "ravi.kumar@gmail.com", fullName: "Ravi Kumar", role: "client", clientId: "c-smile", phone: null, google: true, needsProfile: true, needsPlan: true };
   return current;
 };
@@ -151,15 +154,16 @@ export async function demoApi(method: string, path: string, body: any): Promise<
     return current;
   }
   if (path === "/pricing") return { monthlyPriceInr: 999, introPriceInr: 5 };
-  if (path === "/billing/options") return { googlePlay: { enabled: true, productId: "drsearch_plan_999" }, priceInr: 999, introPriceInr: 5 };
-  if (path === "/pay/cancel") { if (demoSub) demoSub = { ...demoSub, cancel_at_period_end: true }; return { ok: true }; }
+  if (path === "/billing/options") return { googlePlay: { enabled: true, productId: "drsearch_plan_999" }, priceInr: 999, introPriceInr: mine.indexOf(cid) > 0 ? null : 5 };
+  if (path === "/pay/cancel") { if (subs[cid]) subs[cid] = { ...subs[cid], cancel_at_period_end: true }; return { ok: true }; }
   if (path === "/demo/pay") {
-    demoSub = { status: "active", plan_name: "Starter", plan_code: "starter", billing_cycle: "monthly", current_period_end: new Date(now + 30 * day).toISOString(), cancel_at_period_end: false,
-      provider: "razorpay", amount_inr: 999, intro_amount_inr: 5, starts_at: new Date(now + 30 * day).toISOString() };
+    const extra = mine.indexOf(cid) > 0; // no first-month offer on added businesses
+    subs[cid] = { status: "active", plan_name: "Starter", plan_code: "starter", billing_cycle: "monthly", current_period_end: new Date(now + 30 * day).toISOString(), cancel_at_period_end: false,
+      provider: "razorpay", amount_inr: 999, intro_amount_inr: extra ? null : 5, starts_at: new Date(now + 30 * day).toISOString() };
     current = { ...current!, needsPlan: false };
     return { active: true };
   }
-  if (path === "/pay/status") return { enabled: true, confirming: false, subscription: demoSub, payments: [] };
+  if (path === "/pay/status") return { enabled: true, confirming: false, subscription: subs[cid] ?? null, payments: [] };
   if (path === "/ai-reports") return { ok: true };
   if (path === "/account/delete") {
     if (current?.role === "super_admin") throw new Error("The owner account can't be deleted from the app.");
@@ -178,7 +182,7 @@ export async function demoApi(method: string, path: string, body: any): Promise<
       days, reviews_in_period: rs.filter((r) => Date.parse(r.review_time) > now - days * day).length,
       ai_replies: replies.filter((x) => rs.some((r) => r.id === x.review_id)).length,
       scheduled_posts: posts.filter((x) => locs.some((l) => l.id === x.location_id) && x.status === "scheduled").length,
-      published_posts: posts.filter((x) => locs.some((l) => l.id === x.location_id) && x.status === "published").length, subscription: demoSub };
+      published_posts: posts.filter((x) => locs.some((l) => l.id === x.location_id) && x.status === "published").length, subscription: subs[p[1]] ?? null };
   }
   if (p[0] === "clients" && p[2] === "business") {
     const c = clients.find((x) => x.id === p[1]);
@@ -190,7 +194,7 @@ export async function demoApi(method: string, path: string, body: any): Promise<
     return c;
   }
   if (path === "/plans") return plans;
-  if (p[0] === "clients" && p[2] === "subscription") return { subscription: demoSub, invoices: [], payments: [], paymentsEnabled: true };
+  if (p[0] === "clients" && p[2] === "subscription") return { subscription: subs[p[1]] ?? null, invoices: [], payments: [], paymentsEnabled: true };
   if (p[0] === "clients" && p[2] === "reply-settings") {
     if (method === "PUT") settings[p[1]] = body;
     return settings[p[1]] ?? { ...defaultSettings };
@@ -214,9 +218,45 @@ export async function demoApi(method: string, path: string, body: any): Promise<
     if (!connected.has(cid)) return [];
     const managed = locations.filter((l) => l.client_id === cid && l.is_managed).map((l) => l.google_location_name);
     return [{ accountId: `g-${cid}`, accountName: "Sample Google account", isMock: true,
-      locations: (available[cid] ?? []).map((l) => ({ ...l, selected: managed.includes(l.name) })) }];
+      locations: available["c-smile"].map((l) => {
+        const other = mine.find((m) => m !== cid && profileOf[m] === l.name);
+        return { ...l, selected: managed.includes(l.name), businessId: other ?? null,
+          state: managed.includes(l.name) ? "selected" : profileOf[cid] === l.name ? "covered" : other ? "other" : profileOf[cid] ? "needs_plan" : "free" };
+      }) }];
   }
-  if (path === "/google/locations" && method === "PUT") { manage(cid, body.selected); return { managed: body.selected.length }; }
+  if (path === "/google/locations" && method === "PUT") { manage(cid, body.selected); profileOf[cid] ??= body.selected[0]; return { managed: body.selected.length }; }
+  if (path === "/businesses" && method === "GET") return mine.map((m) => {
+    const c = clients.find((x) => x.id === m)!, l = locations.find((x) => x.client_id === m && x.is_managed);
+    const needs = m === cid ? !!current?.needsPlan : mine.indexOf(m) > 0 && !subs[m];
+    return { id: m, business_name: c.business_name, city: c.city, status: "active", current: m === cid, connected: !!l, is_mock: true, title: l?.title ?? null, address: l?.address ?? null,
+      locality: c.city, logo_url: null, cover_url: null, needs_plan: needs, can_remove: mine.length > 1 && needs };
+  });
+  if (path === "/businesses") {
+    const a = available["c-smile"].find((x) => x.name === body.locationName)!, nid = id();
+    clients.push({ id: nid, business_name: a.title, business_category: a.category, city: "Madurai", status: "active" });
+    available[nid] = [a]; connected.add(nid); mine.push(nid); profileOf[nid] = a.name; manage(nid, [a.name]);
+    current = { ...current!, clientId: nid, needsPlan: true };
+    return { id: nid };
+  }
+  if (p[0] === "businesses" && p[2] === "switch") { current = { ...current!, clientId: p[1], needsPlan: mine.indexOf(p[1]) > 0 && !subs[p[1]] }; return { ok: true }; }
+  if (p[0] === "businesses" && method === "DELETE") {
+    mine = mine.filter((m) => m !== p[1]);
+    if (cid === p[1]) current = { ...current!, clientId: mine[0], needsPlan: false };
+    locations = locations.filter((l) => l.client_id !== p[1]);
+    clients.splice(clients.findIndex((c) => c.id === p[1]), 1);
+    return { ok: true };
+  }
+  if (p[0] === "clients" && p[2] === "insights") {
+    const days = Number(qs.get("days") ?? 30), locs = locations.filter((l) => l.client_id === p[1] && l.is_managed);
+    if (!locs.length) return { days, performance: { status: "not_connected" }, ranking: { status: "not_connected" }, first_reviews_read: false };
+    const unread = locs.filter((l) => !reviews.some((r) => r.location_id === l.id));
+    unread.forEach((l) => sync(l.id));
+    const chosen = (keywords[p[1]] ?? []).filter((k) => k.selected).slice(0, 5);
+    return { days, first_reviews_read: unread.length > 0, includes_mock_data: true,
+      performance: { status: "ok", until: new Date(now - 3 * day).toISOString().slice(0, 10), impressions: days * 47, calls: Math.round(days * 1.4), previous: { impressions: days * 41, calls: Math.round(days * 1.5) } },
+      ranking: chosen.length ? { status: "ok", best: Math.min(...chosen.map((k) => (k.keyword.length % 9) + 1)),
+        keywords: chosen.map((k) => ({ keyword: k.keyword, position: (k.keyword.length % 9) + 1, checked_at: new Date(now).toISOString() })).sort((a, b) => a.position - b.position) } : { status: "no_keywords" } };
+  }
   if (path === "/google/disconnect") {
     connected.delete(cid);
     const gone = locations.filter((l) => l.client_id === cid).map((l) => l.id);

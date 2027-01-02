@@ -29,6 +29,8 @@ export const config = {
     serviceAccountJson: process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON ?? "",
     rtdnSecret: process.env.PLAY_RTDN_SECRET ?? "",
   },
+  /** Places API (New) key for the ranking on Home. Without it the app says ranking is not available yet. */
+  mapsApiKey: process.env.GOOGLE_MAPS_API_KEY ?? "",
   google: {
     /** OAuth client IDs whose Google ID tokens the app may send (comma separated: web client, Android client). */
     signinClientIds: (process.env.GOOGLE_SIGNIN_CLIENT_IDS || "1043352127809-eju103g7ulkvt1u6vu4v9legj5ke1ki0.apps.googleusercontent.com").split(",").map((s) => s.trim()).filter(Boolean),

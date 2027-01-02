@@ -8,6 +8,7 @@ import { space, type, useTheme } from "../../lib/theme";
 import { rupees } from "../../lib/price";
 import { Badge, Button, Card, ErrorNotice } from "../../components/ui";
 import { WhatsAppCard } from "../../components/WhatsApp";
+import { businessTitle, useBusinesses } from "../../lib/business";
 import { planBadge } from "../../lib/plan";
 
 const day = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -16,6 +17,7 @@ const day = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numer
 export default function Billing() {
   const t = useTheme();
   const { user } = useAuth();
+  const { current, list } = useBusinesses();
   const [plans, setPlans] = useState<any[]>([]);
   const [info, setInfo] = useState<any>(null);
   const [asking, setAsking] = useState(false);
@@ -46,6 +48,7 @@ export default function Billing() {
           <Badge {...planBadge(sub)} />
         </View>
         <Text style={[type.title, { color: t.text, marginTop: space.sm }]}>{sub ? sub.plan_name : "No plan yet"}</Text>
+        {current ? <Text style={[type.label, { color: t.text, marginTop: 2 }]}>For {businessTitle(current)}{list.length > 1 ? ". Each business has its own plan." : ""}</Text> : null}
         {sub?.current_period_end ? (
           <Text style={[type.caption, { color: t.muted, marginTop: 2 }]}>{sub.status === "active" && !sub.cancel_at_period_end ? "Renews" : sub.status === "active" || new Date(sub.current_period_end) > new Date() ? "Ends" : "Ended"} {new Date(sub.current_period_end).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</Text>
         ) : null}

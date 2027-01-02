@@ -9,7 +9,7 @@ import { config } from "../config.js";
  * Plain HTML with no scripts, so they open in any browser and pass Play's URL checks.
  */
 export const publicRouter = Router();
-const UPDATED = "26 December 2026";
+const UPDATED = "2 January 2027";
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 function contact(): string {
@@ -42,7 +42,7 @@ publicRouter.get("/privacy", (_req, res) => {
 <h2>Information we collect</h2><ul>
 <li><b>Account details:</b> your name, email address and password. Passwords are stored only as a secure hash.</li>
 <li><b>Business details you enter:</b> business name, category, phone number, address, website and similar profile information.</li>
-<li><b>Google Business Profile data:</b> if you choose to connect Google, we receive access to the Business Profile locations you select, their public reviews (including reviewer display names and review text), and the services, posts and categories on those profiles. Google access tokens are stored encrypted.</li>
+<li><b>Google Business Profile data:</b> if you choose to connect Google, we receive access to the Business Profile locations you select, their public reviews (including reviewer display names and review text), the services, posts, categories, logo and cover photo on those profiles, and their performance numbers (how often the profile was shown, calls, direction requests and website clicks). Google access tokens are stored encrypted.</li>
 <li><b>Content you create:</b> review replies, posts, keywords and service lists, including drafts.</li>
 <li><b>Reports you send:</b> if you report AI-generated content, we store the content and your reason.</li>
 <li><b>Plan and payment records:</b> your DR.SEARCH plan, and the date, amount and method of plan payments. Card, bank and UPI details are entered with Razorpay and never reach our server.</li>
@@ -68,7 +68,7 @@ publicRouter.get("/terms", (_req, res) => {
 <h2>Accounts</h2><p>DR.SEARCH creates accounts for its business clients and staff. Keep your password private. You are responsible for activity on your account.</p>
 <h2>Your Google Business Profile</h2><p>You must own or be authorised to manage any Business Profile you connect. Replies, posts and service changes are published to Google only after approval in the app. You remain responsible for what is published on your profile, and you must follow Google's policies, including its rules on reviews and fake engagement.</p>
 <h2>AI drafts</h2><p>AI drafts can be wrong or unsuitable. Read every draft before approving it. You can report a draft from the app.</p>
-<h2>Plans and payment</h2><p>The price is shown before you pay. Plans paid through Razorpay renew automatically each month until cancelled. If you start with a first-month offer, you pay the offer price for the first month, and from the second month the normal monthly price shown at checkout is taken automatically. You can cancel in the app under <b>Profile → Your plan</b>. The first-month offer is for new clients, once per business. After you cancel, a paid plan stays active until the end of the period already paid for, and no further payments are taken.</p>
+<h2>Plans and payment</h2><p>The price is shown before you pay. Plans paid through Razorpay renew automatically each month until cancelled. If you start with a first-month offer, you pay the offer price for the first month, and from the second month the normal monthly price shown at checkout is taken automatically. You can cancel in the app under <b>Profile → Your plan</b>. Each plan covers one Google Business Profile. Every further profile needs its own plan. The first-month offer is for new clients, once per client, on their first business. After you cancel, a paid plan stays active until the end of the period already paid for, and no further payments are taken.</p>
 <h2>Acceptable use</h2><p>Do not misuse the app, try to access other businesses' data, or use it to post unlawful, misleading or offensive content.</p>
 <h2>Ending your account</h2><p>You can delete your account at any time (see <a href="/delete-account">account and data deletion</a>). We may suspend accounts that break these terms.</p>
 <h2>Liability</h2><p>The app is provided as is. To the extent the law allows, DR.SEARCH is not liable for indirect losses or for actions taken by Google on your profile.</p>

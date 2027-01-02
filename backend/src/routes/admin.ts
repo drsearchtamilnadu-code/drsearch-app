@@ -40,9 +40,25 @@ adminRouter.patch("/clients/:id", async (req, res) => {
     "UPDATE clients SET status=COALESCE($3,status), business_name=COALESCE($4,business_name) WHERE id=$1 AND organization_id=$2 RETURNING *",
     [req.params.id, req.user!.organizationId, b.status ?? null, b.businessName ?? null]);
   if (!rows[0]) throw new HttpError(404, "Not found");
-  if (b.status) await query("UPDATE users SET status=$2 WHERE client_id=$1", [req.params.id, b.status]);
+  if (b.status === "active") await query("UPDATE users SET status='active' WHERE id IN (SELECT user_id FROM client_members WHERE client_id=$1)", [req.params.id]);
+  if (b.status) {
+    // Someone with another active business keeps using that one; someone without one can't sign in.
+    await query(
+      `UPDATE users u SET client_id=COALESCE(x.id, u.client_id), status=CASE WHEN x.id IS NULL THEN 'suspended' ELSE 'active' END
+       FROM users v LEFT JOIN LATERAL (SELECT c.id FROM client_members m JOIN clients c ON c.id=m.client_id WHERE m.user_id=v.id AND c.status='active' ORDER BY c.created_at LIMIT 1) x ON true
+       WHERE v.id=u.id AND u.client_id IN (SELECT id FROM clients WHERE status='suspended') AND u.id IN (SELECT user_id FROM client_members WHERE client_id=$1)`, [req.params.id]);
+  }
   await audit(req.user!.id, "client_updated", "client", req.params.id as string, b);
   res.json(rows[0]);
+});
+
+/** A client chose the wrong Google profile: lets them choose again on the same plan. Removes the old profile's data from the app. */
+adminRouter.post("/clients/:id/release-profile", async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  if (!(await query("SELECT 1 FROM clients WHERE id=$1 AND organization_id=$2", [id, req.user!.organizationId])).rowCount) throw new HttpError(404, "Not found");
+  await query("WITH gone AS (DELETE FROM plan_profiles WHERE client_id=$1) DELETE FROM business_locations WHERE client_id=$1", [id]);
+  await audit(req.user!.id, "plan_profile_released", "client", id);
+  res.json({ ok: true });
 });
 
 adminRouter.post("/employees", async (req, res) => {

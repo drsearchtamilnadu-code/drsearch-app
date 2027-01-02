@@ -75,9 +75,11 @@ test("mock Google connect imports labelled sample locations and reviews", async 
   const names = avail.body[0].locations.map((l: any) => l.name);
   assert.equal(names.length, 2);
   await request(app).put("/google/locations").set(as("a")).send({ selected: ["locations/someone-else"] }).expect(400);
-  await request(app).put("/google/locations").set(as("a")).send({ selected: names }).expect(200);
+  await request(app).put("/google/locations").set(as("a")).send({ selected: names }).expect(409); // one plan, one profile
+  await request(app).put("/google/locations").set(as("a")).send({ selected: [names[0]] }).expect(200);
   const locs = await request(app).get(`/clients/${ids.a}/locations`).set(as("a"));
   assert.equal(locs.body.length, 2);
+  assert.deepEqual(locs.body.map((l: any) => l.is_managed), [true, false]);
   assert.ok(locs.body.every((l: any) => l.is_mock && l.title.startsWith("[MOCK]")));
   const s = await request(app).post(`/locations/${locs.body[0].id}/sync-reviews`).set(as("emp")).expect(200);
   assert.equal(s.body.added, 3);
