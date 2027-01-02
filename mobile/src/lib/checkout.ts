@@ -21,7 +21,7 @@ export async function waitForActive(tries = 10): Promise<PayResult> {
 /** Razorpay: our server creates the subscription, native Checkout collects UPI / card / netbanking, the server verifies. */
 export async function payWithRazorpay(phone?: string | null, price?: Price | null): Promise<PayResult> {
   if (isDemo()) { await api("/demo/pay", { method: "POST" }); return "active"; }
-  const s = await api<{ keyId: string; subscriptionId: string; name: string; email: string }>("/pay/subscribe", { method: "POST", body: { plan: PLAN_CODE, cycle: "monthly" } });
+  const s = await api<{ keyId: string; subscriptionId: string; name: string; email: string }>("/pay/subscribe", { method: "POST", body: { plan: PLAN_CODE, cycle: "monthly", trialDays: price?.trial?.days ?? null } });
   const r = await razorpayCheckout({
     key: s.keyId, subscription_id: s.subscriptionId, name: "DR.SEARCH AI", description: price ? `DR.SEARCH AI: ${priceLine(price)}` : "DR.SEARCH AI monthly plan",
     prefill: { name: s.name, email: s.email, contact: phone ?? "" }, theme: { color: palette.royal },

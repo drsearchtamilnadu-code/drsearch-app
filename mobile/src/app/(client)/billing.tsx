@@ -55,7 +55,7 @@ export default function Billing() {
         {renews && sub.amount_inr ? (
           <Text style={[type.body, { color: t.text, marginTop: 2 }]}>
             {sub.intro_amount_inr && new Date(sub.starts_at) > new Date()
-              ? `First month ${rupees(sub.intro_amount_inr)}. From ${day(sub.starts_at)}, ${rupees(sub.amount_inr)} a month is taken automatically.`
+              ? `${sub.intro_days ? `${sub.intro_days}-day trial` : "First month"} ${rupees(sub.intro_amount_inr)}. From ${day(sub.starts_at)}, ${rupees(sub.amount_inr)} a month is taken automatically.`
               : `${rupees(sub.amount_inr)} a month, taken automatically.`}
           </Text>
         ) : null}

@@ -74,9 +74,9 @@ payRouter.get("/pay/status", limiter, ...clientOnly, async (req, res) => {
 });
 
 payRouter.post("/pay/subscribe", limiter, ...clientOnly, async (req, res) => {
-  const b = z.object({ plan: z.string().max(40), cycle: z.enum(["monthly", "annual"]) }).parse(req.body);
+  const b = z.object({ plan: z.string().max(40), cycle: z.enum(["monthly", "annual"]), trialDays: z.number().int().positive().nullish() }).parse(req.body);
   if (!paymentsEnabled()) throw new HttpError(503, "Online payment is not set up yet");
-  const subscriptionId = await startSubscription(req.user!.clientId!, b.plan, b.cycle);
+  const subscriptionId = await startSubscription(req.user!.clientId!, b.plan, b.cycle, b.trialDays ?? null);
   await audit(req.user!.id, "subscription_checkout_started", "client", req.user!.clientId!, { ...b, subscription: subscriptionId });
   const { rows } = await query("SELECT full_name, email FROM users WHERE id=$1", [req.user!.id]);
   res.json({ keyId: config.razorpay.keyId, subscriptionId, name: rows[0].full_name, email: rows[0].email });

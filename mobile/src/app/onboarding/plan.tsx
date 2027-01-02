@@ -110,12 +110,12 @@ export default function ChoosePlan() {
         ) : null}
         <View style={{ borderRadius: radius.lg, backgroundColor: t.card, borderWidth: 1, borderColor: t.border, padding: space.xl }}>
           <View style={{ flexDirection: "row", alignItems: "flex-end" }}>
-            <Text style={{ fontFamily: type.display.fontFamily, color: t.text, fontSize: 52, lineHeight: 58, fontWeight: "700", letterSpacing: -1 }}>{price ? rupees(price.intro ?? price.monthly) : "…"}</Text>
-            <Text style={[type.body, { color: t.muted, marginBottom: 9, marginLeft: 6 }]}>{price?.intro ? "for the first month" : "a month"}</Text>
+            <Text style={{ fontFamily: type.display.fontFamily, color: t.text, fontSize: 52, lineHeight: 58, fontWeight: "700", letterSpacing: -1 }}>{price ? rupees(price.trial?.price ?? price.monthly) : "…"}</Text>
+            <Text style={[type.body, { color: t.muted, marginBottom: 9, marginLeft: 6 }]}>{price?.trial ? `for a ${price.trial.days}-day trial` : "a month"}</Text>
           </View>
-          {price?.intro ? <Text style={[type.heading, { color: t.text, marginTop: 2 }]}>Then {rupees(price.monthly)} a month</Text> : null}
+          {price?.trial ? <Text style={[type.heading, { color: t.text, marginTop: 2 }]}>Then {rupees(price.monthly)} a month</Text> : null}
           <Text style={[type.body, { color: t.muted, marginTop: 2 }]}>
-            {price?.intro ? `${rupees(price.monthly)} is taken automatically every month from the second month, until you cancel. Cancel anytime under Profile, Your plan.` : "Renews every month. Cancel anytime under Profile, Your plan."}
+            {price?.trial ? `After ${price.trial.days} days, ${rupees(price.monthly)} is taken automatically, then every month until you cancel. Cancel anytime under Profile, Your plan.` : "Renews every month. Cancel anytime under Profile, Your plan."}
           </Text>
           <View style={{ height: 1, backgroundColor: t.border, marginVertical: space.lg }} />
           <View style={{ gap: space.md }}>
@@ -140,11 +140,11 @@ export default function ChoosePlan() {
             <Text style={[type.title, { color: t.text, marginTop: space.sm }]}>Choose how to pay</Text>
             <View style={{ gap: space.sm }}>
               {option("razorpay", "flash-outline", "Razorpay", "UPI, cards, net banking and wallets", 0)}
-              {playOk ? option("play", "logo-google-playstore", "Google Play", price?.intro ? "Google Play shows its own price. The first-month offer is with Razorpay only." : "Pay with your Google Play account", 1) : null}
+              {playOk ? option("play", "logo-google-playstore", "Google Play", price?.trial ? "Google Play shows its own price. The trial is with Razorpay only." : "Pay with your Google Play account", 1) : null}
             </View>
             {error ? <ErrorNotice text={error} /> : null}
-            <Button title={busy ? "Opening payment…" : method === "play" ? "Continue with Google Play" : price ? `Pay ${rupees(price.intro ?? price.monthly)} and start` : "Pay and start"} icon="lock-closed" onPress={pay} disabled={busy} />
-            {price?.intro && method === "razorpay" ? (
+            <Button title={busy ? "Opening payment…" : method === "play" ? "Continue with Google Play" : price ? `Pay ${rupees(price.trial?.price ?? price.monthly)} and start` : "Pay and start"} icon="lock-closed" onPress={pay} disabled={busy} />
+            {price?.trial && method === "razorpay" ? (
               <Text style={[type.label, { color: t.text, textAlign: "center" }]}>{priceLine(price)}</Text>
             ) : null}
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}>
