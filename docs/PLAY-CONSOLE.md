@@ -254,7 +254,7 @@ DR.SEARCH sells the app's plan as a paid business service, so it's a **trader**.
 | 2 Jan 2027 | Public pages | /privacy, /terms, /delete-account updated for DR.SEARCH AI, Google sign-in, mobile number, Razorpay and Google Play, profile photos and statistics, and delete-by-typing-DELETE |
 | 2 Jan 2027 | Launch build | Version code 10 from main 68bb908 (PR 23: per-business plans, review times, business logo, Home dashboard) |
 | 2 Jan 2027 | Screenshots | 7 new captures of the version 10 screens, 1080 × 1920 RGB |
-| 2 Jan 2027 | Version 11 | Main aa21871: ₹5 3-day trial (PR 19), verified Google profiles only (PR 25), Report AI content on keywords and service ideas (PR 26), Manage or cancel on Google Play (PR 27) |
+| 2 Jan 2027 | Version 11 (version code 13) | Main aa21871: ₹5 3-day trial (PR 19), verified Google profiles only (PR 25), Report AI content on keywords and service ideas (PR 26), Manage or cancel on Google Play (PR 27) |
 | 2 Jan 2027 | Screenshots | Refreshed from the version 11 code (plan screen shows the 3-day trial) |
 | 2 Jan 2027 | Policy check | AI report: review replies, posts, keywords, service ideas. Subscriptions: price, trial length, automatic charge and how to cancel are shown before paying, with cancel in the app. Payments: no Google reporting API in the app yet (owner item 4). |
 | Pending | Play-signed install | After the internal testing release and the Play SHA-1 OAuth client |
