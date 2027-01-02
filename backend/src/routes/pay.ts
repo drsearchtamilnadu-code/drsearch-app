@@ -69,7 +69,8 @@ payRouter.get("/pay/status", limiter, ...clientOnly, async (req, res) => {
   const cid = req.user!.clientId!;
   const enabled = paymentsEnabled();
   const { confirming } = enabled ? await refreshOpenCheckouts(cid) : { confirming: false };
-  res.json({ enabled, mode: paymentsMode(), confirming, subscription: await currentSubscription(cid), payments: await paymentHistory(cid) });
+  const business = (await query("SELECT business_name FROM clients WHERE id=$1", [cid])).rows[0].business_name;
+  res.json({ enabled, business, mode: paymentsMode(), confirming, subscription: await currentSubscription(cid), payments: await paymentHistory(cid) });
 });
 
 payRouter.post("/pay/subscribe", limiter, ...clientOnly, async (req, res) => {
@@ -86,8 +87,8 @@ payRouter.post("/pay/verify", limiter, ...clientOnly, async (req, res) => {
   const b = z.object({
     razorpay_payment_id: z.string().max(100), razorpay_subscription_id: z.string().max(100), razorpay_signature: z.string().max(200),
   }).parse(req.body);
-  const { rows } = await query("SELECT razorpay_subscription_id AS id FROM subscriptions WHERE razorpay_subscription_id=$1 AND client_id=$2",
-    [b.razorpay_subscription_id, req.user!.clientId]);
+  const { rows } = await query("SELECT razorpay_subscription_id AS id FROM subscriptions WHERE razorpay_subscription_id=$1 AND client_id IN (SELECT client_id FROM client_members WHERE user_id=$2)",
+    [b.razorpay_subscription_id, req.user!.id]);
   if (!rows[0]) throw new HttpError(404, "Not found");
   if (!checkoutSignatureValid(b.razorpay_payment_id, rows[0].id, b.razorpay_signature)) throw new HttpError(400, "Payment could not be verified");
   await recordPayment(rows[0].id, await razorpay.getPayment(b.razorpay_payment_id));

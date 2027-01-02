@@ -26,7 +26,7 @@ export default function GoogleConnection() {
     const run = async () => { await api("/google/disconnect", { method: "POST" }); await load(); };
     if (Platform.OS === "web") return void run(); // browser preview: no native confirm dialog
     Alert.alert("Disconnect Google?",
-      "DR.SEARCH AI will revoke its Google access and delete your synced locations, reviews and reply history from DR.SEARCH AI. Your Google profile itself is not changed.", [
+      "DR.SEARCH AI will stop using Google for this business and delete its reviews, posts and reply history from DR.SEARCH AI. Your plan stays with this business. Your Google profile itself is not changed.", [
       { text: "Cancel", style: "cancel" },
       { text: "Disconnect", style: "destructive", onPress: async () => { await api("/google/disconnect", { method: "POST" }); await load(); } },
     ]);
@@ -58,7 +58,7 @@ export default function GoogleConnection() {
         })}
         <View style={{ gap: space.sm, marginTop: space.md }}>
           {accounts.length === 0 || needsReconnect ? <Button icon="link-outline" title={accounts.length ? "Reconnect Google" : "Connect Google"} onPress={reconnect} /> : null}
-          {accounts.length ? <Button icon="location-outline" title="Manage locations" variant="secondary" onPress={() => router.push("/locations")} /> : null}
+          {accounts.length ? <Button icon="location-outline" title="Choose or add a business" variant="secondary" onPress={() => router.push("/locations")} /> : null}
           {accounts.length ? <Button icon="unlink-outline" variant="ghost" title="Disconnect Google" onPress={disconnect} /> : null}
         </View>
       </Card>

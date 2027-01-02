@@ -6,6 +6,7 @@ import { radius, space, type, useTheme } from "../lib/theme";
 import { Badge, Button, Card, Chips, Empty, ErrorNotice, MockBanner, Stars } from "./ui";
 import { FadeIn, stagger } from "../lib/motion";
 import { ReportAi } from "./ReportAi";
+import { ago, dateTime } from "../lib/time";
 
 const FILTERS = [["all", "All"], ["pending", "No reply yet"], ["negative", "1 and 2 stars"], ["replied", "Replied"]] as const;
 
@@ -17,11 +18,6 @@ const STATUS: Record<string, { label: string; tone: "primary" | "attention" | "r
   failed: { label: "Failed", tone: "attention" },
   skipped: { label: "Skipped", tone: "rating" },
 };
-
-function ago(iso: string) {
-  const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
-  return d <= 0 ? "Today" : d === 1 ? "Yesterday" : d < 30 ? `${d} days ago` : new Date(iso).toLocaleDateString("en-IN");
-}
 
 /** Shared by client (read-only) and staff (draft + approve) screens. */
 export function ReviewList({ clientId, canReply, bottomSpace = 0, show, showKey }: { clientId: string; canReply: boolean; /** Room for a floating button. */ bottomSpace?: number; /** Filter to open with. */ show?: string; /** Changes each time `show` is asked for again. */ showKey?: string }) {
@@ -70,11 +66,12 @@ export function ReviewList({ clientId, canReply, bottomSpace = 0, show, showKey 
               <View style={{ flex: 1, gap: 3 }}>
                 <Text style={[type.heading, { color: t.text }]} numberOfLines={1}>{r.reviewer_name ?? "Customer"}</Text>
                 <View style={{ alignSelf: "flex-start", ...(negative ? { backgroundColor: t.tint(t.orange), borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 3, marginLeft: -8 } : null) }}><Stars n={r.star_rating} size={18} /></View>
+                <Text style={[type.caption, { color: t.muted }]}><Text style={{ color: t.text, fontWeight: "600" }}>{ago(r.review_time)}</Text> · {dateTime(r.review_time)}</Text>
               </View>
               <Badge label={st.label} tone={st.tone} />
             </View>
             {r.comment ? <Text style={[type.body, { color: t.text, fontSize: 17, lineHeight: 26, marginTop: space.md }]}>{r.comment}</Text> : null}
-            <Text style={[type.caption, { color: t.muted, marginTop: space.sm }]}>{ago(r.review_time)}, {r.location_title}</Text>
+            <Text style={[type.caption, { color: t.muted, marginTop: space.sm }]}>{r.location_title}</Text>
             {r.latest_reply ? (
               <View style={{ marginTop: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: t.subtle }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
@@ -87,6 +84,7 @@ export function ReviewList({ clientId, canReply, bottomSpace = 0, show, showKey 
                   <Text style={[type.caption, { color: t.muted, marginTop: 2 }]}>Held for review: {r.latest_reply.needs_review_reason}</Text>
                 ) : null}
                 <Text style={[type.body, { color: t.text, marginTop: space.xs }]}>{r.latest_reply.reply_text}</Text>
+                {r.latest_reply.status === "published" && r.latest_reply.published_at ? <Text style={[type.caption, { color: t.muted, marginTop: 2 }]}>Sent {dateTime(r.latest_reply.published_at)}</Text> : null}
                 {r.latest_reply.status !== "published" ? <ReportAi kind="review_reply" content={r.latest_reply.reply_text} /> : null}
               </View>
             ) : null}

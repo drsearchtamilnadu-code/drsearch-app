@@ -25,26 +25,20 @@ accountRouter.post("/account/delete", async (req, res) => {
   const ok = u.google_sub && confirm === "DELETE" ? true : !!password && await verifyPassword(password, u.password_hash);
   if (!ok) throw new HttpError(401, u.google_sub ? "Type DELETE to confirm" : "Wrong password");
   if (u.role === "super_admin") throw new HttpError(409, "The owner account can't be deleted from the app. Transfer ownership first or contact support.");
-  if (u.role === "client") {
-    const others = await query("SELECT 1 FROM users WHERE client_id=$1 AND id<>$2 LIMIT 1", [u.client_id, u.id]);
-    if (!others.rowCount) {
-      try { await stopAllForDeletion(u.client_id); }
-      catch (e) {
-        console.error("autopay stop before deletion", e);
-        throw new HttpError(502, "We couldn't stop your plan's automatic payments, so nothing was deleted. Please try again in a few minutes.");
-      }
-    }
+  // Every business that only this person uses goes with the account.
+  const own = u.role !== "client" ? [] : (await query(
+    `SELECT m.client_id AS id FROM client_members m WHERE m.user_id=$1
+       AND NOT EXISTS (SELECT 1 FROM client_members o WHERE o.client_id=m.client_id AND o.user_id<>$1)`, [u.id])).rows.map((r) => r.id as string);
+  try { for (const id of own) await stopAllForDeletion(id); }
+  catch (e) {
+    console.error("autopay stop before deletion", e);
+    throw new HttpError(502, "We couldn't stop your plan's automatic payments, so nothing was deleted. Please try again in a few minutes.");
   }
   const db = await pool.connect();
   try {
     await db.query("BEGIN");
-    if (u.role === "client") {
-      const others = await db.query("SELECT 1 FROM users WHERE client_id=$1 AND id<>$2 LIMIT 1", [u.client_id, u.id]);
-      if (others.rowCount) await db.query("DELETE FROM users WHERE id=$1", [u.id]);
-      else await db.query("DELETE FROM clients WHERE id=$1", [u.client_id]); // cascades to users and all business data
-    } else {
-      await db.query("DELETE FROM users WHERE id=$1", [u.id]);
-    }
+    await db.query("DELETE FROM clients WHERE id = ANY($1::uuid[])", [own]); // cascades to all business data
+    await db.query("DELETE FROM users WHERE id=$1", [u.id]);
     await db.query("COMMIT");
   } catch (e) { await db.query("ROLLBACK"); throw e; } finally { db.release(); }
   await audit(null, "account.deleted", "user", u.id, { role: u.role });
