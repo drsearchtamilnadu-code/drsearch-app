@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "expo-router";
+import * as Linking from "expo-linking";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { space, type, useTheme } from "../../lib/theme";
@@ -71,6 +72,8 @@ export default function Billing() {
         ) : null}
       </Card>
       {error ? <ErrorNotice text={error} /> : null}
+      {sub?.provider === "google_play" ? <Button title="Manage or cancel on Google Play" icon="logo-google-playstore" variant="secondary"
+        onPress={() => Linking.openURL("https://play.google.com/store/account/subscriptions?sku=drsearch_plan_999&package=in.drsearch.app")} /> : null}
       {canCancel && !asking ? <Button title="Cancel plan" variant="secondary" onPress={() => setAsking(true)} /> : null}
       {canCancel && asking ? (
         <Card>
