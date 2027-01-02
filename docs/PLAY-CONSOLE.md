@@ -12,7 +12,7 @@ The status column says **Proposed** until you tell me you've saved it in Console
 |---|---|---|
 | 1 | **Buy Claude credit**: console.anthropic.com → Settings → Billing → Buy credits. | AI posts, replies, services and customer review help fail with "no credit left" until you do. Reviewers will try "Write with AI". |
 | 2 | **Enable the two Google APIs** the Home dashboard uses: in Google Cloud project 1043352127809 → APIs & Services → Library, enable **Business Profile Performance API** and **Places API (New)**. Then add `GOOGLE_MAPS_API_KEY` on Render (drsearch-app → Environment). | Without them the dashboard cards say "Not available yet". That isn't a blocker, but it looks unfinished to reviewers. |
-| 3 | **Create the Google Play subscription**: Monetize → Products → Subscriptions → product ID `drsearch_plan_999` → base plan monthly ₹999, auto-renewing → offer for new customers: **₹5 for the first month** (introductory price, 1 billing period) → Activate. | The app offers Google Play next to Razorpay. Without the product, only Razorpay shows. |
+| 3 | **Create the Google Play subscription**: Monetize → Products → Subscriptions → product ID `drsearch_plan_999` → base plan monthly ₹999, auto-renewing → **add no offer** → Activate. | The app offers Google Play next to Razorpay. Without the product, only Razorpay shows. The app says the ₹5 first month is with Razorpay only, so a Play offer would contradict it. (The app would use the first offer it finds.) |
 | 4 | **Enrol in user choice billing (India)**: Play Console → Settings (developer account) → **Alternative billing** / user choice billing → enrol the app, accept the terms, choose India. | Required because the app sells its own digital subscription through Razorpay next to Google Play. Skipping it risks rejection under the Payments policy. |
 | 5 | **Create the reviewer account**: in the app, use the team login (admin) → Clients → add client, for example "Play Review Demo", with an email you own and a strong password. Staff-added clients don't have to pay. Then sign in as that client once and **connect a real Google Business Profile you manage** (for example DR.SEARCH's own). | Google's reviewers can't connect their own business, so the account must already show real reviews. Keep the password private; type it only into App access. |
 | 6 | **Send Claude the Play app-signing SHA-1** after the first upload: Protected with Play → Play Store protection → Manage Play app signing → App signing key certificate → SHA-1. | Google sign-in only works for Play-installed copies once that SHA-1 has its own Android OAuth client. Without it, "Sign in with Google" fails for everyone who installs from Play. |
@@ -65,7 +65,7 @@ DR.SEARCH AI helps local businesses in India look after their Google Business Pr
 
 GET STARTED IN MINUTES
 • Sign in with Google and add your mobile number.
-• Start with ₹5 for the first month, then ₹999 a month. Cancel any time in the app.
+• Start with ₹5 for the first month with Razorpay, then ₹999 a month. One plan covers one Business Profile. Cancel any time in the app.
 • Connect your Google Business Profile and choose the business you want to manage.
 
 REVIEWS AND AI REPLIES
@@ -105,7 +105,7 @@ Google and Google Business Profile are trademarks of Google LLC. This app is not
 | Phone screenshots (in this order) | `phone-screenshots/` (see the evidence log for the set that matches the launch build) | 1080 × 1920 (9:16), 24-bit RGB |
 | Tablet screenshots | Skip. Only phone is required. | |
 
-The screenshots are captures of the real app screens running with the built-in sample data, and each one shows a "Sample data" notice.
+The screenshots are captures of the real app screens (version 10) running with the built-in sample data. Most of them show a "Sample data" notice. In order: `1-home-dashboard`, `2-reviews`, `3-ai-post`, `4-services`, `5-choose-business`, `6-plan`, `7-sign-in`.
 
 **AI asset declaration** (if Console asks): the screenshots are ordinary captures of the app. The icon and feature graphic are built from your mascot artwork; if that artwork was made with an AI image tool, tick the AI label for graphics. The listing text was drafted with an AI assistant (Claude) and reviewed by you, so tick the text label if Console offers one.
 
@@ -129,7 +129,7 @@ The screenshots are captures of the real app screens running with the built-in s
 ```
 On the sign-in screen tap "DR.SEARCH AI team login" (small link under the Google button) and sign in with the email and password above. This business owner account is already paid for and connected to a real Google Business Profile, so no payment or Google account is needed.
 Main areas: Home (dashboard), Reviews (AI reply drafts; nothing is posted without approval), Posts > New post > Write with AI, Services, Get reviews (QR poster and review link), Profile > Your plan / Privacy policy / Delete account.
-New customers sign in with Google, add a mobile number and choose Razorpay or Google Play for the plan (₹5 the first month, then ₹999 a month).
+New customers sign in with Google, add a mobile number and choose Razorpay (₹5 the first month, then ₹999 a month) or Google Play (₹999 a month). Each further business needs its own plan.
 ```
 Check the full-access statement only after you've signed in with the reviewer account on the Play build yourself.
 
@@ -227,11 +227,11 @@ Release notes:
 ```
 <en-US>
 First release of DR.SEARCH AI.
-• Sign in with Google and start at ₹5 for the first month
+• Sign in with Google and start at ₹5 for the first month (Razorpay)
 • Review list with AI reply drafts you approve
 • Get reviews: QR poster and review link with AI writing help
 • AI post writer with scheduling, services and keyword suggestions
-• Dashboard for each business
+• Home dashboard for each business, and one plan per business
 </en-US>
 ```
 
@@ -252,5 +252,6 @@ DR.SEARCH sells the app's plan as a paid business service, so it's a **trader**.
 | 1 Jan 2027 | Live server | `GBP_MODE=live`, real Google OAuth client for drsearch-app, Razorpay live keys report OK |
 | 1 Jan 2027 | AI | Claude key and model accepted (`/health/ai`). Calls failed with "credit balance is too low" (owner item 1). |
 | 2 Jan 2027 | Public pages | /privacy, /terms, /delete-account updated for DR.SEARCH AI, Google sign-in, mobile number, Razorpay and Google Play, profile photos and statistics, and delete-by-typing-DELETE |
-| Pending | Launch AAB | Version code and commit added when the build with the last four changes finishes |
+| 2 Jan 2027 | Launch build | Version code 10 from main 68bb908 (PR 23: per-business plans, review times, business logo, Home dashboard) |
+| 2 Jan 2027 | Screenshots | 7 new captures of the version 10 screens, 1080 × 1920 RGB |
 | Pending | Play-signed install | After the internal testing release and the Play SHA-1 OAuth client |
