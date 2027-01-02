@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Only verified Google profiles
+
+- After connecting Google, the business list shows only profiles Google has verified and not paused. The server also refuses to connect or add an unverified one.
+- When no profile is verified, the app says why and opens Google Business Profile to finish the verification.
+- A profile already on a client's plan stays in the list even if Google pauses it later.
+
 ## Unreleased — One plan per Google profile, and a dashboard on Home
 
 - One plan covers one Google Business Profile. Choosing another adds it as a new business, and the plan screen opens for it (₹999 a month from the first day). Clients who already manage more than one keep them.

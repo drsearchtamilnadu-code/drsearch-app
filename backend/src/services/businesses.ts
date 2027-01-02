@@ -6,6 +6,7 @@ import { withGoogle } from "./googleAuth.js";
 import { stopAllForDeletion } from "./billing.js";
 
 export const ONE_PROFILE = "One plan covers one Google Business Profile. Add this one as a new business and start a plan for it.";
+export const NOT_VERIFIED = "Google has not verified this business yet, or has paused it. Finish the verification on Google, then try again.";
 const MAX_BUSINESSES = 50;
 
 /** Every business of this person, the open one first, with the Google profile and plan of each. */
@@ -43,8 +44,9 @@ export async function addBusiness(user: AuthUser, accountId: string, locationNam
   const account = (await query("SELECT * FROM google_accounts WHERE id=$1 AND client_id=$2 AND is_mock=$3", [accountId, from, getProvider().mode === "mock"])).rows[0];
   if (!account) throw new HttpError(404, "Google account not found. Please connect Google again.");
   // Read from Google, never from the app, so nobody can add a profile they don't manage.
-  const l = (await withGoogle<any[]>(account.id, (t) => getProvider().listLocations(t, account.google_account_name))).find((x) => x.name === locationName);
+  const l = (await withGoogle(account.id, (t) => getProvider().listLocations(t, account.google_account_name))).find((x) => x.name === locationName);
   if (!l) throw new HttpError(400, "This business is not available on your connected Google account");
+  if (!l.verified) throw new HttpError(409, NOT_VERIFIED);
 
   const db = await pool.connect();
   try {

@@ -21,7 +21,7 @@ const jwt = (await import("jsonwebtoken")).default;
 /** Fake live Google: every behaviour is controlled per test. */
 const g = {
   refreshCalls: 0, revoked: [] as string[], refreshFails: null as null | GoogleApiError,
-  listFails: [] as GoogleApiError[], exchangeFails: null as null | GoogleApiError, reviews: [] as any[], locations: [{ name: "locations/1", title: "Real Clinic" }, { name: "locations/2", title: "Branch" }],
+  listFails: [] as GoogleApiError[], exchangeFails: null as null | GoogleApiError, reviews: [] as any[], locations: [{ name: "locations/1", title: "Real Clinic", verified: true }, { name: "locations/2", title: "Branch", verified: true }] as any[],
 };
 setProviderForTests({
   mode: "live",
@@ -125,6 +125,41 @@ test("client can only select locations Google lists for them", async () => {
   assert.equal(r.body.managed, 1);
   const rows = (await query("SELECT google_location_name, is_managed FROM business_locations ORDER BY 1")).rows;
   assert.deepEqual(rows, [{ google_location_name: "locations/1", is_managed: true }, { google_location_name: "locations/2", is_managed: false }]);
+});
+
+test("only verified profiles are listed or can be chosen; one already on the plan stays", async () => {
+  const h = { Authorization: `Bearer ${token}` }, before = g.locations;
+  const list = async () => (await request(app).get("/google/available-locations").set(h).expect(200)).body[0];
+  try {
+    g.locations = [before[0], before[1], { name: "locations/3", title: "Not verified", verified: false }];
+    let r = await list();
+    assert.deepEqual([r.locations.map((l: any) => l.name), r.hidden], [["locations/1", "locations/2"], 1]);
+    await request(app).put("/google/locations").set(h).send({ selected: ["locations/1"] }).expect(200);
+    assert.equal((await query("SELECT 1 FROM business_locations WHERE google_location_name='locations/3'")).rowCount, 0);
+    assert.match((await request(app).post("/businesses").set(h).send({ accountId, locationName: "locations/3" }).expect(409)).body.error, /not verified/);
+
+    g.locations = before.map((l) => ({ ...l, verified: false })); // Google pauses both later
+    r = await list();
+    assert.deepEqual([r.locations.map((l: any) => [l.name, l.state]), r.hidden], [[["locations/1", "selected"]], 1]);
+    await request(app).put("/google/locations").set(h).send({ selected: ["locations/1"] }).expect(200);
+
+    await query("UPDATE business_locations SET is_managed=false"); await query("DELETE FROM plan_profiles"); // as for a new client
+    r = await list();
+    assert.deepEqual([r.locations, r.hidden], [[], 2]);
+    assert.match((await request(app).put("/google/locations").set(h).send({ selected: ["locations/1"] }).expect(409)).body.error, /not verified/);
+  } finally { g.locations = before; }
+  await request(app).put("/google/locations").set(h).send({ selected: ["locations/1"] }).expect(200);
+});
+
+test("live provider reads Google's own verified state", async () => {
+  const { GoogleProvider } = await import("../src/google/googleProvider.js");
+  const real = globalThis.fetch; let url = "";
+  globalThis.fetch = (async (u: string) => { url = String(u); return new Response(JSON.stringify({ locations: [
+    { name: "locations/1", title: "A", metadata: { hasVoiceOfMerchant: true } }, { name: "locations/2", title: "B", metadata: { placeId: "p" } }, { name: "locations/3", title: "C" }] })); }) as any;
+  try {
+    assert.deepEqual((await new GoogleProvider().listLocations("t", "accounts/9")).map((l) => l.verified), [true, false, false]);
+    assert.match(url, /readMask=[^&]*metadata/);
+  } finally { globalThis.fetch = real; }
 });
 
 test("a reply written on Google is picked up at the next sync", async () => {

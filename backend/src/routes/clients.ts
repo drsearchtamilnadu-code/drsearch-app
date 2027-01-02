@@ -17,7 +17,7 @@ import { paymentsEnabled } from "../services/razorpay.js";
 import { canHaveIntro } from "../services/pricing.js";
 import type { AiClient } from "../ai/reviewReply.js";
 import { requirePlan } from "../services/signup.js";
-import { ONE_PROFILE, planProfiles, profilesElsewhere } from "../services/businesses.js";
+import { NOT_VERIFIED, ONE_PROFILE, planProfiles, profilesElsewhere } from "../services/businesses.js";
 import { clientInsights } from "../services/insights.js";
 import type { RankApi } from "../google/ranking.js";
 
@@ -136,6 +136,7 @@ export function clientsRouter(ai: AiClient, ranks?: RankApi) {
   /**
    * Locations Google says this client can manage. `state`: selected = connected now, covered = on this plan but off,
    * free = can be chosen for this plan, other = in another of their businesses, needs_plan = needs a plan of its own.
+   * Profiles Google has not verified are left out and only counted in `hidden`. One already in use stays, so a pause by Google can't make it vanish.
    */
   r.get("/google/available-locations", requireRole("client"), async (req, res) => {
     const cid = req.user!.clientId!;
@@ -146,8 +147,9 @@ export function clientsRouter(ai: AiClient, ranks?: RankApi) {
     const out = [];
     for (const a of accounts) {
       const locs = await withGoogle(a.id, (t) => getProvider().listLocations(t, a.google_account_name));
-      out.push({ accountId: a.id, accountName: a.display_name, isMock: a.is_mock,
-        locations: locs.map((l) => ({ ...l, selected: managed.has(l.name), state: state(l.name), businessId: elsewhere.get(l.name) ?? null })) });
+      const shown = locs.filter((l) => l.verified || managed.has(l.name) || covered.has(l.name) || elsewhere.has(l.name));
+      out.push({ accountId: a.id, accountName: a.display_name, isMock: a.is_mock, hidden: locs.length - shown.length,
+        locations: shown.map((l) => ({ ...l, selected: managed.has(l.name), state: state(l.name), businessId: elsewhere.get(l.name) ?? null })) });
     }
     res.json(out);
   });
@@ -171,7 +173,9 @@ export function clientsRouter(ai: AiClient, ranks?: RankApi) {
       const covered = await planProfiles(cid), elsewhere = await profilesElsewhere(req.user!);
       if ([...want].some((n) => elsewhere.has(n))) throw new HttpError(409, "This business is already in your list. Switch to it from the top of the app.");
       if (covered.size ? [...want].some((n) => !covered.has(n)) : want.size > 1) throw new HttpError(409, ONE_PROFILE);
-      for (const { a, l } of found)
+      const usable = found.filter((f) => f.l.verified || covered.has(f.l.name));
+      if ([...want].some((n) => !usable.some((f) => f.l.name === n))) throw new HttpError(409, NOT_VERIFIED);
+      for (const { a, l } of usable)
         await db.query(
           `INSERT INTO business_locations(client_id, google_account_id, google_location_name, title, category, address, is_mock, is_managed, locality)
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)

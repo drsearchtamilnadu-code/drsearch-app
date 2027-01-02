@@ -217,7 +217,7 @@ export async function demoApi(method: string, path: string, body: any): Promise<
   if (path === "/google/available-locations") {
     if (!connected.has(cid)) return [];
     const managed = locations.filter((l) => l.client_id === cid && l.is_managed).map((l) => l.google_location_name);
-    return [{ accountId: `g-${cid}`, accountName: "Sample Google account", isMock: true,
+    return [{ accountId: `g-${cid}`, accountName: "Sample Google account", isMock: true, hidden: 0,
       locations: available["c-smile"].map((l) => {
         const other = mine.find((m) => m !== cid && profileOf[m] === l.name);
         return { ...l, selected: managed.includes(l.name), businessId: other ?? null,
