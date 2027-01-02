@@ -9,6 +9,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { AppState } from "react-native";
 import { AuthProvider } from "../lib/auth";
+import { BusinessProvider } from "../lib/business";
 import { PushRegistration } from "../components/PushHandler";
 import { warmUp } from "../lib/api";
 import { FONT } from "../lib/theme";
@@ -28,9 +29,11 @@ export default function RootLayout() {
   if (!fonts && !fontError) return null;
   return (
     <AuthProvider>
-      <PushRegistration />
-      <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false }} />
+      <BusinessProvider>
+        <PushRegistration />
+        <StatusBar style="auto" />
+        <Stack screenOptions={{ headerShown: false }} />
+      </BusinessProvider>
     </AuthProvider>
   );
 }

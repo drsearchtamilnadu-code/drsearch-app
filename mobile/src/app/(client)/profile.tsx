@@ -22,6 +22,7 @@ export default function Profile() {
       <FadeIn delay={100} style={{ gap: space.md }}>
       <SectionHeader title="Business" />
       <MenuGroup>
+        <MenuRow icon="business-outline" label="Your businesses" note="Switch, add or remove a business" onPress={() => router.push("/businesses")} />
         <MenuRow icon="storefront-outline" label="Business information" note="Name, phone, website, description" onPress={() => router.push("/business")} />
         <MenuRow icon="link-outline" label="Google connection" note="Account and locations" onPress={() => router.push("/google")} />
         <MenuRow icon="flash-outline" label="Reply automation" note="When and how AI replies" onPress={() => router.push("/automation")} />

@@ -38,7 +38,7 @@ export function pushRouter(push: PushApi) {
   r.get("/notifications", requireAuth, requireRole("client"), async (req, res) => {
     const { rows } = await query(
       `SELECT n.id, n.title, n.body, n.created_at FROM notifications n JOIN users u ON u.id=$1
-       WHERE n.organization_id=u.organization_id AND (n.client_id=u.client_id OR (n.client_id IS NULL AND n.created_at >= u.created_at))
+       WHERE n.organization_id=u.organization_id AND (n.client_id IN (SELECT client_id FROM client_members WHERE user_id=u.id) OR (n.client_id IS NULL AND n.created_at >= u.created_at))
        ORDER BY n.created_at DESC LIMIT 50`, [req.user!.id]);
     res.json(rows);
   });
@@ -46,8 +46,8 @@ export function pushRouter(push: PushApi) {
   r.get("/admin/notifications", requireAuth, requireRole("super_admin"), async (req, res) => {
     const org = req.user!.organizationId;
     const phones = await query(
-      `SELECT u.client_id, count(*)::int AS phones FROM push_devices d JOIN users u ON u.id=d.user_id
-       WHERE u.organization_id=$1 AND u.role='client' AND u.status='active' GROUP BY u.client_id`, [org]);
+      `SELECT m.client_id, count(*)::int AS phones FROM push_devices d JOIN users u ON u.id=d.user_id JOIN client_members m ON m.user_id=u.id
+       WHERE u.organization_id=$1 AND u.role='client' AND u.status='active' GROUP BY m.client_id`, [org]);
     const sent = await query(
       `SELECT n.id, n.title, n.body, n.devices, n.sent, n.failed, n.error, n.created_at, n.client_id, c.business_name
        FROM notifications n LEFT JOIN clients c ON c.id=n.client_id

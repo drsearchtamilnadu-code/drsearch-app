@@ -1,11 +1,18 @@
 import { config } from "../config.js";
-import { GBP_SCOPE, GoogleApiError, type GbpPostInput, type GbpProvider, type GbpReview, type GbpService, type GbpServiceSection } from "./provider.js";
+import { GBP_SCOPE, GoogleApiError, type GbpDailyMetrics, type GbpPhotos, type GbpPlace, type GbpPostInput, type GbpProvider, type GbpReview, type GbpService, type GbpServiceSection } from "./provider.js";
 
 // Official endpoints (checked 2026-12-16). Reviews use v4.9, which Google says remains available with no
 // deprecation announced; a v1alpha Reviews API exists (PATCH locations/*/reviews/*/reply) for a later migration.
 const ACCOUNTS = "https://mybusinessaccountmanagement.googleapis.com/v1/accounts";
 const INFO = "https://mybusinessbusinessinformation.googleapis.com/v1";
 const V4 = "https://mybusiness.googleapis.com/v4";
+const PERFORMANCE = "https://businessprofileperformance.googleapis.com/v1";
+/** Google counts a person once a day on each of these four, so their sum is "times shown" per device and place. */
+const METRICS: Record<string, "impressions" | "calls" | "directions" | "websiteClicks"> = {
+  BUSINESS_IMPRESSIONS_DESKTOP_MAPS: "impressions", BUSINESS_IMPRESSIONS_DESKTOP_SEARCH: "impressions",
+  BUSINESS_IMPRESSIONS_MOBILE_MAPS: "impressions", BUSINESS_IMPRESSIONS_MOBILE_SEARCH: "impressions",
+  CALL_CLICKS: "calls", BUSINESS_DIRECTION_REQUESTS: "directions", WEBSITE_CLICKS: "websiteClicks",
+};
 
 export { GoogleApiError };
 
@@ -76,7 +83,7 @@ export class GoogleProvider implements GbpProvider {
   async listLocations(token: string, accountName: string) {
     return (await listAll(`${INFO}/${accountName}/locations?readMask=name,title,categories,storefrontAddress&pageSize=100`, token, "locations", 10)).map((l: any) => ({
       name: l.name, title: l.title, category: l.categories?.primaryCategory?.displayName,
-      address: l.storefrontAddress?.addressLines?.join(", "),
+      address: l.storefrontAddress?.addressLines?.join(", "), locality: l.storefrontAddress?.locality,
     }));
   }
 
@@ -122,6 +129,41 @@ export class GoogleProvider implements GbpProvider {
 
   async getReviewUrl(token: string, locationName: string): Promise<string | null> {
     return (await call(`${INFO}/${locationName}?readMask=metadata`, token)).metadata?.newReviewUri ?? null;
+  }
+
+  async getDailyMetrics(token: string, locationName: string, from: string, to: string): Promise<GbpDailyMetrics[]> {
+    const q = new URLSearchParams(Object.keys(METRICS).map((m) => ["dailyMetrics", m]));
+    for (const [name, value] of [["start_date", from], ["end_date", to]] as const) {
+      const [y, m, d] = value.split("-").map(Number);
+      q.set(`dailyRange.${name}.year`, String(y)); q.set(`dailyRange.${name}.month`, String(m)); q.set(`dailyRange.${name}.day`, String(d));
+    }
+    const j = await call(`${PERFORMANCE}/${locationName}:fetchMultiDailyMetricsTimeSeries?${q}`, token);
+    const days = new Map<string, GbpDailyMetrics>();
+    for (const series of (j.multiDailyMetricTimeSeries ?? []).flatMap((x: any) => x.dailyMetricTimeSeries ?? [])) {
+      const field = METRICS[series.dailyMetric];
+      if (!field) continue;
+      for (const v of series.timeSeries?.datedValues ?? []) {
+        const day = `${v.date.year}-${String(v.date.month).padStart(2, "0")}-${String(v.date.day).padStart(2, "0")}`;
+        const row = days.get(day) ?? { day, impressions: 0, calls: 0, directions: 0, websiteClicks: 0 };
+        row[field] += Number(v.value ?? 0); // Google leaves the value out when it is zero
+        days.set(day, row);
+      }
+    }
+    return [...days.values()];
+  }
+
+  async getPhotos(token: string, accountName: string, locationName: string): Promise<GbpPhotos> {
+    const items = await listAll(`${V4}/${accountName}/${locationName}/media?pageSize=100`, token, "mediaItems", 3);
+    const url = (...categories: string[]) => {
+      const m = items.find((x) => x.mediaFormat !== "VIDEO" && categories.includes(x.locationAssociation?.category));
+      return m?.googleUrl ?? m?.thumbnailUrl;
+    };
+    return { logoUrl: url("PROFILE", "LOGO"), coverUrl: url("COVER") };
+  }
+
+  async getPlace(token: string, locationName: string): Promise<GbpPlace> {
+    const l = await call(`${INFO}/${locationName}?readMask=metadata,latlng,storefrontAddress`, token);
+    return { placeId: l.metadata?.placeId, latitude: l.latlng?.latitude, longitude: l.latlng?.longitude, locality: l.storefrontAddress?.locality };
   }
 
   async updateServices(token: string, locationName: string, services: GbpService[]) {

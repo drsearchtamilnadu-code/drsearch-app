@@ -1,74 +1,112 @@
-import { useCallback, useEffect, useState } from "react";
-import { Alert, RefreshControl, ScrollView, Switch, Text, View } from "react-native";
-import { router } from "expo-router";
+import { useCallback, useState } from "react";
+import { RefreshControl, ScrollView, Switch, Text, View } from "react-native";
+import { router, useFocusEffect } from "expo-router";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
-import { space, type, useTheme } from "../../lib/theme";
-import { Button, Card, Empty, ErrorNotice, MockBanner } from "../../components/ui";
+import { useBusinesses } from "../../lib/business";
+import { connectAndChooseBusiness } from "../../lib/google";
+import { rupees, usePlanPrice } from "../../lib/price";
+import { radius, space, type, useTheme } from "../../lib/theme";
+import { Badge, Button, Card, Empty, ErrorNotice, MockBanner } from "../../components/ui";
+import { Sheet } from "../../components/BusinessBar";
 
-interface Group { accountId: string; accountName: string; isMock: boolean; locations: { name: string; title: string; category?: string; address?: string; selected: boolean }[] }
+type State = "selected" | "covered" | "free" | "other" | "needs_plan";
+interface Loc { name: string; title: string; category?: string; address?: string; selected: boolean; state: State; businessId: string | null }
+interface Group { accountId: string; accountName: string; isMock: boolean; locations: Loc[] }
 
+/** Choose the Google profile for this plan. Any further profile is added as a business with its own plan. */
 export default function PickLocations() {
   const t = useTheme();
-  const { user } = useAuth();
+  const { user, refresh } = useAuth();
+  const { reload, switchTo } = useBusinesses();
+  const price = usePlanPrice(true);
   const [groups, setGroups] = useState<Group[]>([]);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [asking, setAsking] = useState<{ group: Group; loc: Loc } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
-    try {
-      const g = await api<Group[]>("/google/available-locations");
-      setGroups(g);
-      setSelected(new Set(g.flatMap((x) => x.locations.filter((l) => l.selected).map((l) => l.name))));
-      setError(null);
-    } catch (e: any) { setError(e.message); } finally { setLoading(false); }
+    try { setGroups(await api<Group[]>("/google/available-locations")); setLoaded(true); setError(null); }
+    catch (e: any) { setError(e.message); } finally { setLoading(false); }
   }, []);
-  useEffect(() => { load(); }, [load]);
+  useFocusEffect(useCallback(() => { load(); }, [load])); // the screen stays alive in the tabs, so read again on each visit
 
-  function toggle(name: string, on: boolean) {
-    const next = new Set(selected);
-    on ? next.add(name) : next.delete(name);
-    setSelected(next);
-  }
+  const all = groups.flatMap((g) => g.locations);
+  const chosen = all.filter((l) => l.state === "selected").map((l) => l.name);
+  // Only clients from before the one-profile rule can have more than one on a plan. They switch each on or off.
+  const several = all.filter((l) => l.state === "selected" || l.state === "covered").length > 1;
+  const first = !all.some((l) => l.state === "selected" || l.state === "covered" || l.state === "needs_plan");
 
-  async function save() {
-    setSaving(true);
-    try {
-      await api("/google/locations", { method: "PUT", body: { selected: [...selected] } });
-      const locs = await api<any[]>(`/clients/${user!.clientId}/locations`);
-      for (const l of locs.filter((x) => x.is_managed)) await api(`/locations/${l.id}/sync-reviews`, { method: "POST" }).catch(() => {});
-      router.replace("/home");
-    } catch (e: any) { Alert.alert("Could not save", e.message); } finally { setSaving(false); }
+  async function run(work: () => Promise<void>) {
+    setSaving(true); setError(null); setAsking(null);
+    try { await work(); } catch (e: any) { setError(e.message); } finally { setSaving(false); }
   }
+  const select = (names: string[], leave: boolean) => run(async () => {
+    await api("/google/locations", { method: "PUT", body: { selected: names } });
+    const locs = await api<any[]>(`/clients/${user!.clientId}/locations`);
+    for (const l of locs.filter((x) => x.is_managed)) await api(`/locations/${l.id}/sync-reviews`, { method: "POST" }).catch(() => {});
+    await reload();
+    if (leave) router.replace("/home"); else await load();
+  });
+  const add = (group: Group, l: Loc) => run(async () => {
+    await api("/businesses", { method: "POST", body: { accountId: group.accountId, locationName: l.name } });
+    await refresh(); // the new business is open now and has no plan, so the plan screen comes next
+    router.replace("/onboarding/plan");
+  });
+  const openOther = (id: string) => run(async () => { await switchTo(id); router.replace("/home"); });
+
+  const action = (group: Group, l: Loc) => {
+    if (l.state === "selected" && !several) return <Badge label="Connected" tone="success" center />;
+    if (several && (l.state === "selected" || l.state === "covered"))
+      return <Switch value={l.state === "selected"} disabled={saving} onValueChange={(on) => select(on ? [...chosen, l.name] : chosen.filter((n) => n !== l.name), false)}
+        trackColor={{ true: t.primary, false: t.border }} thumbColor={t.white} accessibilityLabel={`Manage ${l.title}`} />;
+    if (l.state === "other") return <Button compact title="Open" variant="secondary" disabled={saving} onPress={() => openOther(l.businessId!)} />;
+    return <Button compact title={l.state === "needs_plan" ? "Add" : "Choose"} variant="secondary" disabled={saving} onPress={() => setAsking({ group, loc: l })} />;
+  };
+  const extra = asking?.loc.state === "needs_plan";
 
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: space.lg, paddingTop: space.xs, gap: space.md }}
-      refreshControl={<RefreshControl refreshing={loading} onRefresh={load} colors={[t.primary]} />}>
+      refreshControl={<RefreshControl refreshing={loading || saving} onRefresh={load} colors={[t.primary]} />}>
       {groups.some((g) => g.isMock) ? <MockBanner /> : null}
       {error ? <ErrorNotice text={error} /> : null}
-      <Text style={[type.body, { color: t.muted }]}>Turn on the business you want DR.SEARCH AI to manage. We only read reviews and post for the ones you turn on.</Text>
-      {!loading && groups.length === 0 && !error ? <Empty title="No connected Google accounts" hint="Connect Google from the Home tab first." /> : null}
+      <Text style={[type.body, { color: t.muted }]}>{first ? "Choose the business for your plan. One plan covers one Google Business Profile."
+        : "One plan covers one Google Business Profile. Add another business to start a plan for it."}</Text>
+      {loaded && groups.length === 0 ? <Empty title="No connected Google accounts" hint="Connect the Google account that manages your business." /> : null}
       {groups.map((g) => (
         <Card key={g.accountId}>
           <Text style={[type.label, { color: t.muted, marginBottom: space.sm }]}>{g.accountName}</Text>
           {g.locations.length === 0 ? <Text style={[type.body, { color: t.muted }]}>This Google account has no business locations.</Text> : null}
           {g.locations.map((l, i) => (
-            <View key={l.name} style={{ flexDirection: "row", alignItems: "center", paddingVertical: space.md,
-              borderTopWidth: i ? 1 : 0, borderTopColor: t.border }}>
-              <View style={{ flex: 1, paddingRight: space.md }}>
+            <View key={l.name} style={{ flexDirection: "row", alignItems: "center", paddingVertical: space.md, gap: space.md, borderTopWidth: i ? 1 : 0, borderTopColor: t.border }}>
+              <View style={{ flex: 1 }}>
                 <Text style={[type.heading, { color: t.text }]}>{l.title}</Text>
                 {l.address || l.category ? <Text style={[type.caption, { color: t.muted, marginTop: space.xs }]}>{[l.category, l.address].filter(Boolean).join(", ")}</Text> : null}
               </View>
-              <Switch value={selected.has(l.name)} onValueChange={(on) => toggle(l.name, on)}
-                trackColor={{ true: t.primary, false: t.border }} thumbColor={t.white} accessibilityLabel={`Manage ${l.title}`} />
+              {action(g, l)}
             </View>
           ))}
         </Card>
       ))}
-      {groups.length ? <Button title={saving ? "Saving…" : `Save ${selected.size} location${selected.size === 1 ? "" : "s"}`} onPress={save} disabled={saving} /> : null}
+      {loaded ? <Button title={groups.length ? "Use another Google account" : "Connect Google"} icon="logo-google" variant={groups.length ? "secondary" : "primary"} disabled={saving}
+        onPress={async () => { await connectAndChooseBusiness(); await load(); }} /> : null}
+
+      <Sheet open={!!asking} onClose={() => setAsking(null)} title={extra ? "Add this business?" : "Connect this business?"}>
+        {asking ? (
+          <View style={{ padding: space.lg, borderRadius: radius.lg, backgroundColor: t.subtle }}>
+            <Text style={[type.heading, { color: t.text }]}>{asking.loc.title}</Text>
+            <Text style={[type.caption, { color: t.muted, marginTop: 2 }]}>{[asking.loc.category, asking.loc.address].filter(Boolean).join(", ")}</Text>
+          </View>
+        ) : null}
+        <Text style={[type.body, { color: t.muted }]}>{extra
+          ? `Your current plan is for another business, so this one needs its own plan${price ? `: ${rupees(price.monthly)} a month` : ""}. You choose the plan on the next screen.`
+          : "Your plan will be for this business. You can't move the plan to another business later."}</Text>
+        <Button title={extra ? "Continue to plan" : "Connect"} onPress={() => (extra ? add(asking!.group, asking!.loc) : select([asking!.loc.name], true))} />
+        <Button title="Choose another" variant="ghost" onPress={() => setAsking(null)} />
+      </Sheet>
     </ScrollView>
   );
 }

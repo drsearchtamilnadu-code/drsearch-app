@@ -4,7 +4,11 @@
  * GoogleProvider uses official endpoints only: no scraping, no browser automation.
  */
 export interface GbpAccount { name: string; displayName: string }
-export interface GbpLocation { name: string; title: string; category?: string; address?: string }
+export interface GbpLocation { name: string; title: string; category?: string; address?: string; locality?: string }
+/** One day of Business Profile performance. `day` is YYYY-MM-DD. */
+export interface GbpDailyMetrics { day: string; impressions: number; calls: number; directions: number; websiteClicks: number }
+export interface GbpPhotos { logoUrl?: string; coverUrl?: string }
+export interface GbpPlace { placeId?: string; latitude?: number; longitude?: number; locality?: string }
 export interface GbpReview {
   name: string; reviewerName?: string; starRating: 1 | 2 | 3 | 4 | 5;
   comment?: string; createTime: string; replyComment?: string;
@@ -45,6 +49,11 @@ export interface GbpProvider {
   updateServices(accessToken: string, locationName: string, services: GbpService[]): Promise<void>;
   /** Google's own "write a review" link for the location, or null when Google gives none. */
   getReviewUrl(accessToken: string, locationName: string): Promise<string | null>;
+  /** Daily impressions, calls, direction requests and website clicks. Google reports them a few days late. */
+  getDailyMetrics(accessToken: string, locationName: string, from: string, to: string): Promise<GbpDailyMetrics[]>;
+  /** The profile's own logo and cover photo. */
+  getPhotos(accessToken: string, accountName: string, locationName: string): Promise<GbpPhotos>;
+  getPlace(accessToken: string, locationName: string): Promise<GbpPlace>;
 }
 
 export const GBP_SCOPE = "https://www.googleapis.com/auth/business.manage";

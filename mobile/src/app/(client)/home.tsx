@@ -1,20 +1,22 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect, type Href } from "expo-router";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
+import { useBusinesses } from "../../lib/business";
 import { connectAndChooseBusiness } from "../../lib/google";
 import { palette, radius, space, type, useTheme } from "../../lib/theme";
 import { planBadge } from "../../lib/plan";
-import { Button, Card, Chips, MenuGroup, MenuRow, MockBanner, SectionHeader, Segmented, Stars, StatRow, type IconName, StatusBarShield } from "../../components/ui";
-import { SpringPressable, useCountUp } from "../../lib/motion";
+import { Button, Card, Chips, MenuGroup, MenuRow, MockBanner, SectionHeader, Segmented, StatRow, type IconName, StatusBarShield } from "../../components/ui";
+import { SpringPressable } from "../../lib/motion";
 import { AllowNotificationsCard } from "../../components/AllowNotifications";
+import { BusinessBar } from "../../components/BusinessBar";
+import { Dashboard, type Insights } from "../../components/Dashboard";
 import { ShopHeader } from "../../components/ShopHeader";
 import { WhatsAppCard } from "../../components/WhatsApp";
 
 const RANGES = [["7", "7 days"], ["30", "30 days"], ["90", "90 days"]] as const;
-const greeting = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
 const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 
 export default function Home() {
@@ -24,27 +26,38 @@ export default function Home() {
   const [days, setDays] = useState<"7" | "30" | "90">("30");
   const [loc, setLoc] = useState("all");
   const [d, setD] = useState<any>(null);
-  const [biz, setBiz] = useState<any>(null);
+  const [insights, setInsights] = useState<Insights | null>(null);
+  const [insightsFailed, setInsightsFailed] = useState(false);
+  const latest = useRef("");
+  const { reload } = useBusinesses();
   const [locations, setLocations] = useState<any[] | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
+    const qs = `?days=${days}${loc !== "all" ? `&location=${loc}` : ""}`;
+    latest.current = qs;
     setRefreshing(true);
+    // Google's numbers can take a few seconds, so the rest of the screen doesn't wait for them.
+    api<Insights>(`/clients/${cid}/insights${qs}`).then(async (r) => {
+      if (latest.current !== qs) return;
+      setInsights(r); setInsightsFailed(false);
+      await reload(); // a logo or cover photo may have arrived
+      if (r.first_reviews_read) { const dash = await api(`/clients/${cid}/dashboard${qs}`); if (latest.current === qs) setD(dash); }
+    }).catch(() => { if (latest.current === qs) { setInsights(null); setInsightsFailed(true); } });
     try {
-      const qs = `?days=${days}${loc !== "all" ? `&location=${loc}` : ""}`;
-      const [dash, locs, b] = await Promise.all([api(`/clients/${cid}/dashboard${qs}`), api<any[]>(`/clients/${cid}/locations`), api(`/clients/${cid}/business`)]);
-      setD(dash); setLocations(locs.filter((l) => l.is_managed)); setBiz(b);
+      const dashboard = () => api(`/clients/${cid}/dashboard${qs}`);
+      const [dash, locs] = await Promise.all([dashboard(), api<any[]>(`/clients/${cid}/locations`)]);
+      if (latest.current !== qs) return; // another period was chosen meanwhile
+      setD(dash); setLocations(locs.filter((l) => l.is_managed));
     } catch (e: any) { Alert.alert("Could not load", e.message); }
     finally { setRefreshing(false); }
-  }, [cid, days, loc]);
+  }, [cid, days, loc, reload]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   async function connect() {
     await connectAndChooseBusiness();
   }
 
-  const avg = d?.average_rating ? Number(d.average_rating) : 0;
-  const avgShown = useCountUp(avg ? avg.toFixed(1) : null, 900);
   const connected = !!locations?.length;
   const unanswered = d?.new_reviews ?? 0, low = d?.negative ?? 0, waiting = d?.awaiting_approval ?? 0;
   const todo = [
@@ -71,11 +84,7 @@ export default function Home() {
     <StatusBarShield color={palette.royal} />
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: space.xxl }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} colors={[t.primary]} />}>
-      <ShopHeader title={biz?.business_name ?? " "} subtitle={greeting()} right={
-        <Pressable onPress={() => router.push("/notifications")} accessibilityRole="button" accessibilityLabel="Notifications" hitSlop={6}
-          style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF1F", alignItems: "center", justifyContent: "center" }}>
-          <Ionicons name="notifications-outline" size={22} color={t.white} />
-        </Pressable>} />
+      <ShopHeader lead={<BusinessBar dark />} />
 
       <View style={{ paddingHorizontal: space.lg, paddingTop: space.lg, gap: space.lg }}>
         {locations && !connected ? (
@@ -85,16 +94,12 @@ export default function Home() {
             <Button title="Connect Google" icon="link-outline" onPress={connect} />
           </View>
         ) : null}
-        {connected ? (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: space.lg }} accessible
-            accessibilityLabel={avg ? `Average rating ${avg.toFixed(1)} out of 5, from ${many(d?.total_reviews ?? 0, "review", "reviews")}` : "No rating yet"}>
-            <Text style={{ fontFamily: type.display.fontFamily, fontSize: 68, lineHeight: 76, fontWeight: "700", letterSpacing: -2, color: t.text }}>{avgShown}</Text>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Stars n={Math.round(avg)} size={24} showNumber={false} />
-              <Text style={[type.body, { color: t.muted }]}>{avg ? `Average of ${many(d?.total_reviews ?? 0, "review", "reviews")}` : "No reviews yet"}</Text>
-            </View>
-          </View>
-        ) : null}
+        {connected ? (<>
+          <SectionHeader title="Dashboard" />
+          <Segmented options={RANGES} value={days} onChange={(v) => { setDays(v); setInsights(null); }} />
+          {locations!.length > 1 ? <Chips options={[["all", "All locations"], ...locations!.map((l) => [l.id, l.title] as const)]} value={loc} onChange={(v) => { setLoc(v); setInsights(null); }} /> : null}
+          <Dashboard data={insights} failed={insightsFailed} summary={d} />
+        </>) : null}
 
         {d?.includes_mock_data || locations?.some((l) => l.is_mock) ? <MockBanner /> : null}
         <AllowNotificationsCard dismissible />
@@ -118,11 +123,8 @@ export default function Home() {
         </MenuGroup>
 
         {connected ? (<>
-          <SectionHeader title="Your results" />
-          <Segmented options={RANGES} value={days} onChange={setDays} />
-          {locations!.length > 1 ? <Chips options={[["all", "All locations"], ...locations!.map((l) => [l.id, l.title] as const)]} value={loc} onChange={setLoc} /> : null}
+          <SectionHeader title={`Your work in the last ${days} days`} />
           <Card style={{ paddingVertical: space.xs }}>
-            <StatRow icon="star-outline" label="New reviews" value={d?.reviews_in_period} />
             <StatRow icon="sparkles-outline" label="AI replies" value={d?.ai_replies} />
             <StatRow icon="megaphone-outline" label="Published posts" value={d?.published_posts} />
             <StatRow icon="time-outline" label="Scheduled posts" value={d?.scheduled_posts} last />

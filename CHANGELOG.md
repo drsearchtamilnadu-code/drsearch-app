@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — One plan per Google profile, and a dashboard on Home
+
+- One plan covers one Google Business Profile. Choosing another adds it as a new business, and the plan screen opens for it (₹999 a month from the first day). Clients who already manage more than one keep them.
+- The open business is at the top of the main screens with its Google logo or cover photo. Tap it to switch, add or remove a business.
+- Home starts with a dashboard: impressions and calls from Google, reviews, and ranking for the chosen keywords. A number Google doesn't give is never guessed.
+- Reviews show how long ago they were written, with the date and time.
+
 ## Unreleased — ₹5 for the first month, then ₹999 a month
 
 - New clients pay ₹5 for the first month. From the second month Razorpay takes ₹999 every month until they cancel. Once per business, with Razorpay only.

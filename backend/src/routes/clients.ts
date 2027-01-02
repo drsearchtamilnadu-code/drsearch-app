@@ -1,14 +1,14 @@
 import { Router } from "express";
 import { z } from "zod";
 import jwt from "jsonwebtoken";
-import { query } from "../db.js";
+import { pool, query } from "../db.js";
 import { requireAuth, requireRole } from "../auth/auth.js";
 import { accessibleClientIds, assertClientAccess, clientIdForLocation, clientIdForReview } from "../auth/access.js";
 import { getProvider } from "../google/index.js";
 import { config } from "../config.js";
 import { decrypt } from "../lib/crypto.js";
 import { saveTokens, withGoogle } from "../services/googleAuth.js";
-import { GoogleApiError, type GbpTokens } from "../google/provider.js";
+import { GoogleApiError, type GbpLocation, type GbpTokens } from "../google/provider.js";
 import { audit } from "../lib/audit.js";
 import { HttpError } from "../lib/http.js";
 import { draftReply, getSettings, publishReply, syncLocationReviews } from "../services/reviews.js";
@@ -17,8 +17,11 @@ import { paymentsEnabled } from "../services/razorpay.js";
 import { canHaveIntro } from "../services/pricing.js";
 import type { AiClient } from "../ai/reviewReply.js";
 import { requirePlan } from "../services/signup.js";
+import { ONE_PROFILE, planProfiles, profilesElsewhere } from "../services/businesses.js";
+import { clientInsights } from "../services/insights.js";
+import type { RankApi } from "../google/ranking.js";
 
-export function clientsRouter(ai: AiClient) {
+export function clientsRouter(ai: AiClient, ranks?: RankApi) {
   const r = Router();
   r.use(requireAuth, requirePlan);
 
@@ -51,6 +54,14 @@ export function clientsRouter(ai: AiClient) {
         (SELECT bool_or(is_mock) FROM rv) AS includes_mock_data`,
       [id, q.days, q.location ?? null]);
     res.json({ ...rows[0], days: q.days, subscription: await currentSubscription(id) });
+  });
+
+  /** Google's numbers for the Home dashboard. Separate from the one above because it may wait for Google. */
+  r.get("/clients/:id/insights", async (req, res) => {
+    const id = req.params.id as string;
+    await assertClientAccess(req.user!, id);
+    const q = z.object({ days: z.coerce.number().int().min(1).max(90).default(30), location: z.string().uuid().optional() }).parse(req.query);
+    res.json(await clientInsights(id, q.days, q.location, ranks));
   });
 
   // ---- Business information ----
@@ -122,16 +133,21 @@ export function clientsRouter(ai: AiClient) {
     res.json(rows);
   });
 
-  /** Locations Google says this client can manage, with which ones are already selected. */
+  /**
+   * Locations Google says this client can manage. `state`: selected = connected now, covered = on this plan but off,
+   * free = can be chosen for this plan, other = in another of their businesses, needs_plan = needs a plan of its own.
+   */
   r.get("/google/available-locations", requireRole("client"), async (req, res) => {
     const cid = req.user!.clientId!;
     const accounts = (await query("SELECT * FROM google_accounts WHERE client_id=$1 AND status='connected' AND is_mock=$2", [cid, getProvider().mode === "mock"])).rows;
     const managed = new Set((await query("SELECT google_location_name FROM business_locations WHERE client_id=$1 AND is_managed", [cid])).rows.map((x) => x.google_location_name));
+    const covered = await planProfiles(cid), elsewhere = await profilesElsewhere(req.user!);
+    const state = (n: string) => managed.has(n) ? "selected" : covered.has(n) ? "covered" : elsewhere.has(n) ? "other" : covered.size ? "needs_plan" : "free";
     const out = [];
     for (const a of accounts) {
       const locs = await withGoogle(a.id, (t) => getProvider().listLocations(t, a.google_account_name));
       out.push({ accountId: a.id, accountName: a.display_name, isMock: a.is_mock,
-        locations: locs.map((l) => ({ ...l, selected: managed.has(l.name) })) });
+        locations: locs.map((l) => ({ ...l, selected: managed.has(l.name), state: state(l.name), businessId: elsewhere.get(l.name) ?? null })) });
     }
     res.json(out);
   });
@@ -142,23 +158,29 @@ export function clientsRouter(ai: AiClient) {
     const cid = req.user!.clientId!;
     const want = new Set(selected);
     const accounts = (await query("SELECT * FROM google_accounts WHERE client_id=$1 AND status='connected' AND is_mock=$2", [cid, getProvider().mode === "mock"])).rows;
-    let count = 0;
-    const allowed = new Set<string>();
-    for (const a of accounts) {
-      for (const l of await withGoogle(a.id, (t) => getProvider().listLocations(t, a.google_account_name))) {
-        allowed.add(l.name);
-        const on = want.has(l.name);
-        await query(
-          `INSERT INTO business_locations(client_id, google_account_id, google_location_name, title, category, address, is_mock, is_managed)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
-           ON CONFLICT (client_id, google_location_name) DO UPDATE SET google_account_id=$2, title=$4, category=$5, address=$6, is_managed=$8`,
-          [cid, a.id, l.name, l.title, l.category ?? null, l.address ?? null, a.is_mock, on]);
-        if (on) count++;
-      }
-    }
-    const unknown = selected.filter((n) => !allowed.has(n));
-    if (unknown.length) throw new HttpError(400, "Some locations are not available on your connected Google accounts");
-    // TODO(billing phase): enforce the plan's location limit here.
+    const found: { a: any; l: GbpLocation }[] = [];
+    for (const a of accounts) for (const l of await withGoogle(a.id, (t) => getProvider().listLocations(t, a.google_account_name))) found.push({ a, l });
+    const allowed = new Set(found.map((f) => f.l.name));
+    if (selected.some((n) => !allowed.has(n))) throw new HttpError(400, "Some locations are not available on your connected Google accounts");
+
+    const db = await pool.connect();
+    try {
+      await db.query("BEGIN");
+      await db.query("SELECT 1 FROM clients WHERE id=$1 FOR UPDATE", [cid]); // two phones saving at once can't both take the one place
+      // One plan covers one Google profile: the first one chosen. Clients who had more before this rule keep them.
+      const covered = await planProfiles(cid), elsewhere = await profilesElsewhere(req.user!);
+      if ([...want].some((n) => elsewhere.has(n))) throw new HttpError(409, "This business is already in your list. Switch to it from the top of the app.");
+      if (covered.size ? [...want].some((n) => !covered.has(n)) : want.size > 1) throw new HttpError(409, ONE_PROFILE);
+      for (const { a, l } of found)
+        await db.query(
+          `INSERT INTO business_locations(client_id, google_account_id, google_location_name, title, category, address, is_mock, is_managed, locality)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+           ON CONFLICT (client_id, google_location_name) DO UPDATE SET google_account_id=$2, title=$4, category=$5, address=$6, is_managed=$8, locality=COALESCE($9, business_locations.locality)`,
+          [cid, a.id, l.name, l.title, l.category ?? null, l.address ?? null, a.is_mock, want.has(l.name), l.locality ?? null]);
+      for (const n of want) await db.query("INSERT INTO plan_profiles(client_id, google_location_name, is_mock) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING", [cid, n, getProvider().mode === "mock"]);
+      await db.query("COMMIT");
+    } catch (e) { await db.query("ROLLBACK"); throw e; } finally { db.release(); }
+    const count = want.size;
     await audit(req.user!.id, "locations_selected", "client", cid, { count });
     res.json({ managed: count });
   });
@@ -168,7 +190,10 @@ export function clientsRouter(ai: AiClient) {
     const cid = req.user!.clientId!;
     const { rows } = await query(
       "SELECT t.refresh_token_enc FROM oauth_tokens t JOIN google_accounts g ON g.id=t.google_account_id WHERE g.client_id=$1", [cid]);
-    for (const t of rows) if (t.refresh_token_enc) await getProvider().revoke(decrypt(t.refresh_token_enc)).catch(() => {});
+    // Google ends a permission for the whole Google account, which would also cut off this person's other businesses.
+    const shared = (await query(
+      "SELECT 1 FROM google_accounts g JOIN client_members m ON m.client_id=g.client_id WHERE m.user_id=$1 AND g.client_id<>$2 AND NOT g.is_mock LIMIT 1", [req.user!.id, cid])).rowCount;
+    for (const t of shared ? [] : rows) if (t.refresh_token_enc) await getProvider().revoke(decrypt(t.refresh_token_enc)).catch(() => {});
     await query("DELETE FROM business_locations WHERE client_id=$1", [cid]);
     await query("DELETE FROM google_accounts WHERE client_id=$1", [cid]);
     await audit(req.user!.id, "google_disconnected", "client", cid);
@@ -262,6 +287,10 @@ export async function importAccounts(clientId: string, actorId: string, accessTo
        RETURNING id`,
       [clientId, a.name, a.displayName, provider.mode === "mock"]);
     if (tokens) await saveTokens(g.rows[0].id, tokens);
+    // The same Google account on this person's other businesses gets the new permission too.
+    if (tokens) for (const o of (await query(
+      `UPDATE google_accounts g SET status='connected', last_error=NULL, status_changed_at=now() FROM client_members m
+       WHERE m.client_id=g.client_id AND m.user_id=$1 AND g.client_id<>$2 AND g.google_account_name=$3 AND NOT g.is_mock RETURNING g.id`, [actorId, clientId, a.name])).rows) await saveTokens(o.id, tokens);
   }
   await audit(actorId, "google_connected", "client", clientId, { accounts: accounts.length, mode: provider.mode });
   return accounts.length;

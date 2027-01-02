@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Redirect, router } from "expo-router";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
+import { businessTitle, useBusinesses } from "../../lib/business";
 import { palette, radius, space, type, useTheme } from "../../lib/theme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, ErrorNotice, Field, StatusBarShield } from "../../components/ui";
@@ -20,6 +21,9 @@ export default function CreateAccount() {
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const { current } = useBusinesses();
+  // A business added from Google already has its name.
+  useEffect(() => { if (current?.connected) setBusiness((v) => v || businessTitle(current)); }, [current]);
   if (!user) return <Redirect href="/login" />;
   const digits = phone.replace(/\D/g, "");
   const valid = name.trim().length >= 2 && business.trim().length >= 2 && /^[6-9]\d{9}$/.test(digits);
