@@ -8,6 +8,8 @@ export type Cycle = "monthly" | "annual";
 /** Razorpay allows charging a subscription for up to 10 years. */
 const TOTAL_COUNT: Record<Cycle, number> = { monthly: 120, annual: 10 };
 const CHECKOUT_VALID_SECONDS = 24 * 3600;
+/** The trial's end is fixed when the checkout is made, so that checkout must be paid soon. */
+const TRIAL_CHECKOUT_VALID_SECONDS = 3600;
 
 /** Razorpay subscription state -> our status. "authenticated" is not active yet: the first charge is still to come. */
 const STATUS: Record<string, string> = {
@@ -22,7 +24,7 @@ const FINISHED = ["cancelled", "completed", "expired"];
  */
 export async function currentSubscription(clientId: string) {
   const { rows } = await query(
-    `SELECT s.id, s.client_id, s.plan_code, s.billing_cycle, s.status, s.current_period_end, s.cancel_at_period_end, s.amount_inr, s.intro_amount_inr, s.starts_at, s.provider, s.created_at, p.name AS plan_name
+    `SELECT s.id, s.client_id, s.plan_code, s.billing_cycle, s.status, s.current_period_end, s.cancel_at_period_end, s.amount_inr, s.intro_amount_inr, s.intro_days, s.starts_at, s.provider, s.created_at, p.name AS plan_name
      FROM subscriptions s JOIN subscription_plans p ON p.code=s.plan_code
      WHERE s.client_id=$1 AND s.status <> 'pending_payment'
        AND (s.razorpay_subscription_id IS NULL OR (s.current_period_end IS NOT NULL AND ($2::text IS NULL OR s.mode=$2)))
@@ -47,10 +49,10 @@ export async function syncSubscription(razorpayId: string): Promise<RzpSubscript
   let endsAfterIntro = false;
   const row = (await query("SELECT intro_amount_inr, starts_at, current_period_end FROM subscriptions WHERE razorpay_subscription_id=$1", [razorpayId])).rows[0];
   if (row?.intro_amount_inr) {
-    // With a first-month payment, Razorpay leaves "created" only once that payment is taken, then waits as
-    // "authenticated" until the normal price starts. So the first month is paid and running.
+    // With a trial payment, Razorpay leaves "created" only once that payment is taken, then waits as
+    // "authenticated" until the normal price starts. So the trial is paid and running.
     if (s.status === "authenticated") { status = "active"; end = row.starts_at; }
-    // Cancelled during the first month: no more payments, but the month that was paid for stays usable.
+    // Cancelled during the trial: no more payments, but the days that were paid for stay usable.
     else if (s.status === "cancelled" && !end && row.current_period_end > new Date()) { status = "active"; endsAfterIntro = true; }
   }
   await query(
@@ -104,8 +106,11 @@ async function razorpayPlanId(code: string, name: string, cycle: Cycle, amount: 
 /**
  * Returns the Razorpay subscription id to open Checkout with. A client never ends up with two autopays:
  * a running or just-paid plan blocks a new one, and an older open checkout is reused or cancelled first.
+ *
+ * trialDays is the trial the client was shown. The offer applies only when it matches the current one, so nobody gets
+ * terms they did not see. App versions up to 10 know nothing of the trial: they show and get the normal price.
  */
-export async function startSubscription(clientId: string, planCode: string, cycle: Cycle): Promise<string> {
+export async function startSubscription(clientId: string, planCode: string, cycle: Cycle, trialDays: number | null = null): Promise<string> {
   const db = await pool.connect();
   try {
     await db.query("BEGIN");
@@ -117,7 +122,9 @@ export async function startSubscription(clientId: string, planCode: string, cycl
     const amount: number | null = cycle === "monthly" ? plan.monthly_price_inr : plan.annual_price_inr;
     if (!amount) throw new HttpError(404, "This plan has no yearly option");
 
-    const introAmount: number | null = cycle === "monthly" && plan.intro_price_inr && await canHaveIntro(clientId) ? plan.intro_price_inr : null;
+    const offered = cycle === "monthly" && plan.intro_price_inr && plan.intro_days === trialDays && await canHaveIntro(clientId);
+    if (trialDays && !offered) throw new HttpError(409, "This offer has changed. Please close this page and open it again to see the current price.");
+    const introAmount: number | null = trialDays ? plan.intro_price_inr : null;
 
     let reuse: string | null = null;
     for (const row of await unfinished(clientId)) {
@@ -125,18 +132,21 @@ export async function startSubscription(clientId: string, planCode: string, cycl
       if (FINISHED.includes(status)) continue;
       if (status === "authenticated" && ourStatus !== "active") throw new HttpError(409, "Your payment is being confirmed. Please check again in a few minutes.");
       if (status !== "created") throw new HttpError(409, "You already have a plan. Cancel it before choosing another.");
-      if (!reuse && row.plan_code === planCode && row.billing_cycle === cycle && row.amount_inr === amount && row.intro_amount_inr === introAmount) reuse = row.razorpay_subscription_id;
+      if (!reuse && row.plan_code === planCode && row.billing_cycle === cycle && row.amount_inr === amount && row.intro_amount_inr === introAmount && row.intro_days === trialDays
+        && (!trialDays || Date.now() - row.created_at.getTime() < TRIAL_CHECKOUT_VALID_SECONDS * 500)) reuse = row.razorpay_subscription_id;
       else await stopNow(row.razorpay_subscription_id);
     }
     if (!reuse) {
       const rzpPlan = await razorpayPlanId(planCode, plan.name, cycle, amount);
-      // One extra day, because this checkout can be paid up to a day from now and the client must get a full month.
-      const startAt = introAmount ? Number((await query("SELECT floor(extract(epoch FROM now() + interval '1 month 1 day')) AS t")).rows[0].t) : null;
-      const sub = await razorpay.createSubscription(rzpPlan, TOTAL_COUNT[cycle], Math.floor(Date.now() / 1000) + CHECKOUT_VALID_SECONDS, { client_id: clientId },
-        introAmount && startAt ? { amountInr: introAmount, startAt } : null);
+      const validFor = trialDays ? TRIAL_CHECKOUT_VALID_SECONDS : CHECKOUT_VALID_SECONDS;
+      const now = Math.floor(Date.now() / 1000);
+      // The time the checkout stays open is added, so whoever pays at the last minute still gets every trial day.
+      const startAt = trialDays ? now + trialDays * 86400 + validFor : null;
+      const sub = await razorpay.createSubscription(rzpPlan, TOTAL_COUNT[cycle], now + validFor, { client_id: clientId },
+        introAmount && trialDays && startAt ? { amountInr: introAmount, days: trialDays, startAt } : null);
       await query(
-        `INSERT INTO subscriptions(client_id, plan_code, billing_cycle, status, razorpay_subscription_id, razorpay_status, mode, amount_inr, intro_amount_inr, starts_at)
-         VALUES ($1,$2,$3,'pending_payment',$4,$5,$6,$7,$8,to_timestamp($9))`, [clientId, planCode, cycle, sub.id, sub.status, paymentsMode(), amount, introAmount, startAt]);
+        `INSERT INTO subscriptions(client_id, plan_code, billing_cycle, status, razorpay_subscription_id, razorpay_status, mode, amount_inr, intro_amount_inr, intro_days, starts_at)
+         VALUES ($1,$2,$3,'pending_payment',$4,$5,$6,$7,$8,$9,to_timestamp($10))`, [clientId, planCode, cycle, sub.id, sub.status, paymentsMode(), amount, introAmount, trialDays, startAt]);
       reuse = sub.id;
     }
     await db.query("COMMIT");
@@ -200,7 +210,7 @@ export async function refreshOpenCheckouts(clientId: string): Promise<{ confirmi
 
 /** Safety net for missed webhooks: re-reads plans whose period has ended and unfinished checkouts. */
 export async function reconcileSubscriptions() {
-  // First months that were cancelled and are now over. Razorpay has already ended these, so there is nothing to ask it.
+  // Trials that were cancelled and are now over. Razorpay has already ended these, so there is nothing to ask it.
   await query(`UPDATE subscriptions SET status='cancelled', updated_at=now()
     WHERE status='active' AND cancel_at_period_end AND razorpay_status='cancelled' AND current_period_end < now()`);
   const { rows } = await query(

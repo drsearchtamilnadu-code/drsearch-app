@@ -12,7 +12,7 @@ The status column says **Proposed** until you tell me you've saved it in Console
 |---|---|---|
 | 1 | **Buy Claude credit**: console.anthropic.com → Settings → Billing → Buy credits. | AI posts, replies, services and customer review help fail with "no credit left" until you do. Reviewers will try "Write with AI". |
 | 2 | **Enable the two Google APIs** the Home dashboard uses: in Google Cloud project 1043352127809 → APIs & Services → Library, enable **Business Profile Performance API** and **Places API (New)**. Then add `GOOGLE_MAPS_API_KEY` on Render (drsearch-app → Environment). | Without them the dashboard cards say "Not available yet". That isn't a blocker, but it looks unfinished to reviewers. |
-| 3 | **Create the Google Play subscription**: Monetize → Products → Subscriptions → product ID `drsearch_plan_999` → base plan monthly ₹999, auto-renewing → **add no offer** → Activate. | The app offers Google Play next to Razorpay. Without the product, only Razorpay shows. The app says the ₹5 first month is with Razorpay only, so a Play offer would contradict it. (The app would use the first offer it finds.) |
+| 3 | **Create the Google Play subscription**: Monetize → Products → Subscriptions → product ID `drsearch_plan_999` → base plan monthly ₹999, auto-renewing → **add no offer** → Activate. | The app offers Google Play next to Razorpay. Without the product, only Razorpay shows. The app says the ₹5 trial is with Razorpay only, so a Play offer would contradict it. (The app would use the first offer it finds.) |
 | 4 | **Enrol in user choice billing (India)**: Play Console → Settings (developer account) → **Alternative billing** / user choice billing → enrol the app, accept the terms, choose India. | Required because the app sells its own digital subscription through Razorpay next to Google Play. Skipping it risks rejection under the Payments policy. |
 | 5 | **Create the reviewer account**: in the app, use the team login (admin) → Clients → add client, for example "Play Review Demo", with an email you own and a strong password. Staff-added clients don't have to pay. Then sign in as that client once and **connect a real Google Business Profile you manage** (for example DR.SEARCH's own). | Google's reviewers can't connect their own business, so the account must already show real reviews. Keep the password private; type it only into App access. |
 | 6 | **Send Claude the Play app-signing SHA-1** after the first upload: Protected with Play → Play Store protection → Manage Play app signing → App signing key certificate → SHA-1. | Google sign-in only works for Play-installed copies once that SHA-1 has its own Android OAuth client. Without it, "Sign in with Google" fails for everyone who installs from Play. |
@@ -65,7 +65,7 @@ DR.SEARCH AI helps local businesses in India look after their Google Business Pr
 
 GET STARTED IN MINUTES
 • Sign in with Google and add your mobile number.
-• Start with ₹5 for the first month with Razorpay, then ₹999 a month. One plan covers one Business Profile. Cancel any time in the app.
+• Start with a 3-day trial for ₹5 with Razorpay. After 3 days, ₹999 a month is taken automatically until you cancel. One plan covers one Business Profile. Cancel any time in the app.
 • Connect your Google Business Profile and choose the business you want to manage.
 
 REVIEWS AND AI REPLIES
@@ -129,7 +129,7 @@ The screenshots are captures of the real app screens (version 10) running with t
 ```
 On the sign-in screen tap "DR.SEARCH AI team login" (small link under the Google button) and sign in with the email and password above. This business owner account is already paid for and connected to a real Google Business Profile, so no payment or Google account is needed.
 Main areas: Home (dashboard), Reviews (AI reply drafts; nothing is posted without approval), Posts > New post > Write with AI, Services, Get reviews (QR poster and review link), Profile > Your plan / Privacy policy / Delete account.
-New customers sign in with Google, add a mobile number and choose Razorpay (₹5 the first month, then ₹999 a month) or Google Play (₹999 a month). Each further business needs its own plan.
+New customers sign in with Google, add a mobile number and choose Razorpay (₹5 for a 3-day trial, then ₹999 a month) or Google Play (₹999 a month). Each further business needs its own plan.
 ```
 Check the full-access statement only after you've signed in with the reviewer account on the Play build yourself.
 
@@ -227,7 +227,7 @@ Release notes:
 ```
 <en-US>
 First release of DR.SEARCH AI.
-• Sign in with Google and start at ₹5 for the first month (Razorpay)
+• Sign in with Google and start with a 3-day trial for ₹5 (Razorpay), then ₹999 a month
 • Review list with AI reply drafts you approve
 • Get reviews: QR poster and review link with AI writing help
 • AI post writer with scheduling, services and keyword suggestions

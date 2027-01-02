@@ -153,13 +153,14 @@ export async function demoApi(method: string, path: string, body: any): Promise<
     current = { ...current!, fullName: body.fullName, phone: `+91${digits}`, needsProfile: false };
     return current;
   }
-  if (path === "/pricing") return { monthlyPriceInr: 999, introPriceInr: 5 };
-  if (path === "/billing/options") return { googlePlay: { enabled: true, productId: "drsearch_plan_999" }, priceInr: 999, introPriceInr: mine.indexOf(cid) > 0 ? null : 5 };
+  if (path === "/pricing") return { monthlyPriceInr: 999, trialPriceInr: 5, trialDays: 3 };
+  if (path === "/billing/options") return { googlePlay: { enabled: true, productId: "drsearch_plan_999" }, priceInr: 999, trialPriceInr: mine.indexOf(cid) > 0 ? null : 5, trialDays: mine.indexOf(cid) > 0 ? null : 3 };
   if (path === "/pay/cancel") { if (subs[cid]) subs[cid] = { ...subs[cid], cancel_at_period_end: true }; return { ok: true }; }
   if (path === "/demo/pay") {
-    const extra = mine.indexOf(cid) > 0; // no first-month offer on added businesses
-    subs[cid] = { status: "active", plan_name: "Starter", plan_code: "starter", billing_cycle: "monthly", current_period_end: new Date(now + 30 * day).toISOString(), cancel_at_period_end: false,
-      provider: "razorpay", amount_inr: 999, intro_amount_inr: extra ? null : 5, starts_at: new Date(now + 30 * day).toISOString() };
+    const extra = mine.indexOf(cid) > 0; // no trial on added businesses
+    const end = new Date(now + (extra ? 30 : 3) * day).toISOString();
+    subs[cid] = { status: "active", plan_name: "Starter", plan_code: "starter", billing_cycle: "monthly", current_period_end: end, cancel_at_period_end: false,
+      provider: "razorpay", amount_inr: 999, intro_amount_inr: extra ? null : 5, intro_days: extra ? null : 3, starts_at: end };
     current = { ...current!, needsPlan: false };
     return { active: true };
   }
