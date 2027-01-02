@@ -5,6 +5,7 @@ import { router, useFocusEffect } from "expo-router";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { radius, space, type, useTheme } from "../../lib/theme";
+import { ReportAi } from "../../components/ReportAi";
 import { Badge, Button, Card, Chips, Empty, ErrorNotice, Field, IconWell, Notice, SectionHeader, Segmented, BottomBar } from "../../components/ui";
 
 type Svc = { displayName: string; description?: string; serviceTypeId?: string | null };
@@ -84,6 +85,7 @@ export default function Services() {
         <Text style={[type.body, { color: t.muted }]}>Tick the words that are true for your business. AI works only the ticked ones into your posts and services.</Text>
         <Button title={busy === "kw" ? "Thinking…" : kw.length ? "Suggest more with AI" : "Suggest keywords with AI"} icon="sparkles" disabled={!!busy}
           onPress={() => run("kw", async () => setKeywords(await api<any[]>(`/clients/${cid}/keywords/suggest`, { method: "POST" })))} />
+        {kw.length ? <ReportAi kind="keywords" content={kw.map((r) => r.keyword).join(", ")} clientId={cid} /> : null}
         {kw.length === 0 ? <Empty icon="key-outline" title="No keywords yet" hint="The AI looks at your category, city, services and reviews to suggest what customers search for." /> : null}
         {groups.map(([k, rows]) => (
           <View key={k} style={{ gap: space.sm }}>
@@ -172,6 +174,7 @@ export default function Services() {
               <View style={{ flex: 1 }}><Button compact title="Add" icon="add" onPress={() => { setList([...list, { displayName: s.name, description: s.description }]); setIdeas(ideas.filter((x) => x !== s)); setDirty(true); }} /></View>
               <View style={{ flex: 1 }}><Button compact title="Skip" variant="secondary" onPress={() => setIdeas(ideas.filter((x) => x !== s))} /></View>
             </View>
+            <View style={{ marginTop: space.sm }}><ReportAi kind="services" content={`${s.name}: ${s.description}`} clientId={cid} /></View>
           </Card>
         ))}
       </>) : null}
